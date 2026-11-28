@@ -26,3 +26,16 @@
 .work-hub__build:disabled{opacity:.45;cursor:not-allowed}
 .work-hub__build-hint{margin:0;color:var(--g3);font-size:10px;line-height:1.45}
 @media(max-width:760px){.work-hub__build-panel{width:100%}.work-hub__build-actions{flex-direction:column-reverse;align-items:stretch}.work-hub__surprise{justify-content:center;padding:8px}.work-hub__build{width:100%;justify-content:center}}
+
+
+/* Guided setup for community-origin projects. */
+.work-hub__project-flow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.work-hub__project-step{display:flex;align-items:center;gap:9px;flex:1 1 160px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025);transition:border-color .18s ease,background .18s ease}
+.work-hub__project-step-number{display:grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;color:var(--g4);font-size:10px;font-weight:700}
+.work-hub__project-step-copy{display:grid;gap:2px;min-width:0}
+.work-hub__project-step-copy strong{color:var(--g5);font-size:11px;font-weight:650}
+.work-hub__project-step-copy small{color:var(--g3);font-size:9px;line-height:1.4}
+.work-hub__project-step.is-current{border-color:rgba(239,120,75,.38);background:linear-gradient(135deg,rgba(239,120,75,.11),rgba(239,120,75,.025))}
+.work-hub__project-step.is-current .work-hub__project-step-number,.work-hub__project-step.is-complete .work-hub__project-step-number{border-color:rgba(239,120,75,.42);background:rgba(239,120,75,.13);color:var(--g7)}
+.work-hub__project-step.is-current .work-hub__project-step-copy strong,.work-hub__project-step.is-complete .work-hub__project-step-copy strong{color:var(--g7)}
+@media(max-width:560px){.work-hub__project-step{flex-basis:100%}}
