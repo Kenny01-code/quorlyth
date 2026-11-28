@@ -1035,7 +1035,7 @@ function WorkspaceProjectView() {
   async function updateMemberRole(member: WorkspaceMember, nextRole: 'contributor' | 'viewer') {
     const currentRole = memberEffectiveRole(member)
     if (!a.backend || !project || !canManage || project.status !== 'active' || member.role === 'owner' || member.userId === a.me?.id) return
-    if (nextRole === currentRole) return
+    if (nextRole === member.role) return
     await runAction('role-' + member.userId, async () => {
       await a.backend!.store.update('standaloneProjectMembers/' + (member.docId || member.id), {
         role: nextRole,
