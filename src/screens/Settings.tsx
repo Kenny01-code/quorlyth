@@ -400,7 +400,7 @@ function AccountManagement() {
     <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16, display: 'grid', gap: 9 }}>
       <div>
         <h3 style={{ fontSize: 15 }}>Delete this account</h3>
-        <p className="dim" style={{ marginTop: 4 }}>Permanently delete your Quorlyth login and personal profile. Shared discussions and project history may remain visible as a former member so other people do not lose their work.</p>
+        <p className="dim" style={{ marginTop: 4 }}>Permanently delete your Quorlyth login and personal profile. Shared discussions and project history may remain visible as a former member so other people do not lose their work. Transfer any platform, community, or project ownership first.</p>
       </div>
       {!showDelete
         ? <button type="button" className="btn" onClick={() => setShowDelete(true)} style={{ justifySelf: 'start', borderColor: 'rgba(239,90,75,.45)', color: 'var(--danger, #f07862)' }}>Delete account</button>
