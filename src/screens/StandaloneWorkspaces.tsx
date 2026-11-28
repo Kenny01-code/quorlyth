@@ -2006,7 +2006,7 @@ function WorkspaceProjectView() {
                   {person.userId === '__everyone__' && <em>All</em>}
                 </button>)}
               </div>}
-              <button type="button" className="sw-comment-poll-toggle" aria-expanded={pollComposerOpen} onClick={() => setPollComposerOpen(open => !open)}><QuorlythGlyph name="chart" size={14}/>{pollComposerOpen ? 'Remove poll' : 'Create a poll'}</button>
+              <button type="button" className="sw-comment-poll-toggle" aria-expanded={pollComposerOpen} onClick={() => setPollComposerOpen(open => !open)}><QuorlythGlyph name="progress" size={14}/>{pollComposerOpen ? 'Remove poll' : 'Create a poll'}</button>
               {pollComposerOpen && <section className="sw-poll-composer" aria-label="Create a team poll">
                 <label><span>Poll question</span><input value={pollQuestion} onChange={event => setPollQuestion(event.target.value)} maxLength={240} placeholder="What should the team decide?" /></label>
                 <div className="sw-poll-composer__options">
