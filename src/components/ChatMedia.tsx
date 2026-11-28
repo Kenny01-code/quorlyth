@@ -3,7 +3,7 @@ import { ChangeEvent, useEffect, useRef, useState } from 'react'
 import { Icon } from '../lib/Icon'
 import type { ChatAttachment as ChatAttachmentData } from '../lib/types'
 import { useApp } from '../data/AppProvider'
-import { ImageLightbox } from './ImageLightbox'
+import { EvidencePreview } from './EvidencePreview'
 
 export type ChatAttachment = ChatAttachmentData
 export type VoiceNoteDraft = { file: File; durationMs: number }
@@ -22,14 +22,19 @@ function formatDuration(ms: number) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 }
 
-export function ChatMediaComposer({ files, onFilesChange, voiceNote, onVoiceNoteChange, disabled = false }: {
+export function ChatMediaComposer({ files, onFilesChange, voiceNote, onVoiceNoteChange, captions, onCaptionsChange, disabled = false }: {
   files: File[]
   onFilesChange: (files: File[]) => void
   voiceNote: VoiceNoteDraft | null
   onVoiceNoteChange: (note: VoiceNoteDraft | null) => void
+  captions?: string[]
+  onCaptionsChange?: (captions: string[]) => void
   disabled?: boolean
 }) {
   const [recording, setRecording] = useState(false)
+  const [localCaptions, setLocalCaptions] = useState<string[]>([])
+  const attachmentCaptions = captions ?? localCaptions
+  const updateCaptions = onCaptionsChange ?? setLocalCaptions
   const [elapsedMs, setElapsedMs] = useState(0)
   const [issue, setIssue] = useState('')
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -82,6 +87,7 @@ export function ChatMediaComposer({ files, onFilesChange, voiceNote, onVoiceNote
       return
     }
     onFilesChange([...files, ...selected])
+    updateCaptions([...attachmentCaptions, ...selected.map(() => '')])
   }
 
   async function startRecording() {
@@ -177,17 +183,51 @@ export function ChatMediaComposer({ files, onFilesChange, voiceNote, onVoiceNote
         </div>}
       </div>
       <input ref={fileInput} className="chat-media-file-input" type="file" multiple accept={ACCEPTED} onChange={selectFiles} aria-label="Attach files" />
-      <span className="chat-media-limit">{pendingCount}/{MAX_FILES} attached · 25 MB each</span>
     </div>
     {(files.length > 0 || voiceNote) && <div className="chat-media-pending" aria-label="Attachments to send">
-      {files.map((file, index) => <div className="chat-media-pending-item" key={file.name + '-' + file.size + '-' + index}>
-        <span className="chat-media-file-icon"><Icon name="file" size={14} /></span><span className="chat-media-file-copy"><b>{file.name}</b><small>{formatBytes(file.size)}</small></span>
-        <button type="button" disabled={disabled || recording} aria-label={'Remove ' + file.name} title={'Remove ' + file.name} onClick={() => onFilesChange(files.filter((_, i) => i !== index))}><Icon name="x" size={14} /></button>
-      </div>)}
+      {files.map((file, index) => <PendingFilePreview
+        key={file.name + '-' + file.size + '-' + file.lastModified + '-' + index}
+        file={file}
+        caption={attachmentCaptions[index] || ''}
+        disabled={disabled || recording}
+        onCaptionChange={value => updateCaptions(attachmentCaptions.map((caption, itemIndex) => itemIndex === index ? value : caption))}
+        onRemove={() => {
+          onFilesChange(files.filter((_, itemIndex) => itemIndex !== index))
+          updateCaptions(attachmentCaptions.filter((_, itemIndex) => itemIndex !== index))
+        }}
+      />)}
       {voiceNote && <VoicePreview note={voiceNote} disabled={disabled || recording} onRemove={() => onVoiceNoteChange(null)} />}
     </div>}
     {issue && <p className="chat-media-issue" role="alert">{issue}</p>}
   </div>
+}
+
+function PendingFilePreview({ file, caption, disabled, onCaptionChange, onRemove }: {
+  file: File
+  caption: string
+  disabled: boolean
+  onCaptionChange: (value: string) => void
+  onRemove: () => void
+}) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    const next = URL.createObjectURL(file)
+    setUrl(next)
+    return () => URL.revokeObjectURL(next)
+  }, [file])
+
+  return <article className="chat-media-pending-item">
+    <div className="chat-media-pending-item__top">
+      <span className="chat-media-file-icon"><Icon name="file" size={15} /></span>
+      <span className="chat-media-file-copy"><b title={file.name}>{file.name}</b><small>{formatBytes(file.size)} · {file.type || 'File'}</small></span>
+      <button type="button" disabled={disabled} aria-label={'Remove ' + file.name} title="Remove attachment" onClick={onRemove}><Icon name="x" size={14} /></button>
+    </div>
+    {url && <EvidencePreview url={url} name={file.name} mimeType={file.type} compact />}
+    <label className="chat-media-caption">
+      <span>Caption <small>Optional context for your team</small></span>
+      <textarea value={caption} onChange={event => onCaptionChange(event.target.value)} maxLength={600} rows={2} disabled={disabled} placeholder="Add a short note about this attachment…" />
+    </label>
+  </article>
 }
 
 function VoicePreview({ note, disabled, onRemove }: { note: VoiceNoteDraft; disabled: boolean; onRemove: () => void }) {
@@ -209,7 +249,6 @@ function ChatAttachmentItem({ attachment }: { attachment: ChatAttachment }) {
   const [url, setUrl] = useState('')
   const [loading, setLoading] = useState(true)
   const [unavailable, setUnavailable] = useState(false)
-  const [previewOpen, setPreviewOpen] = useState(false)
   useEffect(() => {
     let active = true
     setUrl('')
@@ -234,21 +273,27 @@ function ChatAttachmentItem({ attachment }: { attachment: ChatAttachment }) {
   if (attachment.kind === 'voice' || attachment.mimeType.startsWith('audio/')) {
     return <div className="chat-media-attachment is-audio">
       <span className="chat-media-file-icon"><Icon name="mic" size={15} /></span>
-      <div className="chat-media-attachment-copy"><b>Voice note</b><small>{attachment.durationMs ? formatDuration(attachment.durationMs) + ' · ' : ''}{formatBytes(attachment.size)}</small></div>
+      <div className="chat-media-attachment-copy">
+        <b>Voice note</b>
+        <small>{attachment.durationMs ? formatDuration(attachment.durationMs) + ' · ' : ''}{formatBytes(attachment.size)}</small>
+        {attachment.caption && <p className="chat-media-attachment-caption">{attachment.caption}</p>}
+      </div>
       {url ? <audio controls preload="metadata" src={url} aria-label="Voice note" /> : <small className="chat-media-muted">{loading ? 'Loading audio…' : unavailable ? 'Audio unavailable' : ''}</small>}
     </div>
   }
-  const isImage = attachment.mimeType.startsWith('image/')
-  return <>
-    <div className={'chat-media-attachment' + (isImage ? ' is-image' : '')}>
-      {isImage && url
-        ? <button type="button" className="chat-media-image-open" onClick={() => setPreviewOpen(true)} aria-label={'Preview image ' + attachment.name}><img src={url} alt={attachment.name} loading="lazy" /></button>
-        : <span className="chat-media-file-icon"><Icon name={isImage ? 'image' : 'file'} size={15} /></span>}
-      <div className="chat-media-attachment-copy"><b title={attachment.name}>{attachment.name}</b><small>{formatBytes(attachment.size)} · {attachment.mimeType || 'File'}</small></div>
-      {url ? <a href={url} target="_blank" rel="noreferrer" download={attachment.name}>Open file <Icon name="arrow-up-right" size={12} /></a> : <small className="chat-media-muted">{loading ? 'Preparing secure link…' : unavailable ? 'File unavailable' : ''}</small>}
+
+  return <div className="chat-media-attachment">
+    <span className="chat-media-file-icon"><Icon name={attachment.mimeType.startsWith('image/') ? 'image' : 'file'} size={15} /></span>
+    <div className="chat-media-attachment-copy">
+      <b title={attachment.name}>{attachment.name}</b>
+      <small>{formatBytes(attachment.size)} · {attachment.mimeType || 'File'}</small>
+      {attachment.caption && <p className="chat-media-attachment-caption">{attachment.caption}</p>}
     </div>
-    {isImage && url && previewOpen && <ImageLightbox src={url} alt={attachment.name} onClose={() => setPreviewOpen(false)} />}
-  </>
+    {url
+      ? <EvidencePreview url={url} name={attachment.name} mimeType={attachment.mimeType} compact />
+      : <small className="chat-media-muted">{loading ? 'Preparing secure preview…' : unavailable ? 'File unavailable' : ''}</small>}
+    {url && <a href={url} target="_blank" rel="noreferrer" download={attachment.name}>Download <Icon name="arrow-down" size={12} /></a>}
+  </div>
 }
 
 export function ChatAttachmentList({ attachments }: { attachments?: ChatAttachment[] }) {
