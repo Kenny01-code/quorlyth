@@ -5,7 +5,7 @@ import { Gate } from '../components/Gate'
 import { Av, Head } from '../components/ui'
 import { QuorlythGlyph } from '../components/QuorlythGlyph'
 import { EvidencePreview } from '../components/EvidencePreview'
-import { DiscussionThread } from '../components/DiscussionThread'
+import { DiscussionPoll, DiscussionPollVote, DiscussionThread } from '../components/DiscussionThread'
 import { TaskStartGuide } from '../components/TaskStartGuide'
 import { useApp } from '../data/AppProvider'
 import { askJson } from '../ai/client'
@@ -24,6 +24,7 @@ type WorkspaceProject = {
 type WorkspaceMember = {
   id: string; projectId: string; userId: string; role: 'owner' | 'manager' | 'contributor' | 'viewer'
   status: 'active' | 'invited' | 'removed'; invitedBy: string; at: number; updatedAt: number; docId?: string
+  managerApplication?: { status: 'pending' | 'approved' | 'declined'; requestedAt?: number; reviewedAt?: number; reviewedBy?: string; approvedBy?: string; qualifyingTaskCount?: number; message?: string }
 }
 type WorkspaceTask = {
   id: string; projectId: string; title: string; description: string; status: 'todo' | 'in_progress' | 'done'
@@ -236,7 +237,8 @@ type GithubRepository = {
   defaultBranch: string; language?: string; stars: number; openIssues: number; sourceVerified: boolean
   lastSyncedAt: number; docId?: string
 }
-type WorkspaceComment = { id: string; projectId: string; authorId: string; text: string; at: number; parentId?: string | null; attachments?: ChatAttachment[]; mentionedUserIds?: string[]; mentionedEveryone?: boolean; docId?: string }
+type WorkspaceComment = { id: string; projectId: string; authorId: string; text: string; at: number; parentId?: string | null; attachments?: ChatAttachment[]; mentionedUserIds?: string[]; mentionedEveryone?: boolean; poll?: DiscussionPoll; docId?: string }
+type WorkspacePollVote = DiscussionPollVote & { createdAt: number; updatedAt: number; docId?: string }
 
 function LinkedWorkSubmissionCard({ submission, milestoneTitle, ideaId }: {
   submission: WorkSubmission
@@ -518,6 +520,7 @@ function WorkspaceProjectView() {
   const artifacts = useWorkspaceCollection<WorkspaceArtifact>('standaloneArtifacts')
   const repositories = useWorkspaceCollection<GithubRepository>('standaloneGithubRepos')
   const comments = useWorkspaceCollection<WorkspaceComment>('standaloneComments')
+  const pollVotes = useWorkspaceCollection<WorkspacePollVote>('standalonePollVotes')
   const activity = useWorkspaceCollection<{ id: string; projectId: string; docId?: string }>('standaloneActivity')
 
   const project = projects.find(item => item.id === id || item.docId === id)
@@ -557,9 +560,18 @@ function WorkspaceProjectView() {
   const myMembership = explicitTeam.find(item => item.userId === a.me?.id)
   const isOwner = !!a.me && project?.createdBy === a.me.id
   const hasLinkedCollaborationAccess = !!a.me?.id && linkedCollaboratorIds.includes(a.me.id)
+  const memberHasEarnedManagerRole = (member?: WorkspaceMember) => !!member
+    && member.role === 'manager'
+    && member.managerApplication?.status === 'approved'
+    && member.managerApplication.approvedBy === project?.createdBy
+  const memberEffectiveRole = (member: WorkspaceMember) =>
+    member.role === 'manager' && !memberHasEarnedManagerRole(member) ? 'contributor' : member.role
+  const storedRole = explicitMembership
+    ? (explicitMembership.status === 'active' ? explicitMembership.role : undefined)
+    : undefined
   const role = isOwner ? 'owner'
     : explicitMembership
-      ? (explicitMembership.status === 'active' ? explicitMembership.role : undefined)
+      ? (storedRole === 'manager' && !memberHasEarnedManagerRole(explicitMembership) ? 'contributor' : storedRole)
       : (hasLinkedCollaborationAccess ? 'contributor' : undefined)
   const canManage = !!role && ['owner','manager'].includes(role)
   const canContribute = !!role && ['owner','manager','contributor'].includes(role)
@@ -582,6 +594,7 @@ function WorkspaceProjectView() {
     && (!executionTaskAssigneeIds.length || executionTaskAssigneeIds.includes(a.me?.id || ''))
   const projectRepos = repositories.filter(item => item.projectId === id).sort((x,y) => y.lastSyncedAt-x.lastSyncedAt)
   const projectComments = comments.filter(item => item.projectId === id).sort((x,y) => x.at-y.at)
+  const projectPollVotes = pollVotes.filter(item => item.projectId === id)
   const projectActivity = activity.filter(item => item.projectId === id)
   const doneCount = projectTasks.filter(task => task.status === 'done').length
   const progress = projectTasks.length ? Math.round(doneCount / projectTasks.length * 100) : 0
@@ -617,7 +630,12 @@ function WorkspaceProjectView() {
     && (!selectedEvidenceAssignees.length || selectedEvidenceAssignees.includes(a.me?.id || ''))
   const [commentText, setCommentText] = useState('')
   const [commentFiles, setCommentFiles] = useState<File[]>([])
+  const [commentFileCaptions, setCommentFileCaptions] = useState<string[]>([])
   const [commentVoiceNote, setCommentVoiceNote] = useState<VoiceNoteDraft | null>(null)
+  const [pollComposerOpen, setPollComposerOpen] = useState(false)
+  const [pollQuestion, setPollQuestion] = useState('')
+  const [pollOptions, setPollOptions] = useState<string[]>(['', ''])
+  const [pollAllowMultiple, setPollAllowMultiple] = useState(false)
   const [commentMentionedUserIds, setCommentMentionedUserIds] = useState<string[]>([])
   const [commentMentionedEveryone, setCommentMentionedEveryone] = useState(false)
   const [commentReplyTo, setCommentReplyTo] = useState<string | null>(null)
