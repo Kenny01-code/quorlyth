@@ -2035,7 +2035,7 @@ function WorkspaceProjectView() {
               </div>
             </div>}
             {isOwner&&application?.status==='offered'&&<p className="sw-manager-earned">Manager invitation sent · awaiting {a.nm(member.userId)}’s response</p>}
-            {isCurrentMember&&effectiveRole==='contributor'&&project.status==='active'&&<div className="sw-manager-track">
+            {isCurrentMember&&effectiveRole==='contributor'&&project.status==='active'&&application?.status!=='offered'&&<div className="sw-manager-track">
               <div><strong>Manager pathway</strong><small>{Math.min(eligibleDeliveries,3)} of 3 approved task deliveries</small></div>
               {application?.status==='pending'
                 ? <span className="sw-manager-track__status">Application sent · awaiting owner review</span>
