@@ -1386,26 +1386,51 @@ function WorkspaceProjectView() {
   async function postComment(event: FormEvent) {
     event.preventDefault()
     if (!a.backend || !a.me) return
+
     const cleanText = commentText.trim().slice(0, 3000)
     const mediaFiles = [...commentFiles, ...(commentVoiceNote ? [commentVoiceNote.file] : [])]
-    if (!cleanText && !mediaFiles.length) return setError('Write a team update, attach a file, or record a voice note.')
+    let poll: DiscussionPoll | undefined
+    if (pollComposerOpen) {
+      const question = pollQuestion.trim().slice(0, 240)
+      const options = pollOptions.map(option => option.trim()).filter(Boolean)
+      const normalizedOptions = options.map(option => option.toLocaleLowerCase())
+      if (question.length < 4) return setError('Add a clear question before posting your poll.')
+      if (options.length < 2 || options.length > 6) return setError('A poll needs between 2 and 6 options.')
+      if (new Set(normalizedOptions).size !== normalizedOptions.length) return setError('Each poll option must be different.')
+      if (options.some(option => option.length > 100)) return setError('Keep each poll option under 100 characters.')
+      poll = {
+        question,
+        options: options.map(label => ({ id: crypto.randomUUID(), label })),
+        allowMultiple: pollAllowMultiple,
+      }
+    }
+    if (!cleanText && !mediaFiles.length && !poll) return setError('Write a team update, attach a file, or create a poll.')
     if (mediaFiles.length > 8) return setError('Attach up to 8 files or voice notes per team update.')
     if (mediaFiles.some(file => file.size > 25 * 1024 * 1024)) return setError('Each attachment must be 25 MB or smaller.')
+
     await runAction('comment', async () => {
-      const now = Date.now(); const commentId = crypto.randomUUID()
+      const now = Date.now()
+      const commentId = crypto.randomUUID()
       const attachments: ChatAttachment[] = []
       try {
-        for (const file of mediaFiles) {
+        for (let index = 0; index < mediaFiles.length; index++) {
+          const file = mediaFiles[index]
           if (!a.backend?.uploadChatFile) throw new Error('Secure discussion uploads are not available for this session. Refresh or sign in again.')
           const path = await a.backend.uploadChatFile(id, file)
           const isVoice = !!commentVoiceNote && file === commentVoiceNote.file
+          const caption = index < commentFiles.length ? (commentFileCaptions[index] || '').trim().slice(0, 600) : ''
           attachments.push({
-            path, name: file.name, mimeType: file.type || 'application/octet-stream', size: file.size, uploadedAt: Date.now(),
+            path,
+            name: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            size: file.size,
+            uploadedAt: Date.now(),
             kind: isVoice ? 'voice' : 'file',
+            ...(caption ? { caption } : {}),
             ...(isVoice && commentVoiceNote ? { durationMs: commentVoiceNote.durationMs } : {}),
           })
         }
-        const text = cleanText || (commentVoiceNote ? 'Sent a voice note.' : 'Shared an attachment.')
+        const text = cleanText || (poll ? poll.question : commentVoiceNote ? 'Sent a voice note.' : 'Shared an attachment.')
         const explicitEveryone = commentMentionedEveryone && /(^|\s)@everyone\b/i.test(cleanText)
         const mentionedUserIds = [...new Set([
           ...(explicitEveryone ? team.filter(member => member.status === 'active' && member.userId !== a.me!.id).map(member => member.userId) : []),
@@ -1415,25 +1440,67 @@ function WorkspaceProjectView() {
           }),
         ])]
         const comment: WorkspaceComment = {
-          id: commentId, projectId: id, authorId: a.me!.id, text, at: now,
+          id: commentId,
+          projectId: id,
+          authorId: a.me!.id,
+          text,
+          at: now,
           ...(commentReplyTo ? { parentId: commentReplyTo } : {}),
           ...(attachments.length ? { attachments } : {}),
           ...(mentionedUserIds.length ? { mentionedUserIds } : {}),
           ...(explicitEveryone ? { mentionedEveryone: true } : {}),
+          ...(poll ? { poll } : {}),
         }
         await a.backend!.store.create('standaloneComments/' + commentId, comment)
         setCommentText('')
         setCommentFiles([])
+        setCommentFileCaptions([])
         setCommentVoiceNote(null)
         setCommentMentionedUserIds([])
         setCommentMentionedEveryone(false)
         setCommentReplyTo(null)
         setMentionQuery(null)
-        a.toast('Team update posted.')
+        setPollComposerOpen(false)
+        setPollQuestion('')
+        setPollOptions(['', ''])
+        setPollAllowMultiple(false)
+        a.toast(poll ? 'Poll shared with your project team.' : 'Team update posted.')
       } catch (error) {
         await Promise.all(attachments.map(file => a.backend?.deleteChatFile?.(file.path).catch(() => undefined)))
         throw error
       }
+    })
+  }
+
+  async function voteOnPoll(commentId: string, optionIds: string[]) {
+    if (!a.backend || !a.me) return
+    const comment = projectComments.find(item => item.id === commentId)
+    if (!comment?.poll) return
+    const selected = [...new Set(optionIds)]
+    const validOptions = new Set(comment.poll.options.map(option => option.id))
+    if (!selected.length || selected.some(optionId => !validOptions.has(optionId))) {
+      return a.toast('Choose a valid poll option before voting.')
+    }
+    if (!comment.poll.allowMultiple && selected.length !== 1) {
+      return a.toast('Choose one option for this poll.')
+    }
+    if (comment.poll.closesAt && comment.poll.closesAt <= Date.now()) {
+      return a.toast('This poll has closed.')
+    }
+    await runAction('poll-' + commentId, async () => {
+      const existing = projectPollVotes.find(vote => vote.commentId === commentId && vote.userId === a.me!.id)
+      const now = Date.now()
+      const voteId = commentId + '__' + a.me!.id
+      await a.backend!.store.set('standalonePollVotes/' + voteId, {
+        id: voteId,
+        projectId: id,
+        commentId,
+        userId: a.me!.id,
+        optionIds: selected,
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+      })
+      a.toast(existing ? 'Your vote has been updated.' : 'Your vote has been recorded.')
     })
   }
 
