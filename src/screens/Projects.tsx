@@ -119,6 +119,7 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
 }) {
   const a = useApp()
   const nav = useNavigate()
+  const [projectTitle, setProjectTitle] = useState(project?.title || idea.title)
   const [summary, setSummary] = useState(project?.summary || '')
   const [projectDueDate, setProjectDueDate] = useState(dateInput(project?.dueAt))
   const [editSummary, setEditSummary] = useState(false)
@@ -154,12 +155,21 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
   const linkedPendingReviews = linkedArtifacts.filter(item => item.status === 'submitted').length
     + linkedMilestoneSubmissions.filter(item => item.status === 'submitted').length
   const community = a.data.communities.find(c => c.id === idea.cid)
-  const teamMemberIds = [idea.authorId, community?.ownerId, community?.createdBy, ...a.data.volunteers.filter(item => item.ideaId === idea.id && item.status === 'accepted').map(item => item.applicantId)].filter((uid): uid is string => !!uid)
+  const projectApplications = a.data.volunteers.filter(item => item.ideaId === idea.id)
+  const pendingCollaborators = projectApplications.filter(item => item.status === 'pending')
+  const acceptedCollaborators = projectApplications.filter(item => item.status === 'accepted')
+  const collaborationTeamConfigured = acceptedCollaborators.length > 0 || workspaceMembers.some(member => member.projectId === linkedWorkspace?.id && member.userId !== a.me?.id && member.status === 'active')
+  const projectFlowStage = !project ? 1 : linkedWorkspace ? 3 : 2
+  const teamMemberIds = [idea.authorId, community?.ownerId, community?.createdBy, ...acceptedCollaborators.map(item => item.applicantId)].filter((uid): uid is string => !!uid)
   const canOrganizeWithAI = a.canOrganizeIdeaWithAI(idea.id)
   const organizerRequest = a.data.aiOrganizerRequests.find(request => request.cid === idea.cid && request.userId === a.me?.id)
   const organizerApprovalPending = organizerRequest?.status === 'pending'
 
-  useEffect(() => { setSummary(project?.summary || ''); setProjectDueDate(dateInput(project?.dueAt)) }, [project?.summary, project?.dueAt])
+  useEffect(() => {
+    setProjectTitle(project?.title?.trim() || idea.title)
+    setSummary(project?.summary || '')
+    setProjectDueDate(dateInput(project?.dueAt))
+  }, [project?.title, project?.summary, project?.dueAt, idea.title])
 
   async function organizeProjectWithAI() {
     if (!community) return a.toast('The community context for this idea could not be loaded. Refresh and try again.')
@@ -197,6 +207,7 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
 
   function chooseAIProjectPlan() {
     if (!aiPlan) return
+    if (aiPlan.project_title?.trim()) setProjectTitle(aiPlan.project_title.trim().slice(0, 100))
     setSummary(aiPlan.project_summary || summary)
     setAiPlanAccepted(true)
     a.toast('AI draft selected. Start the project to review its proposed milestones in the workspace.')
@@ -204,18 +215,14 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
 
   async function createProject(event: FormEvent) {
     event.preventDefault()
+    if (!projectTitle.trim()) return a.toast('Add a project name first.')
     if (!summary.trim()) return a.toast('Add a short project summary first.')
     if (isPastDateInput(projectDueDate)) return a.toast(PAST_DATE_MESSAGE)
     if (busy) return
     setBusy('project')
     try {
-      const created = await a.createProject(idea.id, summary.trim(), dateEnd(projectDueDate))
-      if (created) {
-        const options = aiPlan && aiPlanAccepted
-          ? { state: { aiPlan: { ...aiPlan, project_summary: summary.trim() } } }
-          : undefined
-        nav('/collaboration/' + idea.id + '?tab=plan', options)
-      }
+      const created = await a.createProject(idea.id, summary.trim(), dateEnd(projectDueDate), projectTitle.trim())
+      if (created) a.toast('Project created. Next, connect a delivery workspace below.')
     } catch (error) {
       a.toast(userFacingMutationError(error, 'create the project workspace'))
     } finally {
@@ -225,12 +232,13 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
 
   async function saveSummary(event: FormEvent) {
     event.preventDefault()
-    if (!project || !summary.trim()) return a.toast('A project summary cannot be empty.')
+    if (!project || !projectTitle.trim()) return a.toast('A project name cannot be empty.')
+    if (!summary.trim()) return a.toast('A project summary cannot be empty.')
     if (isPastDateChange(projectDueDate, dateInput(project.dueAt))) return a.toast(PAST_DATE_MESSAGE)
     if (busy) return
     setBusy('summary')
     try {
-      const ok = await a.updateProject(project.id, { summary: summary.trim(), dueAt: dateEnd(projectDueDate) })
+      const ok = await a.updateProject(project.id, { title: projectTitle.trim(), summary: summary.trim(), dueAt: dateEnd(projectDueDate) })
       if (ok) setEditSummary(false)
     } catch (error) {
       a.toast(userFacingMutationError(error, 'save the project summary'))
@@ -271,7 +279,7 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
     const rawSummary = (project.summary || '').trim()
     const workspace: ProjectWorkspace = {
       id,
-      title: (idea.title + ' — Workspace').slice(0, 100),
+      title: ((project.title?.trim() || idea.title) + ' — Workspace').slice(0, 100),
       summary: (rawSummary.length >= 8 ? rawSummary : 'Delivery workspace for ' + idea.title).slice(0, 4000),
       status: 'active',
       createdBy: a.me.id,
@@ -330,7 +338,8 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
       <div className="head" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
         <div style={{ minWidth: 0 }}>
           <p className="dim">{community?.name || 'Community'} · {project ? 'Project' : 'Selected idea'}</p>
-          <h3 style={{ marginTop: 6, fontSize: 21, fontWeight: 300, overflowWrap: 'anywhere' }}>{idea.title}</h3>
+          <h3 style={{ marginTop: 6, fontSize: 21, fontWeight: 300, overflowWrap: 'anywhere' }}>{project?.title?.trim() || idea.title}</h3>
+          {project && project.title?.trim() && project.title.trim() !== idea.title && <p className="ql-muted" style={{ marginTop: 4 }}>Based on community idea: {idea.title}</p>}
         </div>
         <span className="chip">{project ? project.status === 'completed' ? 'Completed' : 'Active' : 'Selected'}</span>
       </div>
@@ -341,6 +350,16 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
         </button>
         <button type="button" className="chip" onClick={() => nav('/idea/' + idea.id)}><QuorlythGlyph name="idea" size={14} />Open idea</button>
         {project && canCollaborate && <button type="button" className="chip" onClick={() => nav('/collaboration/' + idea.id + '?tab=plan')}><QuorlythGlyph name="workspace" size={14} />Open workspace</button>}
+      </div>
+
+      <div className="work-hub__project-flow" aria-label="Project setup progress">
+        {[{ number: 1, title: 'Create project', detail: 'Name and brief' }, { number: 2, title: 'Connect workspace', detail: 'Tasks and evidence' }, { number: 3, title: 'Collaborators', detail: 'People and access' }].map(step => {
+          const state = step.number < projectFlowStage || (step.number === 3 && linkedWorkspace && collaborationTeamConfigured) ? 'is-complete' : step.number === projectFlowStage ? 'is-current' : 'is-upcoming'
+          return <div className={'work-hub__project-step ' + state} key={step.number}>
+            <span className="work-hub__project-step-number">{state === 'is-complete' ? '✓' : String(step.number).padStart(2, '0')}</span>
+            <span className="work-hub__project-step-copy"><strong>{step.title}</strong><small>{step.detail}</small></span>
+          </div>
+        })}
       </div>
 
       {!project ? (
@@ -382,26 +401,31 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
               </div>}
             </div>
             <label className="field">
+              <span>Project name</span>
+              <input value={projectTitle} onChange={event => setProjectTitle(event.target.value)} maxLength={100} required placeholder="Give this project a clear name" />
+            </label>
+            <label className="field">
               <span>Project plan</span>
               <textarea value={summary} onChange={e => setSummary(e.target.value)} maxLength={1200} required placeholder="What are you going to deliver, and how will the contributors help?" />
             </label>
             <label className="field"><span>Target delivery date <small>Optional</small></span><input type="date" min={minimumDateInput()} value={projectDueDate} onChange={e => setProjectDueDate(e.target.value)} /></label>
-            <p className="dim" style={{ marginTop: -6, marginBottom: 12 }}>Starting this project opens its workspace. Define concrete milestones, do the work there, submit the real deliverable as evidence, and wait for an authorized reviewer to approve it. An upload alone does not complete a milestone.</p>
-            <button className="btn p" disabled={busy === 'project'}><QuorlythGlyph name="plan" size={16} />{busy === 'project' ? 'Creating workspace…' : 'Start project & open workspace'}</button>
+            <p className="dim" style={{ marginTop: -6, marginBottom: 12 }}>Create the project first. You'll connect a delivery workspace next, then set up collaborators and access before planning the execution work.</p>
+            <button className="btn p" disabled={busy === 'project' || !projectTitle.trim() || !summary.trim()}><QuorlythGlyph name="plan" size={16} />{busy === 'project' ? 'Creating project…' : 'Create project · Continue to workspace'}</button>
           </form>
         ) : <p className="mut">This idea has been selected. The community creator has not created a project plan yet.</p>
       ) : (
         <>
           {editSummary && canManage ? (
             <form onSubmit={saveSummary}>
+              <label className="field"><span>Project name</span><input value={projectTitle} onChange={event => setProjectTitle(event.target.value)} required maxLength={100} /></label>
               <label className="field"><span>Project summary</span><textarea value={summary} onChange={e => setSummary(e.target.value)} required maxLength={1200} /></label>
               <label className="field"><span>Target delivery date <small>Optional</small></span><input type="date" min={minimumDateInput(dateInput(project?.dueAt))} value={projectDueDate} onChange={e => setProjectDueDate(e.target.value)} /></label>
-              <div className="acts"><button className="btn p" disabled={busy === 'summary'}>{busy === 'summary' ? 'Saving…' : 'Save summary'}</button><button type="button" className="btn" onClick={() => { setSummary(project.summary); setEditSummary(false) }}>Cancel</button></div>
+              <div className="acts"><button className="btn p" disabled={busy === 'summary'}>{busy === 'summary' ? 'Saving…' : 'Save summary'}</button><button type="button" className="btn" onClick={() => { setProjectTitle(project.title?.trim() || idea.title); setSummary(project.summary); setProjectDueDate(dateInput(project.dueAt)); setEditSummary(false) }}>Cancel</button></div>
             </form>
           ) : (
             <div className="reason" style={{ marginBottom: 16 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <span className="dim">Project plan</span>
+                <span className="dim">Project details</span>
                 {canManage && <button type="button" className="chip" onClick={() => setEditSummary(true)}><QuorlythGlyph name="plan" size={13} />Edit</button>}
               </div>
               <p className="q-writeup" style={{ marginTop: 8, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{project.summary || 'No project summary has been added yet.'}</p>
@@ -409,13 +433,6 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
             </div>
           )}
 
-          <div className="ql-project-progress">
-            <div className="ql-project-progress__header"><div><p className="ql-eyebrow">Delivery health</p><h4>{completed} of {milestones.length} outcomes complete</h4></div><strong>{progress}%</strong></div>
-            <div className="ql-project-progress__track"><i style={{ width: progress + '%' }} /></div>
-            {project.dueAt ? <p className="ql-muted ql-project-deadline"><QuorlythGlyph name="calendar" size={14} />Target delivery · {dateLabel(project.dueAt)}</p> : null}
-            {milestones.length > 0 && <p className="ql-muted ql-project-updated"><QuorlythGlyph name="timeline" size={13} />Last activity · {when(Math.max(project.updatedAt || project.at, ...milestones.map(m => m.updatedAt || m.at))) || 'not recorded'}</p>}
-          </div>
-          <MilestoneBoard idea={idea} projectId={project.id} projectStatus={project.status} milestones={milestones} teamMemberIds={teamMemberIds} canCollaborate={canCollaborate} canManage={canManage} workspaceId={linkedWorkspace?.id} onCreateWorkspace={() => void createConnectedWorkspace()} />
           <section className="ql-linked-workspace" aria-label="Connected delivery workspace">
             <div className="ql-linked-workspace__top">
               <span className="ql-linked-workspace__mark"><QuorlythGlyph name="workspace" size={18} /></span>
@@ -456,6 +473,33 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
               <p className="ql-linked-workspace__note">Connecting a workspace links the records; it does not bypass permissions. Invite teammates in the workspace team room as well if they need access to its private tasks and files.</p>
             </> : <p className="ql-linked-workspace__empty">A connected workspace can be created or linked while the project is active by an authorized project manager.</p>}
           </section>
+          {linkedWorkspace && <section className="ql-project-collaborators" aria-label="Project collaborators and access">
+            <div className="ql-project-collaborators__heading">
+              <div><p className="ql-eyebrow">STEP 03 · PEOPLE AND ACCESS</p><h4>Set up collaborators</h4></div>
+              <span className="sw-pill">{acceptedCollaborators.length} approved</span>
+            </div>
+            <p>Community members apply from the original idea. A community owner or manager reviews each application; approved collaborators are recognised as contributors in this connected workspace. For additional teammates, invite them from the workspace team and choose contributor or read-only access.</p>
+            <div className="ql-project-collaborators__counts">
+              <span><strong>{acceptedCollaborators.length}</strong> accepted collaborator{acceptedCollaborators.length === 1 ? '' : 's'}</span>
+              <span><strong>{pendingCollaborators.length}</strong> application{pendingCollaborators.length === 1 ? '' : 's'} awaiting review</span>
+            </div>
+            {acceptedCollaborators.length > 0 && <div className="ql-project-collaborators__people">{acceptedCollaborators.slice(0, 6).map(item => <span key={item.id}><Av id={item.applicantId} size={24} />{a.nm(item.applicantId)}</span>)}</div>}
+            <div className="acts" style={{ marginTop: 4, flexWrap: 'wrap' }}>
+              {canManage && <button type="button" className="btn" onClick={() => nav('/queue') }><QuorlythGlyph name="review" size={14} />Review applications{pendingCollaborators.length ? ' (' + pendingCollaborators.length + ')' : ''}</button>}
+              <button type="button" className="btn p" onClick={() => nav('/workspaces/' + linkedWorkspace.id)}><QuorlythGlyph name="team" size={14} />Manage workspace team</button>
+              {aiPlan && aiPlanAccepted && <button type="button" className="btn" onClick={() => nav('/collaboration/' + idea.id + '?tab=plan', { state: { aiPlan: { ...aiPlan, project_title: project?.title || projectTitle, project_summary: summary.trim() } } })}><QuorlythGlyph name="plan" size={14} />Review AI plan</button>}
+            </div>
+            {!acceptedCollaborators.length && <p className="ql-project-collaborators__note">No community collaborators have been approved yet. You can invite a Quorlyth member directly from the workspace team, or review applications as they arrive.</p>}
+          </section>}
+          {linkedWorkspace ? <>
+          <div className="ql-project-progress">
+            <div className="ql-project-progress__header"><div><p className="ql-eyebrow">Delivery health</p><h4>{completed} of {milestones.length} outcomes complete</h4></div><strong>{progress}%</strong></div>
+            <div className="ql-project-progress__track"><i style={{ width: progress + '%' }} /></div>
+            {project.dueAt ? <p className="ql-muted ql-project-deadline"><QuorlythGlyph name="calendar" size={14} />Target delivery · {dateLabel(project.dueAt)}</p> : null}
+            {milestones.length > 0 && <p className="ql-muted ql-project-updated"><QuorlythGlyph name="timeline" size={13} />Last activity · {when(Math.max(project.updatedAt || project.at, ...milestones.map(m => m.updatedAt || m.at))) || 'not recorded'}</p>}
+          </div>
+          <MilestoneBoard idea={idea} projectId={project.id} projectStatus={project.status} milestones={milestones} teamMemberIds={teamMemberIds} canCollaborate={canCollaborate} canManage={canManage} workspaceId={linkedWorkspace?.id} onCreateWorkspace={() => void createConnectedWorkspace()} />
+          </> : <section className="ql-project-next-step"><p className="ql-eyebrow">NEXT · CONNECT YOUR WORKSPACE</p><h4>Give this project a place to get built.</h4><p>Connect or create its delivery workspace first. Tasks, assigned people, GitHub links and evidence will live there. The project execution plan opens after the connection is in place.</p></section>}
           {canManage && <div className="acts" style={{ marginTop: 14 }}>
             <button type="button" className="btn" disabled={busy === 'project-status'} onClick={() => void toggleProjectStatus()}><QuorlythGlyph name={project.status === 'completed' ? 'progress' : 'complete'} size={15} />{project.status === 'completed' ? 'Reopen project' : 'Mark project complete'}</button>
           </div>}
