@@ -469,7 +469,7 @@ function Workspace() {
   if (!project) {
     return <div style={{ maxWidth: 820, display: 'grid', gap: 16 }}>
       <div><button className="chip" onClick={() => nav('/collaborations')}><QuorlythGlyph name="back" size={14} />All collaborations</button></div>
-      <Head kicker={community?.name || 'Collaboration workspace'} title={idea.title} />
+      <Head kicker={community?.name || 'Collaboration workspace'} title={project?.title?.trim() || idea.title} />
       <section className="glass pad">
         <span className="chip"><QuorlythGlyph name="workspace" size={14} />Accepted collaboration</span>
         <h3 style={{ fontSize: 20, marginTop: 14 }}>{canManage ? 'Finish setting up this workspace' : 'Your workspace is being set up'}</h3>
@@ -776,7 +776,7 @@ function Workspace() {
         {canManage && <button className="btn" onClick={() => nav('/projects?idea=' + encodeURIComponent(id))}><QuorlythGlyph name="plan" size={15} />Project settings</button>}
       </div>
     </div>
-    <Head kicker={community?.name || 'Collaboration workspace'} title={idea.title} />
+    <Head kicker={community?.name || 'Collaboration workspace'} title={project?.title?.trim() || idea.title} />
 
     <section className="ql-workspace-shell" aria-label="Project workspace navigation">
       <div className="ql-workspace-shell__meta">
