@@ -149,10 +149,6 @@ export function MilestoneBoard({ idea, projectId, projectStatus, milestones, tea
     const details = {
       priority: draft.priority,
       dueAt: dateEnd(draft.dueDate),
-      assigneeIds: [],
-      assigneeId: null,
-      pendingAssigneeIds: [],
-      declinedAssigneeIds: [],
       acceptanceCriteria: draft.acceptanceCriteria.trim(),
       blocked: draft.blocked,
       blockedNote: draft.blockedNote.trim(),
@@ -166,17 +162,13 @@ export function MilestoneBoard({ idea, projectId, projectStatus, milestones, tea
           title: draft.title.trim(),
           description: draft.description.trim(),
           ...details,
-          assigneeIds: undefined,
-          assigneeId: undefined,
-          pendingAssigneeIds: undefined,
-          declinedAssigneeIds: undefined,
-        } as any)
+        })
         if (ok && (currentSelection.length !== requestedAssigneeIds.length || currentSelection.some(uid => !requestedAssigneeIds.includes(uid)))) {
           await sendMilestoneAssignmentRequests(editingId, requestedAssigneeIds, existing)
         }
       } else {
         const newMilestoneId = crypto.randomUUID()
-        ok = await a.addMilestone(projectId, draft.title.trim(), draft.description.trim(), { ...details, id: newMilestoneId })
+        ok = await a.addMilestone(projectId, draft.title.trim(), draft.description.trim(), { ...details, id: newMilestoneId, assigneeIds: [], assigneeId: null, pendingAssigneeIds: [], declinedAssigneeIds: [] })
         if (ok && requestedAssigneeIds.length) await sendMilestoneAssignmentRequests(newMilestoneId, requestedAssigneeIds)
       }
       if (ok) closeComposer()
