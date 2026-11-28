@@ -10,14 +10,16 @@ import {
   PerspectiveCamera,
   PointLight,
   Scene,
+  Shape,
+  ShapeGeometry,
   SphereGeometry,
   TorusGeometry,
   WebGLRenderer,
   sRGBEncoding,
 } from 'three'
 
-/** Miniature mechanical chronograph driven by the device's actual local time. */
-export function mountSignInClock(canvas: HTMLCanvasElement, host: HTMLElement): () => void {
+/** A compact mechanical-style chronograph rendered into the circular dial only. */
+export function mountSignInClock(canvas: HTMLCanvasElement, dialElement: HTMLElement): () => void {
   const lowPower = window.matchMedia('(max-width: 760px)').matches
     || Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -34,88 +36,162 @@ export function mountSignInClock(canvas: HTMLCanvasElement, host: HTMLElement): 
   const camera = new PerspectiveCamera(32, 1, 0.1, 10)
   camera.position.set(0, 0, 3.1)
   camera.lookAt(0, 0, 0)
-  scene.add(new AmbientLight(0xfff7ef, 1.55))
-  const keyLight = new DirectionalLight(0xffffff, 2.15)
+
+  scene.add(new AmbientLight(0xfff7ef, 1.15))
+  const keyLight = new DirectionalLight(0xffffff, 2.0)
   keyLight.position.set(-2.2, 2.8, 3.4)
   scene.add(keyLight)
-  const copperLight = new DirectionalLight(0xe27b52, 1.65)
+  const copperLight = new DirectionalLight(0xe27b52, 1.25)
   copperLight.position.set(2.5, -1.2, -2.2)
   scene.add(copperLight)
-  const glow = new PointLight(0xef9a70, 0.65, 4)
-  glow.position.set(0.1, -0.45, 1.7)
-  scene.add(glow)
+  const edgeLight = new PointLight(0xef9a70, 0.4, 4)
+  edgeLight.position.set(0.1, -0.45, 1.7)
+  scene.add(edgeLight)
 
-  const dial = new Group()
-  // Keep the Three.js face visually aligned with the CSS fallback during the 520ms crossfade.
-  dial.scale.setScalar(0.73)
-  scene.add(dial)
-  const face = new Mesh(new CircleGeometry(0.82, 96), new MeshPhysicalMaterial({
-    color: new Color(0xf5eee5), roughness: 0.35, metalness: 0.12,
-    clearcoat: 0.9, clearcoatRoughness: 0.18,
-  }))
-  face.position.z = -0.012
-  dial.add(face)
-  const bezel = new Mesh(new TorusGeometry(0.87, 0.055, 14, 100), new MeshPhysicalMaterial({
-    color: new Color(0xb65a39), metalness: 0.9, roughness: 0.2,
-    clearcoat: 1, clearcoatRoughness: 0.1,
-  }))
-  bezel.position.z = 0.02
-  dial.add(bezel)
-  const track = new Mesh(new TorusGeometry(0.73, 0.006, 6, 100), new MeshPhysicalMaterial({
-    color: 0xcf8867, metalness: 0.82, roughness: 0.26,
-  }))
-  track.position.z = 0.024
-  dial.add(track)
+  const watch = new Group()
+  // A 0.81 scale fills the CSS 64px / 54px dial while leaving its existing circular backing visible.
+  watch.scale.setScalar(0.81)
+  scene.add(watch)
 
-  const markerMaterial = new MeshPhysicalMaterial({ color: 0x79513d, metalness: 0.55, roughness: 0.32 })
-  const accentMaterial = new MeshPhysicalMaterial({ color: 0xc06442, metalness: 0.78, roughness: 0.2 })
+  const faceMaterial = new MeshPhysicalMaterial({
+    color: new Color(0xf5eee5),
+    roughness: 0.42,
+    metalness: 0.08,
+    clearcoat: 0.78,
+    clearcoatRoughness: 0.2,
+  })
+  const face = new Mesh(new CircleGeometry(0.82, 128), faceMaterial)
+  face.position.z = -0.018
+  watch.add(face)
+
+  // Concentric machined case, polished bezel and fine chapter ring.
+  const caseRim = new Mesh(new TorusGeometry(0.875, 0.064, 18, 128), new MeshPhysicalMaterial({
+    color: new Color(0xb65a39),
+    metalness: 0.88,
+    roughness: 0.24,
+    clearcoat: 1,
+    clearcoatRoughness: 0.12,
+  }))
+  caseRim.position.z = 0.006
+  watch.add(caseRim)
+
+  const outerLip = new Mesh(new TorusGeometry(0.927, 0.012, 10, 128), new MeshPhysicalMaterial({
+    color: new Color(0x8d432d),
+    metalness: 0.86,
+    roughness: 0.28,
+    clearcoat: 0.9,
+  }))
+  outerLip.position.z = 0.008
+  watch.add(outerLip)
+
+  const chapterRing = new Mesh(new TorusGeometry(0.748, 0.007, 8, 128), new MeshPhysicalMaterial({
+    color: new Color(0xcf8867),
+    metalness: 0.76,
+    roughness: 0.32,
+  }))
+  chapterRing.position.z = 0.018
+  watch.add(chapterRing)
+
+  const minorMarkerMaterial = new MeshPhysicalMaterial({
+    color: 0x79513d, metalness: 0.52, roughness: 0.35,
+  })
+  const majorMarkerMaterial = new MeshPhysicalMaterial({
+    color: 0xc06442, metalness: 0.82, roughness: 0.22,
+    clearcoat: 0.85,
+  })
+  const minorMarkerGeometry = new BoxGeometry(0.011, 0.032, 0.009)
+  const majorMarkerGeometry = new BoxGeometry(0.022, 0.082, 0.014)
+
+  // Sixty minute divisions with longer, applied hour batons at each five-minute position.
   for (let index = 0; index < 60; index += 1) {
     const major = index % 5 === 0
     const angle = (Math.PI * 2 * index) / 60
-    const marker = new Mesh(new BoxGeometry(major ? 0.027 : 0.012, major ? 0.105 : 0.045, 0.012), major ? accentMaterial : markerMaterial)
-    marker.position.set(Math.sin(angle) * 0.665, Math.cos(angle) * 0.665, 0.038)
+    const marker = new Mesh(
+      major ? majorMarkerGeometry : minorMarkerGeometry,
+      major ? majorMarkerMaterial : minorMarkerMaterial,
+    )
+    const radius = major ? 0.665 : 0.706
+    marker.position.set(Math.sin(angle) * radius, Math.cos(angle) * radius, 0.032)
     marker.rotation.z = -angle
-    dial.add(marker)
+    watch.add(marker)
   }
 
-  function makeHand(width: number, length: number, material: MeshPhysicalMaterial, z: number, tail = 0) {
+  // Faceted dauphine-style hands, with a narrow counterbalanced seconds needle.
+  function makeLeafHand(width: number, length: number, tail: number, material: MeshPhysicalMaterial, z: number) {
+    const shape = new Shape()
+    shape.moveTo(-width * 0.24, -tail)
+    shape.lineTo(-width * 0.5, length * 0.62)
+    shape.quadraticCurveTo(0, length, width * 0.5, length * 0.62)
+    shape.lineTo(width * 0.24, -tail)
+    shape.lineTo(0, -tail * 0.62)
+    shape.closePath()
     const hand = new Group()
     hand.position.z = z
-    const body = new Mesh(new BoxGeometry(width, length, 0.014), material)
-    body.position.y = (length - tail) * 0.5
+    const body = new Mesh(new ShapeGeometry(shape), material)
+    body.position.z = 0.002
     hand.add(body)
-    if (tail > 0) {
-      const counterweight = new Mesh(new SphereGeometry(width * 1.35, 12, 10), material)
-      counterweight.position.y = -tail * 0.48
-      counterweight.position.z = 0.006
-      hand.add(counterweight)
-    }
-    dial.add(hand)
+    const spine = new Mesh(new BoxGeometry(0.003, length * 0.68, 0.003), new MeshPhysicalMaterial({
+      color: 0xf5eee5, metalness: 0.55, roughness: 0.25,
+      transparent: true, opacity: 0.68,
+    }))
+    spine.position.set(0, length * 0.3, 0.004)
+    hand.add(spine)
+    watch.add(hand)
     return hand
   }
-  const hourHand = makeHand(0.055, 0.43, markerMaterial, 0.066, 0.085)
-  const minuteHand = makeHand(0.038, 0.6, markerMaterial, 0.081, 0.075)
-  const secondHand = makeHand(0.014, 0.72, accentMaterial, 0.095, 0.13)
-  const pivot = new Mesh(new SphereGeometry(0.047, 20, 16), new MeshPhysicalMaterial({
-    color: 0xa94d30, metalness: 0.86, roughness: 0.18, clearcoat: 1,
-  }))
-  pivot.position.z = 0.12
-  dial.add(pivot)
 
-  const aura = new Mesh(new TorusGeometry(1.02, 0.006, 6, 120), new MeshPhysicalMaterial({
-    color: 0xe0a084, metalness: 0.82, roughness: 0.26, transparent: true, opacity: 0.62,
+  function makeSecondsHand() {
+    const length = 0.7
+    const tail = 0.12
+    const shape = new Shape()
+    shape.moveTo(-0.0045, -tail)
+    shape.lineTo(-0.003, length * 0.92)
+    shape.lineTo(0, length)
+    shape.lineTo(0.003, length * 0.92)
+    shape.lineTo(0.0045, -tail)
+    shape.lineTo(0, -tail * 0.7)
+    shape.closePath()
+    const hand = new Group()
+    hand.position.z = 0.106
+    const body = new Mesh(new ShapeGeometry(shape), majorMarkerMaterial)
+    body.position.z = 0.002
+    hand.add(body)
+    const counterweight = new Mesh(new CircleGeometry(0.018, 24), majorMarkerMaterial)
+    counterweight.position.set(0, -0.07, 0.004)
+    hand.add(counterweight)
+    watch.add(hand)
+    return hand
+  }
+
+  const hourHand = makeLeafHand(0.075, 0.39, 0.065, minorMarkerMaterial, 0.064)
+  const minuteHand = makeLeafHand(0.052, 0.57, 0.055, minorMarkerMaterial, 0.083)
+  const secondHand = makeSecondsHand()
+
+  const pivotBase = new Mesh(new CylinderGeometry(0.042, 0.047, 0.018, 32), new MeshPhysicalMaterial({
+    color: 0xa94d30, metalness: 0.9, roughness: 0.2, clearcoat: 1,
   }))
-  aura.rotation.set(0.52, 0.18, -0.24)
-  dial.add(aura)
-  const satelliteTrack = new Group()
-  satelliteTrack.rotation.set(0.7, 0.24, -0.16)
-  const satellite = new Mesh(new SphereGeometry(0.035, 16, 12), new MeshPhysicalMaterial({
-    color: 0xf0a17c, metalness: 0.82, roughness: 0.18,
-    emissive: new Color(0x9b3f25), emissiveIntensity: 0.2,
+  pivotBase.rotation.x = Math.PI / 2
+  pivotBase.position.z = 0.125
+  watch.add(pivotBase)
+  const pivot = new Mesh(new SphereGeometry(0.022, 24, 18), new MeshPhysicalMaterial({
+    color: 0xe0a084, metalness: 0.88, roughness: 0.16, clearcoat: 1,
   }))
-  satellite.position.set(1.01, 0, 0.02)
-  satelliteTrack.add(satellite)
-  dial.add(satelliteTrack)
+  pivot.position.z = 0.139
+  watch.add(pivot)
+
+  // A restrained crystal sheen sits above the hands without adding a decorative orbit.
+  const crystal = new Mesh(new CircleGeometry(0.812, 96), new MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: 0.12,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.06,
+    transparent: true,
+    opacity: 0.075,
+    depthWrite: false,
+  }))
+  crystal.position.z = 0.118
+  watch.add(crystal)
 
   let alive = true
   let active = true
@@ -134,11 +210,12 @@ export function mountSignInClock(canvas: HTMLCanvasElement, host: HTMLElement): 
   }
   function resize() {
     if (!alive) return
-    const width = Math.max(1, host.clientWidth || 174)
-    const height = Math.max(1, host.clientHeight || 62)
+    // Measure the square dial, never the wide watch-card container.
+    const width = Math.max(1, dialElement.clientWidth || 64)
+    const height = Math.max(1, dialElement.clientHeight || 64)
     renderer.setSize(width, height, false)
     camera.aspect = width / height
-    camera.position.z = height > width ? 3.35 : 3.1
+    camera.position.z = 3.1
     camera.updateProjectionMatrix()
     schedule()
   }
@@ -155,12 +232,6 @@ export function mountSignInClock(canvas: HTMLCanvasElement, host: HTMLElement): 
     }
     lastRender = now
     updateHands(new Date())
-    if (!reducedMotion) {
-      const seconds = now * 0.001
-      aura.rotation.z = -0.24 + Math.sin(seconds * 0.24) * 0.075
-      satelliteTrack.rotation.z = seconds * 0.32
-      aura.scale.setScalar(1 + (Math.sin(seconds * 1.7) + 1) * 0.012)
-    }
     renderer.render(scene, camera)
     if (!reducedMotion) schedule()
   }
@@ -185,9 +256,9 @@ export function mountSignInClock(canvas: HTMLCanvasElement, host: HTMLElement): 
         raf = 0
       }
     }, { rootMargin: '80px' })
-    intersectionObserver.observe(host)
+    intersectionObserver.observe(dialElement)
   }
-  resizeObserver?.observe(host)
+  resizeObserver?.observe(dialElement)
   document.addEventListener('visibilitychange', onVisibility)
   resize()
   updateHands(new Date())
