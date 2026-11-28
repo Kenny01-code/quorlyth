@@ -4,6 +4,14 @@ import { createSupabaseStore } from './data/supabase'
 import { Me } from './lib/types'
 import { validateIdeaMediaFiles } from './lib/ideaMedia'
 
+export interface RememberedAccount {
+  id: string
+  email: string
+  name: string
+  avatarUrl?: string
+  lastUsedAt?: number
+  current?: boolean
+}
 export interface Auth {
   mode: 'local' | 'supabase'
   accessToken?(): Promise<string | null>
@@ -16,6 +24,11 @@ export interface Auth {
   verifyRecoveryOtp(email: string, token: string): Promise<void>
   updatePassword(password: string): Promise<void>
   signOut(): Promise<void>
+  listAccounts(): Promise<RememberedAccount[]>
+  rememberCurrentAccount(): Promise<void>
+  switchAccount(userId: string): Promise<void>
+  forgetAccount(userId: string): Promise<void>
+  deleteAccount(): Promise<void>
 }
 export interface PlatformAccessRequestRecord {
   id: string
@@ -53,11 +66,29 @@ export interface Backend {
   }): Promise<void>
   requestStandaloneManagerPromotion?(projectId: string, message?: string): Promise<void>
   reviewStandaloneManagerPromotion?(projectId: string, userId: string, status: 'approved' | 'declined'): Promise<void>
+  requestStandaloneTaskAssignments?(taskId: string, assigneeIds: string[]): Promise<void>
+  respondStandaloneTaskAssignment?(taskId: string, response: 'accepted' | 'declined'): Promise<void>
+  respondStandaloneProjectInvitation?(projectId: string, response: 'accepted' | 'declined'): Promise<void>
+  leaveStandaloneProject?(projectId: string): Promise<void>
+  removeStandaloneProjectMember?(projectId: string, userId: string): Promise<void>
+  appointStandaloneProjectManager?(projectId: string, userId: string): Promise<void>
+  requestCollaborationMilestoneAssignments?(milestoneId: string, assigneeIds: string[]): Promise<void>
+  respondCollaborationMilestoneAssignment?(milestoneId: string, response: 'accepted' | 'declined'): Promise<void>
 }
 
 const ME_KEY = 'quorlyth:me'
 const LOCAL_ACCOUNTS_KEY = 'quorlyth:accounts:v1'
+const REMEMBERED_ACCOUNTS_KEY = 'quorlyth:account-sessions:v1'
 const OWNER_CLAIM_MIGRATION = 'quorlyth:owner-claim-v1'
+
+type RememberedSession = RememberedAccount & { accessToken: string; refreshToken: string }
+function readRememberedSessions(): Record<string, RememberedSession> {
+  try { return JSON.parse(localStorage.getItem(REMEMBERED_ACCOUNTS_KEY) || '{}') } catch { return {} }
+}
+function writeRememberedSessions(value: Record<string, RememberedSession>) {
+  try { localStorage.setItem(REMEMBERED_ACCOUNTS_KEY, JSON.stringify(value)) }
+  catch { throw new Error('This browser cannot save additional account sessions. Enable site storage and try again.') }
+}
 
 interface LocalAccount { id: string; email: string; name: string; salt: string; hash: string; createdAt?: number }
 
@@ -138,6 +169,43 @@ function localAuth(): Auth {
       localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts))
     },
     async signOut() { localStorage.removeItem(ME_KEY); emit() },
+    async listAccounts() {
+      const current = get()
+      return Object.values(localAccounts()).map(account => ({
+        id: account.id, email: account.email, name: account.name,
+        lastUsedAt: current?.id === account.id ? Date.now() : account.createdAt,
+        current: current?.id === account.id,
+      })).sort((first, second) => Number(!!second.current) - Number(!!first.current))
+    },
+    async rememberCurrentAccount() { if (!get()) throw new Error('Sign in before saving this account on the device.') },
+    async switchAccount(userId) {
+      const account = Object.values(localAccounts()).find(item => item.id === userId)
+      if (!account) throw new Error('That account is no longer saved on this device.')
+      localStorage.setItem(ME_KEY, JSON.stringify(localSession(account)))
+      emit()
+    },
+    async forgetAccount(userId) {
+      const current = get()
+      if (current?.id === userId) throw new Error('Sign out of this account before removing it from this device.')
+      const accounts = localAccounts()
+      const entry = Object.entries(accounts).find(([, account]) => account.id === userId)
+      if (!entry) return
+      delete accounts[entry[0]]
+      localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts))
+    },
+    async deleteAccount() {
+      const current = get()
+      if (!current?.email) throw new Error('Sign in again before deleting your account.')
+      const accounts = localAccounts()
+      delete accounts[current.email.toLowerCase()]
+      localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts))
+      localStorage.removeItem(ME_KEY)
+      const store = createLocalStore()
+      for (const path of ['profiles/' + current.id, 'members/' + current.id, 'votes/' + current.id, 'requests/' + current.id, 'data/users/' + current.id]) {
+        try { await store.delete(path) } catch { /* Local account removal must not be blocked by optional profile records. */ }
+      }
+      emit()
+    },
   }
 }
 
@@ -192,7 +260,7 @@ export async function createBackend(): Promise<Backend> {
             created_at: session.user?.created_at,
           })
         },
-        onChange(cb) { const { data } = sb.auth.onAuthStateChange((_e, s) => cb(toMe(s?.user))); return () => data.subscription.unsubscribe() },
+        onChange(cb) { const { data } = sb.auth.onAuthStateChange((_e, session) => { if (session) persistAccountSession(session); cb(toMe(session?.user)) }); return () => data.subscription.unsubscribe() },
         async signInGoogle(redirectTo) { const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo || window.location.origin } }); if (error) throw error },
         async signInEmail(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error },
         async signUpEmail(email, password, redirectTo) {
@@ -210,6 +278,75 @@ export async function createBackend(): Promise<Backend> {
         },
         async updatePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error },
         async signOut() { const { error } = await sb.auth.signOut({ scope: 'local' }); if (error) throw error },
+        async listAccounts() {
+          const { data, error } = await sb.auth.getSession()
+          if (error) throw error
+          if (data.session) persistAccountSession(data.session)
+          const currentId = data.session?.user?.id
+          return Object.values(readRememberedSessions())
+            .map(({ accessToken: _accessToken, refreshToken: _refreshToken, ...account }) => ({ ...account, current: account.id === currentId }))
+            .sort((first, second) => Number(!!second.current) - Number(!!first.current) || (second.lastUsedAt || 0) - (first.lastUsedAt || 0))
+        },
+        async rememberCurrentAccount() {
+          const { data, error } = await sb.auth.getSession()
+          if (error) throw error
+          if (!data.session) throw new Error('Sign in before saving this account on the device.')
+          persistAccountSession(data.session)
+        },
+        async switchAccount(userId) {
+          const saved = readRememberedSessions()[userId]
+          if (!saved?.refreshToken) throw new Error('That account is not saved on this device. Sign in again to add it.')
+          const { data, error } = await sb.auth.setSession({ access_token: saved.accessToken, refresh_token: saved.refreshToken })
+          if (error || !data.session) {
+            const sessions = readRememberedSessions()
+            delete sessions[userId]
+            writeRememberedSessions(sessions)
+            throw new Error(error?.message || 'This saved session expired. Sign in again to add the account.')
+          }
+          persistAccountSession(data.session)
+        },
+        async forgetAccount(userId) {
+          const { data } = await sb.auth.getSession()
+          if (data.session?.user?.id === userId) throw new Error('You cannot remove the active account session. Switch to another account first.')
+          const sessions = readRememberedSessions()
+          delete sessions[userId]
+          writeRememberedSessions(sessions)
+        },
+        async deleteAccount() {
+          const { data, error } = await sb.auth.getSession()
+          if (error) throw error
+          const session = data.session
+          if (!session) throw new Error('Sign in again before deleting your account.')
+          const response = await fetch(url + '/functions/v1/delete-account', {
+            method: 'POST',
+            headers: { apikey: key, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({}),
+          })
+          const result = await response.json().catch(() => ({}))
+          if (!response.ok) throw new Error(result.error || 'Account deletion could not be completed. Please try again.')
+          const sessions = readRememberedSessions()
+          delete sessions[session.user.id]
+          writeRememberedSessions(sessions)
+          await sb.auth.signOut({ scope: 'local' }).catch(() => undefined)
+        },
+      }
+      function persistAccountSession(session: any) {
+        const user = session?.user
+        if (!user?.id || !session?.access_token || !session?.refresh_token) return
+        const metadata = user.user_metadata || {}
+        const name = metadata.full_name || metadata.name || (user.email || '').split('@')[0] || 'Quorlyth member'
+        const sessions = readRememberedSessions()
+        sessions[user.id] = {
+          id: user.id,
+          email: user.email || '',
+          name,
+          ...(metadata.avatar_url || metadata.picture ? { avatarUrl: metadata.avatar_url || metadata.picture } : {}),
+          accessToken: session.access_token,
+          refreshToken: session.refresh_token,
+          lastUsedAt: Date.now(),
+          current: true,
+        }
+        writeRememberedSessions(sessions)
       }
     return {
       store, auth,
@@ -236,6 +373,38 @@ export async function createBackend(): Promise<Backend> {
           p_status: status,
         })
         if (error) throw new Error(error.message || 'Could not save the manager application decision.')
+      },
+      async requestStandaloneTaskAssignments(taskId, assigneeIds) {
+        const { error } = await sb.rpc('request_standalone_task_assignments', { p_task_id: taskId, p_assignee_ids: assigneeIds })
+        if (error) throw new Error(error.message || 'Could not send task assignments.')
+      },
+      async respondStandaloneTaskAssignment(taskId, response) {
+        const { error } = await sb.rpc('respond_standalone_task_assignment', { p_task_id: taskId, p_response: response })
+        if (error) throw new Error(error.message || 'Could not save your task assignment response.')
+      },
+      async respondStandaloneProjectInvitation(projectId, response) {
+        const { error } = await sb.rpc('respond_standalone_project_invitation', { p_project_id: projectId, p_response: response })
+        if (error) throw new Error(error.message || 'Could not save your invitation response.')
+      },
+      async leaveStandaloneProject(projectId) {
+        const { error } = await sb.rpc('leave_standalone_project', { p_project_id: projectId })
+        if (error) throw new Error(error.message || 'Could not leave this project.')
+      },
+      async removeStandaloneProjectMember(projectId, userId) {
+        const { error } = await sb.rpc('remove_standalone_project_member', { p_project_id: projectId, p_user_id: userId })
+        if (error) throw new Error(error.message || 'Could not remove this teammate.')
+      },
+      async appointStandaloneProjectManager(projectId, userId) {
+        const { error } = await sb.rpc('appoint_standalone_project_manager', { p_project_id: projectId, p_user_id: userId })
+        if (error) throw new Error(error.message || 'Could not appoint this project manager.')
+      },
+      async requestCollaborationMilestoneAssignments(milestoneId, assigneeIds) {
+        const { error } = await sb.rpc('request_collaboration_milestone_assignments', { p_milestone_id: milestoneId, p_assignee_ids: assigneeIds })
+        if (error) throw new Error(error.message || 'Could not send milestone assignments.')
+      },
+      async respondCollaborationMilestoneAssignment(milestoneId, response) {
+        const { error } = await sb.rpc('respond_collaboration_milestone_assignment', { p_milestone_id: milestoneId, p_response: response })
+        if (error) throw new Error(error.message || 'Could not save your milestone assignment response.')
       },
       async uploadIdeaFile(cid, ideaId, file) {
         const { data: userData, error: userError } = await sb.auth.getUser()
