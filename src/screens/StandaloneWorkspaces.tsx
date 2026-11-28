@@ -25,7 +25,7 @@ type WorkspaceProject = {
 type WorkspaceMember = {
   id: string; projectId: string; userId: string; role: 'owner' | 'manager' | 'contributor' | 'viewer'
   status: 'active' | 'invited' | 'removed'; invitedBy: string; at: number; updatedAt: number; docId?: string
-  managerApplication?: { status: 'pending' | 'approved' | 'declined'; requestedAt?: number; reviewedAt?: number; reviewedBy?: string; approvedBy?: string; qualifyingTaskCount?: number; message?: string }
+  managerApplication?: { status: 'pending' | 'approved' | 'declined'; requestedAt?: number; reviewedAt?: number; reviewedBy?: string; approvedBy?: string; qualifyingTaskCount?: number; message?: string; appointmentSource?: 'owner_appointment' | 'earned'; revokedBy?: string; revokedAt?: number }
 }
 type WorkspaceTask = {
   id: string; projectId: string; title: string; description: string; status: 'todo' | 'in_progress' | 'done'
@@ -709,12 +709,21 @@ function WorkspaceProjectView() {
     try { await fn() } catch (err) { setError(errorText(err)); a.toast(errorText(err)) } finally { setBusy('') }
   }
 
-  async function acceptInvitation() {
+  async function respondToInvitation(response: 'accepted' | 'declined') {
     if (!invitation || !a.backend || !a.me) return
-    await runAction('accept-invite', async () => {
-      const now = Date.now()
-      await a.backend!.store.update('standaloneProjectMembers/' + invitation.id, { status: 'active', updatedAt: now })
-      a.toast('Project invitation accepted.')
+    await runAction(response === 'accepted' ? 'accept-invite' : 'decline-invite', async () => {
+      if (a.backend!.respondStandaloneProjectInvitation) {
+        await a.backend!.respondStandaloneProjectInvitation(id, response)
+      } else {
+        await a.backend!.store.update('standaloneProjectMembers/' + invitation.id, {
+          status: response === 'accepted' ? 'active' : 'removed',
+          invitationDecision: response,
+          invitationRespondedAt: Date.now(),
+          updatedAt: Date.now(),
+        })
+      }
+      if (response === 'accepted') a.toast('Project invitation accepted.')
+      else { a.toast('Invitation declined.'); nav('/workspaces') }
     })
   }
 
@@ -873,15 +882,23 @@ function WorkspaceProjectView() {
     if (isPastDateInput(taskDueDate)) return setError(PAST_DATE_MESSAGE)
     await runAction('add-task', async () => {
       const now = Date.now(); const taskId = crypto.randomUUID()
+      const requestedAssignees = [...new Set(taskAssigneeDraft)]
       const task: WorkspaceTask = {
         id: taskId, projectId: id, title: taskTitle.trim().slice(0,140), description: taskDescription.trim().slice(0,2000),
         acceptanceCriteria: taskCriteria.trim().slice(0,1000), status: 'todo', createdBy: a.me!.id, at: now, updatedAt: now,
-        dueAt: dateEnd(taskDueDate), assigneeIds: [...taskAssigneeDraft], assigneeId: taskAssigneeDraft[0] || null,
+        dueAt: dateEnd(taskDueDate), assigneeIds: [], assigneeId: null, pendingAssigneeIds: [], declinedAssigneeIds: [],
         milestoneId: taskMilestoneId || null,
       }
       await a.backend!.store.create('standaloneTasks/' + taskId, task)
+      if (requestedAssignees.length) {
+        if (a.backend!.requestStandaloneTaskAssignments) {
+          await a.backend!.requestStandaloneTaskAssignments(taskId, requestedAssignees)
+        } else {
+          await a.backend!.store.update('standaloneTasks/' + taskId, { pendingAssigneeIds: requestedAssignees, updatedAt: Date.now() })
+        }
+      }
       setTaskTitle(''); setTaskDescription(''); setTaskCriteria(''); setTaskMilestoneId(''); setTaskAssigneeDraft([]); setTaskDueDate('')
-      setTab('tasks'); a.toast('Task added to the project plan.')
+      setTab('tasks'); a.toast(requestedAssignees.length ? 'Task added. Assigned teammates must accept before the work is assigned to them.' : 'Task added to the project plan.')
     })
   }
 
@@ -893,17 +910,48 @@ function WorkspaceProjectView() {
       setError('Tasks can only be assigned to active workspace owners, managers, or contributors. Read-only viewers cannot own work.')
       return
     }
-    const currentAssigneeIds = assignedTaskIds(task)
+    const currentAssigneeIds = [...new Set([...assignedTaskIds(task), ...(task.pendingAssigneeIds || [])])]
     if (currentAssigneeIds.length === nextAssigneeIds.length && currentAssigneeIds.every(uid => nextAssigneeIds.includes(uid))) return
     await runAction('assign-' + task.id, async () => {
-      await a.backend!.store.update('standaloneTasks/' + (task.docId || task.id), {
-        assigneeIds: nextAssigneeIds,
-        assigneeId: nextAssigneeIds[0] || null,
-        updatedAt: Date.now(),
-      })
+      if (a.backend!.requestStandaloneTaskAssignments) {
+        await a.backend!.requestStandaloneTaskAssignments(task.id, nextAssigneeIds)
+      } else {
+        const accepted = assignedTaskIds(task).filter(uid => nextAssigneeIds.includes(uid))
+        const pending = nextAssigneeIds.filter(uid => !accepted.includes(uid))
+        await a.backend!.store.update('standaloneTasks/' + (task.docId || task.id), {
+          assigneeIds: accepted,
+          assigneeId: accepted[0] || null,
+          pendingAssigneeIds: pending,
+          declinedAssigneeIds: (task.declinedAssigneeIds || []).filter(uid => nextAssigneeIds.includes(uid)),
+          updatedAt: Date.now(),
+        })
+      }
       a.toast(nextAssigneeIds.length
-        ? 'Task assigned to ' + nextAssigneeIds.length + ' teammate' + (nextAssigneeIds.length === 1 ? '' : 's') + '.'
-        : 'Task returned to the unassigned queue.')
+        ? 'Assignment requests sent. Newly selected teammates must accept before they receive the task.'
+        : 'All task assignments have been cleared.')
+    })
+  }
+
+  async function respondToTaskAssignment(task: WorkspaceTask, response: 'accepted' | 'declined') {
+    if (!a.backend || !a.me || !(task.pendingAssigneeIds || []).includes(a.me.id)) return
+    await runAction('assignment-response-' + task.id, async () => {
+      if (a.backend!.respondStandaloneTaskAssignment) {
+        await a.backend!.respondStandaloneTaskAssignment(task.id, response)
+      } else {
+        const pending = (task.pendingAssigneeIds || []).filter(uid => uid !== a.me!.id)
+        const accepted = assignedTaskIds(task)
+        const declined = (task.declinedAssigneeIds || []).filter(uid => uid !== a.me!.id)
+        if (response === 'accepted') accepted.push(a.me!.id)
+        else declined.push(a.me!.id)
+        await a.backend!.store.update('standaloneTasks/' + (task.docId || task.id), {
+          assigneeIds: [...new Set(accepted)],
+          assigneeId: accepted[0] || null,
+          pendingAssigneeIds: pending,
+          declinedAssigneeIds: [...new Set(declined)],
+          updatedAt: Date.now(),
+        })
+      }
+      a.toast(response === 'accepted' ? 'Task assignment accepted.' : 'Task assignment declined.')
     })
   }
 
@@ -1510,7 +1558,7 @@ function WorkspaceProjectView() {
   }
 
   if (invitation) {
-    return <div className="sw-invite-shell"><Head kicker="Project invitation" title={project.title} /><section className="glass pad sw-invite-card"><span className="sw-pill"><QuorlythGlyph name="invite" size={14} />Waiting for your response</span><p className="q-writeup">{project.summary}</p><p className="sw-muted">Invited by {a.nm(invitation.invitedBy)} as a {invitation.role}. Accept to access tasks, evidence and the team room.</p><button type="button" className="btn p" disabled={busy==='accept-invite'} onClick={() => void acceptInvitation()}><QuorlythGlyph name="check" size={15} />{busy==='accept-invite' ? 'Accepting…' : 'Accept invitation'}</button>{error && <p className="sw-error">{error}</p>}</section></div>
+    return <div className="sw-invite-shell"><Head kicker="Project invitation" title={project.title} /><section className="glass pad sw-invite-card"><span className="sw-pill"><QuorlythGlyph name="invite" size={14} />Waiting for your response</span><p className="q-writeup">{project.summary}</p><p className="sw-muted">Invited by {a.nm(invitation.invitedBy)} as a {invitation.role}. Accept to access tasks, evidence and the team room.</p><div className="acts" style={{ marginTop: 16 }}><button type="button" className="btn p" disabled={busy==='accept-invite'||busy==='decline-invite'} onClick={() => void respondToInvitation('accepted')}><QuorlythGlyph name="check" size={15} />{busy==='accept-invite' ? 'Accepting…' : 'Accept invitation'}</button><button type="button" className="btn" disabled={busy==='accept-invite'||busy==='decline-invite'} onClick={() => void respondToInvitation('declined')}>{busy==='decline-invite' ? 'Declining…' : 'Decline'}</button></div>{error && <p className="sw-error">{error}</p>}</section></div>
   }
 
   if (!role) return <div className="glass cent sw-empty"><span><QuorlythGlyph name="lock" size={28} /></span><h3>Private project</h3><p>Only active team members can open this project.</p><button type="button" className="btn" onClick={() => nav('/work?view=workspaces')}>Back to projects</button></div>
@@ -1691,8 +1739,11 @@ function WorkspaceProjectView() {
           {task.acceptanceCriteria && <div className="sw-criteria"><span><QuorlythGlyph name="check" size={14}/></span><div><strong>Definition of done</strong><p>{task.acceptanceCriteria}</p></div></div>}
           {task.status !== 'done' && (currentAssignee || assignedTaskIds(task).length === 0) && <TaskStartGuide title={task.title} description={task.description} acceptanceCriteria={task.acceptanceCriteria} />}
           <div className="sw-task__meta"><span><QuorlythGlyph name="person" size={13}/>{assignedTaskIds(task).length ? assignedTaskIds(task).length + ' assigned · ' + assignedTaskIds(task).map(uid => a.nm(uid)).join(', ') : 'Unassigned'}</span><span><QuorlythGlyph name="calendar" size={13}/>{task.dueAt?localDate(task.dueAt):'No deadline'}</span><button type="button" className="sw-link-button" onClick={()=>{setArtifactTask(task.id);setTab('evidence')}}><QuorlythGlyph name="link" size={13}/>{taskEvidence.length} evidence item{taskEvidence.length===1?'':'s'}</button></div>
+          {!!task.pendingAssigneeIds?.length && <p className="sw-pending-assignment">Awaiting response from: {task.pendingAssigneeIds.map(uid => a.nm(uid)).join(', ')}</p>}
+          {!!task.declinedAssigneeIds?.length && <p className="sw-muted">Declined: {task.declinedAssigneeIds.map(uid => a.nm(uid)).join(', ')}</p>}
+          {(task.pendingAssigneeIds || []).includes(a.me?.id || '') && <div className="sw-assignment-request" role="group" aria-label="Respond to task assignment"><strong>You have been assigned this task</strong><span>Accept it to add it to your active work, or decline if you cannot take it on.</span><div className="acts"><button type="button" className="btn p" disabled={busy === 'assignment-response-' + task.id} onClick={() => void respondToTaskAssignment(task,'accepted')}>Accept task</button><button type="button" className="btn" disabled={busy === 'assignment-response-' + task.id} onClick={() => void respondToTaskAssignment(task,'declined')}>Decline</button></div></div>}
           {canManage && project.status==='active' && task.status!=='done' && <details className="sw-task-reassign">
-            <summary>{'Assign to teammates · ' + (assignedTaskIds(task).length || 'none') + ' selected'}</summary>
+            <summary>{'Assign to teammates · ' + ([...new Set([...assignedTaskIds(task), ...(task.pendingAssigneeIds || [])])].length || 'none') + ' selected'}</summary>
             <div className="sw-assignee-picker__actions">
               <button type="button" className="sw-link-button" disabled={busy==='assign-'+task.id} onClick={() => void reassignTask(task, taskAssignees.map(member => member.userId))}>Select everyone</button>
               <button type="button" className="sw-link-button" disabled={busy==='assign-'+task.id} onClick={() => void reassignTask(task, [])}>Clear</button>
@@ -1702,7 +1753,7 @@ function WorkspaceProjectView() {
                 ...taskAssignees,
                 ...assignedTaskIds(task).filter(uid => !taskAssignees.some(member => member.userId === uid)).map(uid => ({ id: uid, projectId: id, userId: uid, role: 'viewer' as const, status: 'removed' as const, invitedBy: '', at: 0, updatedAt: 0 })),
               ].map(member => {
-                const assignedIds = assignedTaskIds(task)
+                const assignedIds = [...new Set([...assignedTaskIds(task), ...(task.pendingAssigneeIds || [])])]
                 const checked = assignedIds.includes(member.userId)
                 const eligible = taskAssignees.some(candidate => candidate.userId === member.userId)
                 return <label className={'sw-assignee-option' + (checked ? ' is-selected' : '')} key={member.userId}>
