@@ -105,3 +105,53 @@ details.ql-milestone-reassign{display:block;color:#E4DCC9;font-size:10px;padding
 .ql-field-grid .ql-assignee-picker{grid-column:1 / -1}
 .ql-assignee-chip{max-width:100%;overflow-wrap:anywhere}
 @media(max-width:560px){.ql-assignee-picker__list{grid-template-columns:1fr}.ql-assignee-chip{flex-wrap:wrap}}
+
+
+/* Keep milestone cards inside the dark workspace surface, without the oversized cream layer. */
+#root .ql-milestone-board .ql-milestone-card,
+#root .ql-milestone-board .ql-milestone-card__body {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#root .ql-milestone-board .ql-milestone-card__body {
+  color: #F0EAD9 !important;
+  border: 1px solid rgba(240,234,217,.12) !important;
+  border-radius: 18px !important;
+}
+#root .ql-milestone-board .ql-milestone-card__body h4,
+#root .ql-milestone-board .ql-milestone-card__body p,
+#root .ql-milestone-board .ql-milestone-card__body strong,
+#root .ql-milestone-board .ql-milestone-card__body .ql-muted {
+  color: #F0EAD9 !important;
+  -webkit-text-fill-color: #F0EAD9 !important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-assignee-picker__list {
+  background: rgba(0,0,0,.2) !important;
+  border-color: rgba(240,234,217,.13) !important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-assignee-option {
+  background: rgba(255,255,255,.025) !important;
+  border-color: rgba(240,234,217,.12) !important;
+  color: #F0EAD9 !important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-assignee-option span {
+  color: #F0EAD9 !important;
+  -webkit-text-fill-color: #F0EAD9 !important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-assignee-option small {
+  color: rgba(240,234,217,.56) !important;
+}
+.ql-assignment-response {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid rgba(249,115,22,.32);
+  border-radius: 13px;
+  background: rgba(249,115,22,.075);
+  color: #F0EAD9;
+}
+.ql-assignment-response>span { color: rgba(240,234,217,.68); font-size: 11px; line-height: 1.55; }
+.ql-assignment-response>div { display:flex; gap:8px; flex-wrap:wrap; }
+.ql-assignment-response .ql-primary-action { min-height:34px; padding:7px 11px; }
+.ql-assignment-response .ql-quiet-action { min-height:34px; padding:7px 11px; }
