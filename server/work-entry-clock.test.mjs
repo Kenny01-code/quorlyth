@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const work = source('../src/screens/Work.tsx')
+const app = source('../src/App.tsx')
 const projects = source('../src/screens/StandaloneWorkspaces.tsx')
 const clock = source('../src/components/SignInClock.tsx')
 const clockStyles = source('../src/styles/signin-clock.css')
@@ -37,4 +38,11 @@ test('the CSS fallback dial has applied minute and hour markers before the 3D sc
   assert.match(clock, /index % 5 === 0/)
   assert.match(clockStyles, /q-signin-clock__fallback-tick\.is-hour/)
   assert.match(clockStyles, /transition: opacity 200ms ease/)
+})
+
+test('legacy Projects links open the new My projects destination', () => {
+  assert.ok(
+    app.includes('<Route path="/projects" element={<Navigate to="/work?view=workspaces" replace />} />'),
+    'The old Projects URL should lead to the independent project list'
+  )
 })
