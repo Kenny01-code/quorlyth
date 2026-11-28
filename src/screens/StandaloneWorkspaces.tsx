@@ -25,7 +25,7 @@ type WorkspaceProject = {
 type WorkspaceMember = {
   id: string; projectId: string; userId: string; role: 'owner' | 'manager' | 'contributor' | 'viewer'
   status: 'active' | 'invited' | 'removed'; invitedBy: string; at: number; updatedAt: number; docId?: string
-  managerApplication?: { status: 'pending' | 'approved' | 'declined'; requestedAt?: number; reviewedAt?: number; reviewedBy?: string; approvedBy?: string; qualifyingTaskCount?: number; message?: string; appointmentSource?: 'owner_appointment' | 'earned'; revokedBy?: string; revokedAt?: number }
+  managerApplication?: { status: 'pending' | 'offered' | 'approved' | 'declined'; requestedAt?: number; reviewedAt?: number; reviewedBy?: string; approvedBy?: string; offeredAt?: number; offeredBy?: string; declinedAt?: number; declinedBy?: string; qualifyingTaskCount?: number; message?: string; appointmentSource?: 'owner_appointment' | 'earned'; revokedBy?: string; revokedAt?: number }
 }
 type WorkspaceTask = {
   id: string; projectId: string; title: string; description: string; status: 'todo' | 'in_progress' | 'done'
@@ -1105,12 +1105,32 @@ function WorkspaceProjectView() {
       } else {
         const now = Date.now()
         await a.backend!.store.update('standaloneProjectMembers/' + (member.docId || member.id), {
-          role: 'manager',
-          managerApplication: { status: 'approved', approvedBy: a.me!.id, reviewedBy: a.me!.id, reviewedAt: now, appointmentSource: 'owner_appointment', message: 'Directly appointed by the project owner.' },
+          managerApplication: { status: 'offered', offeredBy: a.me!.id, offeredAt: now, appointmentSource: 'owner_appointment', message: 'The project owner invited you to become a manager.' },
           updatedAt: now,
         })
       }
-      a.toast(a.nm(member.userId) + ' is now a permanent project manager until they leave or you remove their role.')
+      a.toast('Manager invitation sent to ' + a.nm(member.userId) + '. They must accept before manager access begins.')
+    })
+  }
+
+  async function respondToManagerAppointment(response: 'accepted' | 'declined') {
+    if (!a.backend || !a.me || !myMembership || myMembership.managerApplication?.status !== 'offered') return
+    await runAction('manager-appointment-response', async () => {
+      if (a.backend!.respondStandaloneManagerAppointment) {
+        await a.backend!.respondStandaloneManagerAppointment(id, response)
+      } else {
+        const now = Date.now()
+        await a.backend!.store.update('standaloneProjectMembers/' + (myMembership.docId || myMembership.id), {
+          ...(response === 'accepted' ? {
+            role: 'manager',
+            managerApplication: { status: 'approved', approvedBy: project?.createdBy, reviewedBy: a.me!.id, reviewedAt: now, appointmentSource: 'owner_appointment', message: 'Accepted an owner-appointed manager role.' },
+          } : {
+            managerApplication: { status: 'declined', offeredBy: myMembership.managerApplication.offeredBy, declinedBy: a.me!.id, declinedAt: now, appointmentSource: 'owner_appointment' },
+          }),
+          updatedAt: now,
+        })
+      }
+      a.toast(response === 'accepted' ? 'You accepted the manager role. Your access is now active.' : 'You declined the manager role.')
     })
   }
 
@@ -2007,6 +2027,14 @@ function WorkspaceProjectView() {
                 <option value="viewer">Viewer · read-only</option>
               </select>
             </label>}
+            {isCurrentMember&&application?.status==='offered'&&<div className="sw-manager-invitation">
+              <div><strong>Manager invitation</strong><small>The project owner has invited you to become a manager. Accept to receive manager permissions, or decline to keep your current role.</small></div>
+              <div className="acts">
+                <button type="button" className="btn p" disabled={busy==='manager-appointment-response'} onClick={()=>void respondToManagerAppointment('accepted')}>{busy==='manager-appointment-response'?'Saving…':'Accept manager role'}</button>
+                <button type="button" className="btn" disabled={busy==='manager-appointment-response'} onClick={()=>void respondToManagerAppointment('declined')}>Decline</button>
+              </div>
+            </div>}
+            {isOwner&&application?.status==='offered'&&<p className="sw-manager-earned">Manager invitation sent · awaiting {a.nm(member.userId)}’s response</p>}
             {isCurrentMember&&effectiveRole==='contributor'&&project.status==='active'&&<div className="sw-manager-track">
               <div><strong>Manager pathway</strong><small>{Math.min(eligibleDeliveries,3)} of 3 approved task deliveries</small></div>
               {application?.status==='pending'
@@ -2024,7 +2052,7 @@ function WorkspaceProjectView() {
               </div>
             </div>}
             {effectiveRole==='manager'&&memberHasEarnedManagerRole(member)&&<p className="sw-manager-earned">{application?.appointmentSource==='owner_appointment'?'Owner-appointed manager · remains until they leave or the owner removes them.':'Earned manager · approved by the project owner'}</p>}
-            {isOwner&&project.status==='active'&&member.role!=='owner'&&!isCurrentMember&&effectiveRole!=='manager'&&<button type="button" className="sw-manager-track__apply" disabled={busy==='appoint-manager-'+member.userId} onClick={()=>void appointMemberAsManager(member)}>{busy==='appoint-manager-'+member.userId?'Appointing…':'Appoint as project manager'}</button>}
+            {isOwner&&project.status==='active'&&member.role!=='owner'&&!isCurrentMember&&effectiveRole!=='manager'&&application?.status!=='offered'&&<button type="button" className="sw-manager-track__apply" disabled={busy==='appoint-manager-'+member.userId} onClick={()=>void appointMemberAsManager(member)}>{busy==='appoint-manager-'+member.userId?'Sending invitation…':'Offer manager role'}</button>}
             {canManage&&project.status==='active'&&member.role!=='owner'&&!isCurrentMember&&(isOwner||effectiveRole!=='manager')&&<button type="button" className="sw-member-remove" disabled={busy==='remove-member-'+member.userId} onClick={()=>void removeProjectMember(member)}>{busy==='remove-member-'+member.userId?'Removing…':'Remove from project'}</button>}
           </article>
         })}</div>
