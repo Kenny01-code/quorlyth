@@ -218,7 +218,7 @@ export function EvidencePreview({ url: rawUrl, name = 'Evidence', mimeType = '',
   if (!parsed) return <div className="ql-evidence-preview ql-evidence-preview--unavailable"><strong>{name}</strong><span>Preview unavailable: this is not a valid HTTP(S) link.</span></div>
 
   const embed = embedUrl(parsed, type)
-  const host = parsed.protocol === 'blob:' ? 'Local file preview' : parsed.hostname.replace(/^www\\./i, '')
+  const host = parsed.protocol === 'blob:' ? 'Local file preview' : parsed.hostname.replace(/^www\./i, '')
   const title = summary.trim() || name
   const label = ({ image: 'Image', video: 'Video', audio: 'Audio', pdf: 'PDF document', github: 'GitHub source', youtube: 'YouTube video', vimeo: 'Vimeo video', figma: 'Figma design', 'google-docs': 'Google document', notion: 'Notion page', loom: 'Loom recording', document: 'Document', link: 'Website' } as Record<string, string>)[type] || 'Evidence'
   const sourceBlocksEmbedding = ['notion', 'document', 'link'].includes(type)
