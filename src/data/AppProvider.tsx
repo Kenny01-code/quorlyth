@@ -121,8 +121,8 @@ export interface App {
   publish: (ideaId: string, text: string, credits: string[], platform?: SocialPromotionPlatform) => Promise<boolean>
   applyToCollaborate: (ideaId: string, message: string) => Promise<boolean>
   decideVolunteer: (applicationId: string, status: VolunteerStatus) => Promise<boolean>
-  createProject: (ideaId: string, summary: string, dueAt?: number | null) => Promise<boolean>
-  updateProject: (projectId: string, patch: Partial<Pick<Project, 'summary' | 'status' | 'dueAt' | 'aiOrganizerGenerated'>>) => Promise<boolean>
+  createProject: (ideaId: string, summary: string, dueAt?: number | null, title?: string) => Promise<boolean>
+  updateProject: (projectId: string, patch: Partial<Pick<Project, 'title' | 'summary' | 'status' | 'dueAt' | 'aiOrganizerGenerated'>>) => Promise<boolean>
   addMilestone: (projectId: string, title: string, description: string, details?: MilestoneDetails) => Promise<boolean>
   updateMilestone: (milestoneId: string, patch: MilestonePatch) => Promise<boolean>
   deleteMilestone: (milestoneId: string) => Promise<boolean>
@@ -1096,11 +1096,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
           } : {}),
         }))
       }, status === 'accepted' ? 'Contributor accepted and workspace opened' : 'Application declined'),
-      createProject: (ideaId, summary, dueAt) => w(async () => {
+      createProject: (ideaId, summary, dueAt, title) => w(async () => {
         if (!me) throw new Error('Sign in before creating a collaboration workspace.')
         const projectIdea = data.ideas.find(item => item.id === ideaId)
         if (!projectIdea) throw new Error('The idea for this workspace is no longer available.')
         if (!canManageCommunity(projectIdea.cid)) throw new Error('Only the community owner or a platform administrator can initialize a collaboration workspace.')
+        const cleanTitle = (typeof title === 'string' && title.trim() ? title : projectIdea.title).trim()
+        if (!cleanTitle) throw new Error('Add a project name first.')
+        if (cleanTitle.length > 100) throw new Error('Project names must be 100 characters or fewer.')
         const cleanSummary = summary.trim()
         if (!cleanSummary) throw new Error('Add a short project summary first.')
         if (dueAt != null && !Number.isFinite(dueAt)) throw new Error('Choose a valid project due date.')
@@ -1119,9 +1122,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           await up('reviews/' + ideaId, { status: nextStatus, at })
         }
 
-        const project: Project = { id: ideaId, ideaId, summary: cleanSummary, status: 'active', createdBy: me.id, at, updatedAt: at, dueAt: cleanDueAt }
+        const project: Project = { id: ideaId, ideaId, title: cleanTitle, summary: cleanSummary, status: 'active', createdBy: me.id, at, updatedAt: at, dueAt: cleanDueAt }
         try {
-          await st!.create('projects/' + ideaId, { ideaId, summary: cleanSummary, status: 'active', createdBy: me.id, at, updatedAt: at, dueAt: cleanDueAt })
+          await st!.create('projects/' + ideaId, { ideaId, title: cleanTitle, summary: cleanSummary, status: 'active', createdBy: me.id, at, updatedAt: at, dueAt: cleanDueAt })
         } catch (createError) {
           // If another manager created the workspace concurrently, use the persisted
           // record rather than reporting a false failure after the race has resolved.
@@ -1134,6 +1137,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               [ideaId]: {
                 id: ideaId,
                 ideaId,
+                title: typeof racedProject.title === 'string' && racedProject.title.trim() ? racedProject.title : projectIdea.title,
                 summary: typeof racedProject.summary === 'string' && racedProject.summary.trim() ? racedProject.summary : cleanSummary,
                 status: racedProject.status === 'completed' ? 'completed' : 'active',
                 createdBy: typeof racedProject.createdBy === 'string' && racedProject.createdBy ? racedProject.createdBy : me.id,
@@ -1161,7 +1165,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
           : (!manager && !aiBriefOnly))) {
           throw new Error('The community owner or an approved AI organizer must approve this AI plan before it can update the project brief.')
         }
-        const safePatch = { ...patch, ...(patch.summary !== undefined ? { summary: patch.summary.trim() } : {}), updatedAt: Date.now() }
+        const safePatch = {
+          ...patch,
+          ...(patch.title !== undefined ? { title: patch.title.trim() } : {}),
+          ...(patch.summary !== undefined ? { summary: patch.summary.trim() } : {}),
+          updatedAt: Date.now(),
+        }
+        if ('title' in safePatch && (!safePatch.title || safePatch.title.length > 100)) throw new Error('Add a project name of 1–100 characters.')
         if ('summary' in safePatch && !safePatch.summary) throw new Error('A project summary cannot be empty.')
         await up('projects/' + projectId, safePatch)
         setData(d => ({ ...d, projects: { ...d.projects, [projectId]: { ...d.projects[projectId], ...safePatch } } }))
