@@ -129,7 +129,7 @@ test('sign-in keeps the porcelain styling and shows only a live animated local c
   assert.match(clockScene, /twelve individually applied, bevelled hour indices/)
   assert.match(clockScene, /Sapphire crystal/)
   assert.match(clockScene, /crystalReflection/)
-  assert.match(clockScene, /item\.map\?\.dispose\(\)/)
+  assert.match(clockScene, /\(item as MeshPhysicalMaterial\)\.map\?\.dispose\(\)/)
   assert.doesNotMatch(clockScene, /satelliteTrack|const aura =/)
   assert.ok(signInCss.includes('q-signin-clock__canvas'))
   assert.ok(oldLuxuryCss.includes('.lg > .fm'))
