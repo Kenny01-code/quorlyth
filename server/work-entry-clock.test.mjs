@@ -6,6 +6,7 @@ const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const work = source('../src/screens/Work.tsx')
 const app = source('../src/App.tsx')
 const projects = source('../src/screens/StandaloneWorkspaces.tsx')
+const evidencePreview = source('../src/components/EvidencePreview.tsx')
 const clock = source('../src/components/SignInClock.tsx')
 const clockStyles = source('../src/styles/signin-clock.css')
 
@@ -69,4 +70,15 @@ test('task evidence stays attached to the active task and reuses the existing re
   assert.match(projects, /setTab\('evidence'\)/)
   assert.match(projects, /executionTaskArtifacts/)
   assert.match(projects, /Complete tasks only after their evidence is reviewed/)
+})
+
+test('private evidence files can be previewed before submission and remain previewable after upload', () => {
+  assert.match(projects, /artifactFilePreviews/)
+  assert.match(projects, /URL\.createObjectURL\(file\)/)
+  assert.match(projects, /URL\.revokeObjectURL\(preview\.url\)/)
+  assert.match(projects, /<EvidencePreview url=\{url\} name=\{file\.name\} mimeType=\{file\.type\}/)
+  assert.match(projects, /WorkspaceEvidenceAttachment key=\{attachment\.path\}/)
+  assert.match(projects, /getWorkFileUrl\(attachment\.path\)/)
+  assert.match(evidencePreview, /parsed\.protocol === 'blob:'/)
+  assert.match(evidencePreview, /Local file preview/)
 })
