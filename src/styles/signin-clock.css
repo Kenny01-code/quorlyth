@@ -141,7 +141,9 @@
   border-radius: 50%;
   content: "";
 }
-#root #main .lg .q-signin-clock__fallback i {
+#root #main .lg .q-signin-clock__fallback-hour,
+#root #main .lg .q-signin-clock__fallback-minute,
+#root #main .lg .q-signin-clock__fallback-second {
   position: absolute;
   left: 50%;
   bottom: 50%;
