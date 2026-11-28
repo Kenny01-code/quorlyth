@@ -349,7 +349,7 @@ function ProjectCard({ idea, project, milestones, canManage, canCollaborate, wor
           <Av id={idea.authorId} size={28} />Idea by {a.nm(idea.authorId)}
         </button>
         <button type="button" className="chip" onClick={() => nav('/idea/' + idea.id)}><QuorlythGlyph name="idea" size={14} />Open idea</button>
-        {project && canCollaborate && <button type="button" className="chip" onClick={() => nav('/collaboration/' + idea.id + '?tab=plan')}><QuorlythGlyph name="workspace" size={14} />Open workspace</button>}
+        {project && canCollaborate && linkedWorkspace && <button type="button" className="chip" onClick={() => nav('/workspaces/' + linkedWorkspace.id)}><QuorlythGlyph name="workspace" size={14} />Open delivery workspace</button>}
       </div>
 
       <div className="work-hub__project-flow" aria-label="Project setup progress">
