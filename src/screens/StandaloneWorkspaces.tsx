@@ -1125,7 +1125,7 @@ function WorkspaceProjectView() {
             role: 'manager',
             managerApplication: { status: 'approved', approvedBy: project?.createdBy, reviewedBy: a.me!.id, reviewedAt: now, appointmentSource: 'owner_appointment', message: 'Accepted an owner-appointed manager role.' },
           } : {
-            managerApplication: { status: 'declined', offeredBy: myMembership.managerApplication.offeredBy, declinedBy: a.me!.id, declinedAt: now, appointmentSource: 'owner_appointment' },
+            managerApplication: { status: 'declined', offeredBy: myMembership.managerApplication?.offeredBy, declinedBy: a.me!.id, declinedAt: now, appointmentSource: 'owner_appointment' },
           }),
           updatedAt: now,
         })
