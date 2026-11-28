@@ -74,15 +74,13 @@ Deno.serve(async (request: Request) => {
       });
     }
 
-    const storage = admin.schema("storage").from("objects");
-    const ownedObjects: Array<{ bucket_id: string; name: string }> = [];
-    for (let start = 0; ; start += 1000) {
-      const { data, error } = await storage.select("bucket_id,name").eq("owner_id", userId).range(start, start + 999);
-      if (error) throw new Error("Could not prepare your private uploads for deletion: " + error.message);
-      const page = (data || []) as Array<{ bucket_id: string; name: string }>;
-      ownedObjects.push(...page);
-      if (page.length < 1000) break;
+    const { data: ownedRows, error: inventoryError } = await admin.rpc("list_account_storage_objects", {
+      p_user_id: userId,
+    });
+    if (inventoryError) {
+      throw new Error("Could not safely inventory your private uploads for deletion: " + inventoryError.message);
     }
+    const ownedObjects = (ownedRows || []) as Array<{ bucket_id: string; name: string }>;
 
     const deletedPaths = new Set<string>();
     for (const item of ownedObjects) deletedPaths.add(item.name);
