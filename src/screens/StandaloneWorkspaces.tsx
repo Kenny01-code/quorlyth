@@ -30,6 +30,16 @@ type WorkspaceTask = {
   createdBy: string; at: number; updatedAt: number; dueAt?: number | null; assigneeId?: string | null; assigneeIds?: string[]; milestoneId?: string | null
   acceptanceCriteria?: string; docId?: string
 }
+function reviewCriteriaForTask(task?: WorkspaceTask): string[] {
+  if (!task) return []
+  const source = String(task.acceptanceCriteria || task.description || '').trim()
+  if (!source) return []
+  const parts = source.replace(/\r/g, '').split(/\n+|[;•]+|[.!?]\s+|,\s+(?=(?:the|all|each|every|changes|updates|settings|files|screens|links|records)\b)/i)
+    .map(item => item.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').replace(/^(?:and|also)\s+/i, '').trim())
+    .filter(item => item.length >= 4)
+  return [...new Set(parts)].slice(0, 8)
+}
+
 const assignedTaskIds = (task: Pick<WorkspaceTask, 'assigneeId' | 'assigneeIds'>): string[] =>
   [...new Set([...(Array.isArray(task.assigneeIds) ? task.assigneeIds : []), ...(task.assigneeId ? [task.assigneeId] : [])].filter(Boolean))]
 
@@ -140,7 +150,7 @@ type WorkspaceArtifact = {
   url?: string; attachments?: WorkspaceAttachment[]; summary: string; status: 'submitted' | 'approved' | 'changes_requested'
   verificationStatus: 'source_verified' | 'submitted_evidence'; verifiedAt?: number; submittedBy: string; submittedAt: number
   reviewedAt?: number; reviewedBy?: string; reviewedByType?: 'ai' | 'human'; reviewSource?: 'quorlyth_ai' | 'human'; reviewNote?: string; updatedAt?: number; repositoryFullName?: string
-  sourceMetadata: Record<string, unknown>; aiReview?: WorkspaceAIEvidenceReview; docId?: string
+  sourceMetadata: Record<string, unknown>; aiReview?: WorkspaceAIEvidenceReview; reviewChecklist?: Array<{ criterion: string; confirmed: boolean }>; docId?: string
 }
 type GithubRepository = {
   id: string; projectId: string; fullName: string; htmlUrl: string; description: string
@@ -537,6 +547,7 @@ function WorkspaceProjectView() {
   // Keep discussion interactions consistent with the collaboration workspace panel.
   const [discussionMode, setDiscussionMode] = useState<'inline' | 'expanded' | 'minimized'>('inline')
   const [reviewNotes, setReviewNotes] = useState<Record<string,string>>({})
+  const [reviewChecklistDrafts, setReviewChecklistDrafts] = useState<Record<string, boolean[]>>({})
   const [projectTitle, setProjectTitle] = useState('')
   const [projectSummary, setProjectSummary] = useState('')
   const [projectDueDate, setProjectDueDate] = useState('')
@@ -1120,11 +1131,24 @@ function WorkspaceProjectView() {
   async function reviewArtifact(artifact: WorkspaceArtifact, status: 'approved'|'changes_requested') {
     if (!a.backend || !a.me) return
     const note = (reviewNotes[artifact.id] || '').trim()
+    const task = projectTasks.find(item => item.id === artifact.taskId)
+    const criteria = reviewCriteriaForTask(task)
+    const checks = reviewChecklistDrafts[artifact.id] || (artifact.reviewChecklist || []).map(item => item.confirmed)
+    const reviewChecklist = criteria.map((criterion, index) => ({ criterion, confirmed: checks[index] === true }))
+    if (status === 'approved' && (!criteria.length || reviewChecklist.some(item => !item.confirmed))) {
+      const remaining = reviewChecklist.filter(item => !item.confirmed).length
+      const message = !criteria.length
+        ? 'This task has no reviewable requirements yet. Add a task brief or Definition of Done before approving.'
+        : 'Confirm each requirement against the submitted evidence before approving. ' + remaining + ' still need checking.'
+      setError(message)
+      a.toast(message)
+      return
+    }
     if (status === 'changes_requested' && note.length < 4) return setError('Explain what the contributor needs to change.')
     await runAction('review-'+artifact.id, async () => {
       const now = Date.now()
       await a.backend!.store.update('standaloneArtifacts/' + artifact.id, {
-        status, reviewNote: note, reviewedAt: now, reviewedBy: a.me!.id, reviewedByType: 'human', reviewSource: 'human', updatedAt: now,
+        status, reviewNote: note, reviewChecklist, reviewedAt: now, reviewedBy: a.me!.id, reviewedByType: 'human', reviewSource: 'human', updatedAt: now,
       })
       a.toast(status === 'approved' ? 'Evidence approved. The task can now be marked complete.' : 'Changes requested from the contributor.')
     })
@@ -1509,6 +1533,13 @@ function WorkspaceProjectView() {
         {projectArtifacts.length===0?<div className="sw-empty-inline"><QuorlythGlyph name="review" size={22}/><strong>No evidence submitted yet</strong><p className="sw-empty-inline-copy">Connect GitHub for source-checked commits and pull requests, or submit a demo, document or deliverable link for Quorlyth AI to review.</p></div>:<div className="sw-artifact-list">{projectArtifacts.map(artifact=>{
           const meta=artifact.sourceMetadata||{}
           const statusLabel=artifact.status==='approved'?'Approved':artifact.status==='changes_requested'?'Changes requested':'Awaiting review'
+          const artifactTask=projectTasks.find(task=>task.id===artifact.taskId)
+          const reviewCriteria=reviewCriteriaForTask(artifactTask)
+          const savedChecks=(artifact.reviewChecklist||[]).map(item=>item.confirmed)
+          const checkedCriteria=reviewChecklistDrafts[artifact.id]||savedChecks
+          const confirmedCount=reviewCriteria.filter((_,index)=>checkedCriteria[index]===true).length
+          const allCriteriaConfirmed=reviewCriteria.length>0&&confirmedCount===reviewCriteria.length
+          const canReviewArtifact=canManage&&project.status==='active'&&(artifact.status==='submitted'||artifact.reviewSource==='quorlyth_ai')&&artifact.submittedBy!==a.me?.id
           return <article className="sw-artifact" key={artifact.id}>
             <div className="sw-artifact__top"><span className="sw-repo-mark"><QuorlythGlyph name="link" size={17}/></span><div className="sw-artifact__identity"><p className="ql-eyebrow">{artifact.provider==='github'?(artifact.kind==='pull_request'?'PULL REQUEST':'COMMIT'):(artifact.kind==='file'?'FILE SUBMISSION':artifact.kind==='demo'?'DEMO / PROTOTYPE':artifact.kind==='document'?'DOCUMENT / REPORT':'PROJECT LINK')} · {localDate(artifact.verifiedAt||artifact.submittedAt)}</p><h4>{artifact.summary||'GitHub source record'}</h4><p>{artifact.repositoryFullName||(typeof meta.repository==='string'?meta.repository:artifact.provider==='github'?'GitHub':'External link')} · Submitted by {a.nm(artifact.submittedBy)}</p></div><span className={'sw-review-status status-'+artifact.status}>{statusLabel}</span></div>
             <div className={'sw-source-confirmation ' + (artifact.provider === 'github' ? 'is-source-verified' : 'is-contributor-submitted')}>
