@@ -14,7 +14,6 @@ import {
   PointLight,
   Scene,
   Shape,
-  ShapeGeometry,
   SphereGeometry,
   TorusGeometry,
   WebGLRenderer,
