@@ -1138,3 +1138,38 @@ details.sw-task-reassign{display:block;padding:8px 0 0;color:rgba(241,241,244,.7
 .sw-selected-evidence-preview__remove{flex:none;padding:6px 8px;border:1px solid rgba(249,115,22,.25);border-radius:8px;background:rgba(249,115,22,.08);color:#FFB17E;font:inherit;font-size:9px;cursor:pointer}
 .sw-selected-evidence-preview__remove:hover{border-color:rgba(249,115,22,.55);background:rgba(249,115,22,.14)}
 @media(max-width:560px){.sw-selected-evidence-previews__grid{grid-template-columns:1fr}}
+
+
+/* Guided, criteria-by-criteria evidence review. */
+.sw-guided-review{display:grid;gap:14px;margin-top:14px;padding:clamp(14px,2vw,19px);border:1px solid rgba(249,115,22,.25);border-radius:18px;background:linear-gradient(145deg,rgba(249,115,22,.075),rgba(255,255,255,.018) 58%),rgba(0,0,0,.2)}
+.sw-guided-review__heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.sw-guided-review__heading>div{display:grid;gap:5px;min-width:0}
+.sw-guided-review__heading .ql-eyebrow{margin:0;color:#FFB17E}
+.sw-guided-review__heading h4{margin:0;color:#fff;font-size:14px;font-weight:600;letter-spacing:-.02em}
+.sw-guided-review__heading p{margin:0;color:rgba(245,245,247,.61);font-size:10px;line-height:1.6}
+.sw-guided-review__progress{flex:none;padding:6px 9px;border:1px solid rgba(249,115,22,.35);border-radius:999px;color:#FFC29B;background:rgba(249,115,22,.1);font-size:9px;font-weight:600;white-space:nowrap}
+.sw-guided-review__task{display:grid;gap:6px;padding:11px 12px;border:1px solid rgba(255,255,255,.085);border-radius:12px;background:rgba(0,0,0,.2)}
+.sw-guided-review__task small{color:rgba(244,244,247,.48);font-size:8px;letter-spacing:.12em;text-transform:uppercase}
+.sw-guided-review__task p{margin:0;color:rgba(248,248,250,.82);font-size:10px;line-height:1.65;white-space:pre-wrap}
+.sw-guided-review__criteria{display:grid;gap:8px}
+.sw-guided-review__criteria-heading{display:grid;gap:4px}
+.sw-guided-review__criteria-heading strong{color:rgba(255,255,255,.9);font-size:11px;font-weight:600}
+.sw-guided-review__criteria-heading small{color:rgba(241,241,244,.46);font-size:9px;line-height:1.5}
+.sw-guided-review__criterion{display:flex;align-items:flex-start;gap:10px;padding:11px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(0,0,0,.18);color:rgba(248,248,250,.78);font-size:10px;line-height:1.6;cursor:pointer;transition:border-color .16s ease,background .16s ease}
+.sw-guided-review__criterion:hover{border-color:rgba(249,115,22,.32)}
+.sw-guided-review__criterion input{position:absolute;width:1px;height:1px;opacity:0}
+.sw-guided-review__checkbox{display:grid;place-items:center;flex:none;width:19px;height:19px;border:1px solid rgba(255,255,255,.25);border-radius:6px;color:transparent;background:rgba(255,255,255,.035)}
+.sw-guided-review__criterion.is-confirmed{border-color:rgba(249,115,22,.28);background:rgba(249,115,22,.065);color:#fff}
+.sw-guided-review__criterion.is-confirmed .sw-guided-review__checkbox{border-color:#F97316;color:#1c1009;background:#F97316}
+.sw-guided-review__criterion input:focus-visible+.sw-guided-review__checkbox{outline:2px solid #FFB17E;outline-offset:3px}
+.sw-guided-review__rule{display:flex;align-items:flex-start;gap:9px;padding:10px 11px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(255,255,255,.025);color:#FFBD8E}
+.sw-guided-review__rule svg{flex:none;margin-top:1px}
+.sw-guided-review__rule p{margin:0;color:rgba(247,247,249,.62);font-size:9px;line-height:1.6}
+.sw-guided-review__hint{margin:0;color:rgba(255,191,150,.78);font-size:9px;line-height:1.55}
+.sw-guided-review__warning{padding:10px 11px;border:1px solid rgba(255,190,115,.2);border-radius:10px;color:#FFD6B5;background:rgba(255,165,80,.06);font-size:10px;line-height:1.6}
+.sw-self-review-note{margin:12px 0 0;padding:10px 12px;border:1px solid rgba(255,255,255,.11);border-radius:11px;color:rgba(245,245,248,.65);background:rgba(255,255,255,.035);font-size:10px;line-height:1.6}
+.sw-guided-review .sw-review-controls{padding-top:12px}
+.sw-guided-review .sw-review-controls .sw-field>span{color:rgba(250,250,252,.86)}
+.sw-guided-review .sw-review-controls .sw-field small{color:rgba(245,245,248,.45)}
+.sw-guided-review .sw-review-controls .acts{gap:8px}
+.sw-guided-review .sw-review-controls .btn:disabled{opacity:.42;cursor:not-allowed}
