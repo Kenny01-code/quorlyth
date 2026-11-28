@@ -1999,7 +1999,7 @@ function WorkspaceProjectView() {
               <small>{effectiveRole.charAt(0).toUpperCase()+effectiveRole.slice(1)} · Joined {localDate(member.updatedAt||member.at)}</small>
             </div>
             <span className={'sw-role-pill role-'+effectiveRole}>{effectiveRole}</span>
-            {canManage&&project.status==='active'&&member.role!=='owner'&&!isCurrentMember&&<label className="sw-member-role-control">
+            {canManage&&project.status==='active'&&member.role!=='owner'&&!isCurrentMember&&(isOwner||effectiveRole!=='manager')&&<label className="sw-member-role-control">
               <span>Role</span>
               <select aria-label={'Change role for ' + a.nm(member.userId)} value={effectiveRole} disabled={busy==='role-'+member.userId} onChange={e=>void updateMemberRole(member,e.target.value as 'contributor'|'viewer')}>
                 {effectiveRole==='manager'&&<option value="manager" disabled>Manager · earned promotion</option>}
