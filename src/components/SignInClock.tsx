@@ -26,7 +26,8 @@ function readLocalTime(): LocalTime {
 
 /** A compact live chronograph with a Three.js dial and digital local time. */
 export function SignInClock() {
-  const host = useRef<HTMLDivElement>(null)
+  const host = useRef<HTMLElement>(null)
+  const dialHost = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [time, setTime] = useState<LocalTime>(() => readLocalTime())
   const [ready, setReady] = useState(false)
@@ -40,8 +41,9 @@ export function SignInClock() {
 
   useEffect(() => {
     const element = host.current
+    const dialElement = dialHost.current
     const surface = canvas.current
-    if (!element || !surface) return
+    if (!element || !dialElement || !surface) return
     let cancelled = false
     let requested = false
     let dispose: (() => void) | undefined
@@ -58,7 +60,7 @@ export function SignInClock() {
       try {
         const { mountSignInClock } = await import('./signinClockScene')
         if (cancelled) return
-        dispose = mountSignInClock(surface, element)
+        dispose = mountSignInClock(surface, dialElement)
         setReady(true)
       } catch {
         // The CSS clock face and digital time remain available without WebGL.
@@ -87,7 +89,7 @@ export function SignInClock() {
           scheduleMount()
         }
       }, { rootMargin: '100px 0px' })
-      observer.observe(element)
+      observer.observe(dialElement)
       return () => {
         cancelled = true
         observer.disconnect()
@@ -104,7 +106,7 @@ export function SignInClock() {
 
   return (
     <aside ref={host} className={'q-signin-clock' + (ready ? ' is-ready' : '')} aria-label={'Current local time ' + time.full}>
-      <div className="q-signin-clock__dial" aria-hidden="true">
+      <div ref={dialHost} className="q-signin-clock__dial" aria-hidden="true">
         <div className="q-signin-clock__fallback">
           <i className="q-signin-clock__fallback-hour" style={{ transform: 'translateX(-50%) rotate(' + time.hourAngle + 'rad)' }} />
           <i className="q-signin-clock__fallback-minute" style={{ transform: 'translateX(-50%) rotate(' + time.minuteAngle + 'rad)' }} />
