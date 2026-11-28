@@ -100,3 +100,7 @@
   .chat-media-attachment{align-items:flex-start}
   .chat-media-attachment audio{width:100%}
 }
+
+.chat-media-pending-item__top>button{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;border:1px solid rgba(62,46,34,.13);border-radius:8px;background:transparent;color:#80503a;cursor:pointer}
+.chat-media-pending-item__top>button:disabled{opacity:.4;cursor:not-allowed}
+.chat-media-pending-item__top>button:hover:not(:disabled){background:#f7e9dc;border-color:rgba(184,77,39,.35)}
