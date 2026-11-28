@@ -1,198 +1,541 @@
--- Server-checked assignment decisions and durable owner-appointed project managers.
+-- Server-checked assignment decisions, invitation responses and manager permissions.
 
-CREATE OR REPLACE FUNCTION private.guard_standalone_manag￿ùÙ\ÜÛ[Ý[Û
-BUTÈYÙÙ\SÕPQÑHÜÜ[ÑPÕT￿￾uEDTdäU ¢4UB6V&6÷FDòrp¢4UB&÷u÷6V7W&GDòv￿￿)LÕ¹Ñ¥½¸)±É(Ù}ÁÉ½©Ñ}¥ÑáÐì(Ù}ÁÉ½©￿￿çt_creator text;
-  v_user_id text;
-begin
-  if NEW.path !~ ￿ùÉ×Ý[[ÛTÚXÝY[X\ËÖ××JÉ	È[]\UÎÈ[￿￾vc° ¢e÷&ö¦V7EöB£Ò6öÆW66RäUræFFÓãâw&ö¦V7DBrÂ7￿￿±¥Ñ}ÁÉÐ¡ÍÁ±¥Ñ}ÁÉÐ¡9\¹ÁÑ °¼°È¤°}|°Ä¤¤ì(Ù}ÕÍÉ}¥￿￿ç := NEW.data->>'userId';
-  select d.data->>'createdBy' in￿ùÝÈÜÚXÝØÜX]ÜÛHXXËØÜÈÚ\H]H￿￾rw7FæFÆöæU&ö¦V7G2òrÇÂe÷&ö¦V7EöC° ¢bDuôõÒtå￿￿IP¹9\¹Ñ´øøÉ½±ôµ¹ÈÑ¡¸(É¥Íá￿￿çeption 'Manager access must be granted by the project own￿ùÙ\Y\[^XÚ]\Ú[Y[Ü\ÝY\XØ][Û￿￾rp¢W6ærW'&6öFRÒsC#Ss°¢VæBc° ¢bDuôõÒ￿￿UAQ¹9\¹Ñ´øøÉ½±ôµ¹È(¹=1¹￿￿çata->>'role' is distinct from 'manager' then
-    -- The p￿ùÜÚXÝÝÛ\X^H\XÝH\Ú[[^\Ý[È[]YHÜ￿￾vÖVÖ&W"à¢ÒÒöçFÖVçG2&R&V6÷&FVB6òFRW&Ö76￿￿¸¡¬ÍÑåÌÕÉ±¸(¥¡Í±ÐÕÑ ¹Õ¥ ¤¤èéÑáÐ￿￿ç v_project_creator
-       and NEW.data->'managerApplicati￿ùÛÛËOÜÝ]\ÉÈH	Ø\ÝY	Â[UË]KOÛX[YÙ\￿￾tÆ6FöârÓãâv&÷fVD'rÒe÷&ö¦V7Eö7&VF÷ ¢￿￿9\¹Ñ´øµ¹ÉÁÁ±¥Ñ¥½¸´øøÁÁ½¥¹Ñµ¹ÑM½ÕÉô￿￿ç'owner_appointment' then
-      return NEW;
-    end if;
-
- ￿ùÈKHÙY\H^\Ý[ÈX\Y[X[YÙ\]Ø^HÜÛÛ￿￾v'WF÷'2à¢b6VÆV7BWFçVB£§FWB2F7Fæ7Bg&ö￿￿Ù}ÁÉ½©Ñ}ÉÑ½È(½È=1¹Ñ´øµ¹ÉÁÁ±¥Ñ¥￿￿çn'->>'status' is distinct from 'pending'
-       or NEW.da￿ùÝKOÛX[YÙ\\XØ][ÛËOÜÝ]\ÉÈ\È\Ý[ÝÛH	Ø\￿￾w&÷fVBp¢÷"äUræFFÓâvÖævW$Æ6FöârÓãâv&÷￿￿	ä¥Ì¥ÍÑ¥¹ÐÉ½´Ù}ÁÉ½©Ñ}ÉÑ½È(½ÈÁÉ¥Ù￿￿çe.standalone_manager_delivery_count(v_project_id, v_user_￿ùÚY
-HÈ[Z\ÙH^Ù\[Û	ÓX[YÙ\XØÙ\ÜÈ\]Z\￿￾vW2F&V7B÷væW"öçFÖVçB÷"2FffW&VçB&÷fVB7￿￿¥¹±¥ÙÉ¥Ì¹Ñ¡ÁÉ½©Ð½Ý¹ËeÌÁÁÉ½Ù°¸(￿￿ç     using errcode = '42501';
-    end if;
-  end if;
-
-  re￿ùÝ\UÎÂ[Â[Ý[ÛÔPUHÔTPÑHSÕSÓ￿￾v&Æ2æöçE÷7FæFÆöæU÷&ö¦V7EöÖævW"÷&ö¦V7EöBFW￿￿°Á}ÕÍÉ}¥ÑáÐ¤(IQUI9L©Í½¹(19UÁ±ÁÍÅ°(MU￿￿çITY DEFINER
- SET search_path TO ''
- SET row_security TO '￿ùÛÙÂTÈ	[Ý[ÛXÛ\BÝZY^H
-Ù[XÝ]]￿￾vB£§FWC°¢e÷&ö¦V7B§6öæ#°¢eöÖVÖ&W"§6öæ#°¢e÷￿￿ ÑáÐì(Ù}¹½Ü¥¥¹Ðèô±½½È¡áÑÉÐ¡Á½ É½´±½­￿￿çtimestamp()) * 1000)::bigint;
-begin
-  if v_uid is null th￿ùÙ[Z\ÙH^Ù\[Û	ÔÚYÛ[YÜH\Ú[[ÈHX[YÙ\￿￾rW6ærW'&6öFRÒsC#Ss²VæBc°¢6VÆV7BBæFFçFòe￿￿ÁÉ½©ÐÉ½´ÁÕ±¥¹½ÌÝ¡É¹ÁÑ ôÍÑ¹±½¹AÉ½￿￿çects/' || p_project_id;
-  if v_project is null or v_proje￿ùØÝOØÜX]YIÈÝZY[Z\ÙH^Ù\[Û	ÓÛH￿￾wFR&ö¦V7B÷væW"6âöçB&ö¦V7BÖævW"ârW6ær￿￿ÉÉ½ôÐÈÔÀÄì(¹¥ì(Ù}ÁÑ èôÍÑ¹±½¹AÉ½©￿￿çtMembers/' || p_project_id || '__' || p_user_id;
-  select￿ùÈ]H[ÈÛY[X\ÛHXXËØÜÈÚ\H]H￿￾u÷F°¢beöÖVÖ&W"2çVÆÂ÷"eöÖVÖ&W"Óãâw&ö¦V7DBrÃ￿￿Á}ÁÉ½©Ñ}¥(½ÈÙ}µµÈ´øøÍÑÑÕÌ¹½Ð¥¸ Ñ¥Ù￿￿ç','invited')
-     or v_member->>'role' not in ('contribut￿ùÛÜË	ÝY]Ù\Ë	ÛX[YÙ\ÊH[Z\ÙH^Ù\[Û	Ò[]H￿￾wF2W'6öâæBfRFVÒ66WB&Vf÷&RöçFærFVÒ￿￿Ìµ¹È¸ÕÍ¥¹ÉÉ½ôÐÈÔÀÄì(¹¥ì((ÕÁÑ￿￿çpublic.docs d
-  set data = jsonb_set(
-    v_member || jso￿ùÛØZ[ÛØXÝ
-	Ý\]Y]	ËÛÝÊK	ÞÜÛ_IË×ÚÛÛ￿￾v"vÖævW"s£§FWBÂG'VP¢ÇÂ§6öæ%ö'VÆEöö&¦V7B¢￿￿µ¹ÉÁÁ±¥Ñ¥½¸°©Í½¹}Õ¥±}½©Ð (ÍÑÑÕÌ°￿￿çapproved',
-      'approvedBy',v_uid,
-      'reviewedBy',v￿ù×ÝZY	Ü]Y]ÙY]	ËÛÝË	Ø\Ú[Y[ÛÝ\ÙI￿￾rÂv÷væW%ööçFÖVçBrÀ¢vÖW76vRrÂtF&V7FÇöçFV￿￿äÑ¡ÁÉ½©Ð½Ý¹È¸(¤(¤°(ÕÁÑ}Ðô¹½Ü ¤(￿￿ç where d.path = v_path;
-
-  return jsonb_build_object('ok'￿ùËYK	Ý\Ù\Y	ËÝ\Ù\ÚY	ÜÝ]\ÉËÛY[X\OÜÝ]\ÉË	Ü￿￾vÆRrÂvÖævW"r°¦VæC°¢FgVæ7Föâ@  ¤5$TDRõ"$UÄ4ReTä5￿￿%=8ÁÕ±¥¹±Ù}ÍÑ¹±½¹}ÁÉ½©Ð¡Á}ÁÉ½©Ñ}¥ÑáÐ¤(￿￿çETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET sea￿ùÜÚÜ]È	ÉÂÑUÝ×ÜÙXÝ\]HÈ	ÛÙÂTÈ	[Ý[Û￿￾vV6Æ&P¢e÷VBFWB£Ò6VÆV7BWFçVB£§FWC°¢e÷￿￿ ÑáÐì(Ù}µµÈ©Í½¹ì(Ù}¹½Ü¥¥¹Ðèô±½½È¡áÑÉ￿￿ç(epoch from clock_timestamp()) * 1000)::bigint;
-begin
-  i￿ùÙÝZY\È[[Z\ÙH^Ù\[Û	ÔÚYÛ[YÜHX]￿￾værF2&ö¦V7BârW6ærW'&6öFRÒsC#Ss²VæBc°¢e÷￿￿Ñ èôÍÑ¹±½¹AÉ½©Ñ5µÉÌ¼ñðÁ}ÁÉ½©Ñ}¥ñð}￿￿ç' || v_uid;
-  select d.data into v_member from public.doc￿ùÜÈÚ\H]HÜ]ÂYÛY[X\\È[ÜÛY[￿￾v&W"Óãâw7FGW2rÃâv7FfRr÷"eöÖVÖ&W"ÓãâwW6W$BrÃâe÷V￿￿Ñ¡¸(É¥ÍáÁÑ¥½¸e½ÔÉ¹½Ð¸Ñ¥ÙµµÈ￿￿çof this project.' using errcode = '42501';
-  end if;
-  if￿ùÈÛY[X\OÜÛIÈH	ÛÝÛ\ÈÜ^\ÝÈ
-Ù[XÝH￿￾vÒV&Æ2æFö72vW&RçFÒw7FæFÆöæU&ö¦V7G2òrÇÂ￿￿}ÁÉ½©Ñ}¥¹À¹Ñ´øøÉÑ	äôÙ}Õ¥(¤Ñ¡¸É￿￿çse exception 'The project owner must transfer ownership b￿ùÙYÜHX][ËÈ\Ú[È\ÛÙHH	ÍLIÎÈ[YÂ\]￿￾vRV&Æ2æFö72@¢6WBFFÒ§6öæ%÷6WB¢§6öæ%÷6WB¢￿￿Ù}µµÈñð©Í½¹}Õ¥±}½©Ð ÕÁÑÐ°Ù}¹½Ü°￿￿çtatus', 'removed', 'leftAt', v_now),
-      '{role}', to_j￿ùÜÛÛØ\ÙHÚ[ÛY[X\OÜÛIÈH	ÛX[YÙ\È[	ØÛÛ￿￾v'WF÷"rVÇ6R6öÆW66ReöÖVÖ&W"Óãâw&öÆRrÂv6öçG&'WF÷"rVæ￿￿¤°ÑÉÕ(¤°(íµ¹ÉÁÁ±¥Ñ¥½¹ô°Í(Ý¡￿￿çn v_member->>'role' = 'manager' then jsonb_build_object('￿ùÜÝ]\ÉË	ÙXÛ[Y	Ë	Ü]ÚÙYIËÝZY	Ü]ÚÙY]	ËÛÝÊB￿￾rVÇ6R6öÆW66ReöÖVÖ&W"ÓâvÖævW$Æ6FöârÂw·Òs£¦￿￿Í½¹¤(¹°ÑÉÕ(¤°(ÕÁÑ}Ðô¹½Ü ¤(Ý¡É¹￿￿çath = v_path;
-
-  return jsonb_build_object('ok', true, 's￿ùÝ]\ÉË	Ü[[ÝY	ÊNÂ[Â[Ý[ÛÔPUHÔTPÑH￿￾uTä5DôâV&Æ2ç&VÖ÷fU÷7FæFÆöæU÷&ö¦V7EöÖVÖ&W"÷&ö¦V7￿￿}¥ÑáÐ°Á}ÕÍÉ}¥ÑáÐ¤(IQUI9L©Í½¹(19UÁ±ÁÍ￿￿çl
- SECURITY DEFINER
- SET search_path TO ''
- SET row_secur￿ùÚ]HÈ	ÛÙÂTÈ	[Ý[ÛXÛ\BÝZY^H
-Ù[X￿￾wBWFçVB£§FWC°¢e÷FFWC°¢e÷&ö¦V7B§6öæ#°¢￿￿Ù}µµÈ©Í½¹ì(Ù}¹½Ü¥¥¹Ðèô±½½È¡áÑÉÐ¡Á½ É￿￿çm clock_timestamp()) * 1000)::bigint;
-  v_is_owner boolea￿ùÛÂYÚ[YÝZY\È[[Z\ÙH^Ù\[Û	ÔÚYÛ[￿￾r&Vf÷&R&VÖ÷færFVÖÖFRârW6ærW'&6öFRÒsC#Ss²V￿￿¥ì(Í±Ð¹Ñ¥¹Ñ¼Ù}ÁÉ½©ÐÉ½´ÁÕ±¥¹½Ì￿￿çhere d.path = 'standaloneProjects/' || p_project_id;
-  if￿ùÈÜÚXÝ\È[[Z\ÙH^Ù\[Û	ÔÚXÝÝÝ[￿￾vBârW6ærW'&6öFRÒu"s²VæBc°¢eö5ö÷væW"£Òe÷￿￿½©Ð´øøÉÑ	äôÙ}Õ¥ì(¥¹½ÐÙ}¥Í}½Ý¹È¹¹½Ð￿￿çprivate.can_manage_standalone_project(p_project_id) then
-￿ùÈZ\ÙH^Ù\[Û	ÓÛHHÚXÝÝÛ\Ü[\Ý￿￾vB&ö¦V7BÖævW"6â&VÖ÷fRFVÖÖFW2ârW6ærW'&6öFRÒ￿￿ÐÈÔÀÄì(¹¥ì(Ù}ÁÑ èôÍÑ¹±½¹AÉ½©Ñ5µÉÌ￿￿ç' || p_project_id || '__' || p_user_id;
-  select d.data i￿ùÛÈÛY[X\ÛHXXËØÜÈÚ\H]HÜ]Â￿￾vbeöÖVÖ&W"2çVÆÂ÷"eöÖVÖ&W"Óãâw&ö¦V7DBrÃâ÷&ö¦V￿￿Ñ}¥½ÈÁ}ÕÍÉ}¥ôÙ}Õ¥½ÈÙ}µµÈ´øøÉ½±ô½Ý¹È￿￿çthen
-    raise exception 'This teammate cannot be removed￿ùËÈ\Ú[È\ÛÙHH	ÍLIÎÂ[YÂYÛY[X\OÜ￿￾vÆRrÒvÖævW"ræBæ÷Beö5ö÷væW"FVà¢&6RW6WF￿￿½¸=¹±äÑ¡ÁÉ½©Ð½Ý¹È¸Éµ½Ù¸ÁÁ½¥¹Ñµ¹￿￿çr.' using errcode = '42501';
-  end if;
-
-  update public.d￿ùÛØÜÈÙ]]HHÛÛÜÙ]
-ÛÛÜÙ]
-ÛÛ￿￾w6WB¢eöÖVÖ&W"ÇÂ§6öæ%ö'VÆEöö&¦V7Bw7FGW2rÂw&V￿￿½Ù°ÕÁÑÐ±Ù}¹½Ü°Éµ½Ù	ä±Ù}Õ¥°Éµ½ÙÐ±Ù}￿￿çow),
-        '{role}', to_jsonb(case when v_member->>'rol￿ùÙIÈH	ÛX[YÙ\È[	ØÛÛX]ÜÈ[ÙHÛØ[\ØÙJÛY[X\￿￾sãâw&öÆRrÂv6öçG&'WF÷"rVæBÂG'VP¢À¢w¶Öæ￿￿ÉÁÁ±¥Ñ¥½¹ô°Í(Ý¡¸Ù}µµÈ´øøÉ½±ô￿￿çanager' then jsonb_build_object('status','declined','revo￿ùÚÙYIËÝZY	Ü]ÚÙY]	ËÛÝÊB[ÙHÛØ[\ØÙJÛ￿￾vVÖ&W"ÓâvÖævW$Æ6FöârÂw·Òs£¦§6öæ"¢VæBÂG'VP￿￿¤°(íÁ¹¥¹ÍÍ¥¹%Íô°mtèé©Í½¹°ÑÉÕ(¤￿￿ç
-  updated_at = now()
-  where d.path = v_path;
-
-  return ￿ùÚÛÛØZ[ÛØXÝ
-	ÛÚÉËYK	ÜÝ]\ÉË	Ü[[ÝY	ÊNÂ[￿￾p¢FgVæ7Föâ@  ¤5$TDRõ"$UÄ4ReTä5DôâV&Æ2ç&WVW7Eö￿￿½±±½ÉÑ¥½¹}µ¥±ÍÑ½¹}ÍÍ¥¹µ¹ÑÌ¡Á}µ¥±ÍÑ½¹}¥ÑáÐ°￿￿ç_assignee_ids text[])
+CREATE OR REPLACE FUNCTION public.request_standalone_task_assignments(p_task_id text, p_assignee_ids text[])
  RETURNS jsonb
  LANGUAGE plpgsql
- S￿ùÑPÕTUHQSTÑUÙX\ÚÜ]È	ÉÂÑUÝ×ÜÙXÝ\]H￿￾uDòvöfbp¤2FgVæ7Föâ@¦FV6Æ&P¢e÷VBFWB£Ò6VÆV7B￿￿Ñ ¹Õ¥ ¤¤èéÑáÐì(Ù}µ¥±ÍÑ½¹©Í½¹ì(Ù}ÁÉ½©Ñ}¥Ñá￿￿ç;
-  v_linked_workspace_id text;
-  v_requested text[];
-  v￿ù×ØXØÙ\Y^×NÂÜ[[È^×NÂÙXÛ[Y^×￿￾s°¢eöæ÷r&vçB£ÒfÆö÷"WG&7BWö6g&öÒ6Æö6µ÷FÖW7￿￿µÀ ¤¤¨ÄÀÀÀ¤èé¥¥¹Ðì)¥¸(¥Ù}Õ¥¥Ì¹Õ±°Ñ¡¸É￿￿çse exception 'Sign in before assigning this milestone.' u￿ùÜÚ[È\ÛÙHH	ÍLIÎÈ[YÂÙ[XÝ]H[ÈÛZ￿￾vÆW7FöæRg&öÒV&Æ2æFö72BvW&RBçFÒvÖÆW7FöæW2òr￿￿ðÁ}µ¥±ÍÑ½¹}¥ì(¥Ù}µ¥±ÍÑ½¹¥Ì¹Õ±°Ñ¡¸É¥Íá￿￿çeption 'Milestone not found.' using errcode = 'P0002'; en￿ùÙYÂÜÚXÝÚYHÛZ[\ÝÛKOÜÚXÝY	ÎÂY￿￾v÷BW7G2¢6VÆV7Bg&öÒV&Æ2æFö72 ¢vW&Rç￿￿Ñ ôÁÉ½©ÑÌ¼ñðÙ}ÁÉ½©Ñ}¥¹À¹Ñ´øøÍÑÑÕÌ￿￿ç 'active' and p.data->>'ideaId' = v_project_id
-  ) then r￿ùØZ\ÙH^Ù\[Û	Õ\ÈÚXÝ\ÈÝXÝ]KÈ\Ú[È\ÛÙ￿￾vRÒsC#Ss²VæBc° ¢6VÆV7BræFFÓãâvBrçFòeöÆæ¶￿￿}Ý½É­ÍÁ}¥(É½´ÁÕ±¥¹½ÌÜ(Ý¡ÉÜ¹ÁÑ ôÍÑ￿￿çndaloneProjects/' || (w.data->>'id')
-    and w.data->>'st￿ùØ]\ÉÈH	ØXÝ]IÂ[Ë]KOÛ[ÙYYXRY	ÈHÜÚ￿￾vV7Eö@¢æB6öÆW66RræFFÓãâvÆæ¶VDFV&ö¦V7DBrÇr￿￿Ñ´øø±¥¹­%%¤ôÙ}ÁÉ½©Ñ}¥(½ÉÈä½±Í￿￿ç((w.data->>'updatedAt')::bigint,(w.data->>'at')::bigint,0￿ùÊH\ØÂ[Z]NÂYÝ]]KØ[ÛX[YÙWØÛÛ[][]J￿￾w&fFRæFVö6öÖ×VæGöBe÷&ö¦V7EöB¢æBeöÆæ￿￿}Ý½É­ÍÁ}¥¥Ì¹Õ±°½È¹½ÐÁÉ¥ÙÑ¹¹}µ¹}ÍÑ¹￿￿çone_project(v_linked_workspace_id)) then
-    raise except￿ùÚ[Û	ÓÛHHÛÛ[][]HÝÛ\Ü[ÙYÛÜÜÜXÙHX[YÙ\￿￾r6â76vâÖÆW7FöæW2ârW6ærW'&6öFRÒsC#Ss°¢VæB￿￿ì((Í±Ð½±Í¡ÉÉå}¡¥ÍÑ¥¹Ðà½ÉÈäà¤±￿￿çray[]::text[]) into v_requested
-  from unnest(coalesce(p_￿ùØ\ÜÚYÛYWÚYË\^V×N^×JJH\ÈÂYØ\[[]JÜ￿￾vWVW7FVBâ#S ¢÷"W7G2¢6VÆV7Bg&öÒVæ￿￿ÍÐ¡Ù}ÉÅÕÍÑ¤¹¥Ñ(Ý¡É¹½ÐÁÉ¥ÙÑ¹¥Í}Ù￿￿çlid_collaboration_assignee(v_project_id,candidate)
-     )￿ùÈ[Z\ÙH^Ù\[Û	ÐÚÛÜÙHÝ\[Y[X\ÈÙ\￿￾r6öÆÆ&÷&FöâFVÒârW6ærW'&6öFRÒs###2s°¢VæBc°￿￿(Í±Ð½±Í¡ÉÉå}¡à½ÉÈäà¤±ÉÉåmtèéÑáÑ￿￿ç]) into v_accepted
-  from unnest(v_requested) x
-  where x￿ùÈH[JÛØ[\ØÙJ\^JÙ[XÝÛÛØ\^WÙ[[Y[×Ý^
-￿￾vÖÆW7FöæRÓâv76væVTG2rÆ'&µÓ£§FWEµÒ¢÷"6￿￿¥¹±¥Ñä¡½±Í¡ÉÉä¡Í±Ð©Í½¹}ÉÉå}±µ¹ÑÍ}ÑáÐ￿￿çv_milestone->'assigneeIds')),array[]::text[])) = 0
-      ￿ùÈ[HÛZ[\ÝÛKOØ\ÜÚYÛYRY	ÊNÂÙ[XÝÛØ[\Ø￿￾vR'&övr÷&FW"'Æ'&µÓ£§FWEµÒçFòe÷VæFæ￿￿(É½´Õ¹¹ÍÐ¡Ù}ÉÅÕÍÑ¤àÝ¡É¹½Ð¡àô¹ä¡Ù}Á￿￿çed));
-
-  select coalesce(array_agg(x order by x),array[]:￿ùÎ^×JH[ÈÙXÛ[YÛH[\Ý
-ÛØ[\ØÙJ\^JÙ[￿￾vV7B§6öæ%ö'&öVÆVÖVçG5÷FWBeöÖÆW7FöæRÓâvFV6ÆæVD76￿￿¹%Ì¤¤±ÉÉåmtèéÑáÑmt¤¤à(Ý¡Éàô¹ä¡Ù}ÉÅÕÍÑ￿￿ç) and not (x = any(v_pending));
-
-  update public.docs d
- ￿ùÈÙ]]HHÛÛÜÙ]
-ÛÛÜÙ]
-ÛÛÜÙ]
-￿￾r§6öæ%÷6WBeöÖÆW7FöæRÂw¶76væVTG7ÒrÇFõö§6öæ"eö￿￿ÁÑ¤±ÑÉÕ¤°(íÍÍ¥¹%ô±½±Í¡Ñ½}©Í½¹¡￿￿ç_accepted[1]),'null'::jsonb),true
-      ),
-      '{pendin￿ùÙÐ\ÜÚYÛYRYßIË×ÚÛÛÜ[[ÊKYB
-K	ÞÙXÛ￿￾væVD76væVTG7ÒrÇFõö§6öæ"eöFV6ÆæVBÇG'VP¢ÇÂ§6öæ%￿￿Õ¥±}½©Ð ÕÁÑÐ±Ù}¹½Ü¤°(ÕÁÑ}Ðô¹½Ü ¤(￿￿çhere d.path = 'milestones/' || p_milestone_id;
-
-  return ￿ùÚÛÛØZ[ÛØXÝ
-	ÛÚÉËYK	Ø\ÜÚYÛYRYÉË×ÚÛÛØXØ￿￾vWFVBÂwVæFæt76væVTG2rÇFõö§6öæ"e÷VæFær°¦VæC°¢F￿￿Õ¹Ñ¥½¸(()IQ=HIA1U9Q%=8ÁÕ±¥¹ÉÅÕÍÑ}ÍÑ￿￿çdalone_task_assignments(p_task_id text, p_assignee_ids te￿ùÞ×JBUTÈÛÛSÕPQÑHÜÜ[ÑPÕTUHQST￿￾r4UB6V&6÷FDòrp¢4UB&÷u÷6V7W&GDòvöfbp¤2FgV￿￿Ñ¥½¸)±É(Ù}Õ¥ÑáÐèô¡Í±ÐÕÑ ¹Õ¥ ¤¤èéÑáÐ￿￿ç
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET row_security TO 'off'
+AS $function$
+declare
+  v_uid text := (select auth.uid())::text;
   v_task jsonb;
   v_project_id text;
-  v_requested text[￿ù×NÂØXØÙ\Y^×NÂÜ[[È^×NÂÙXÛ[Y￿￾wFWEµÓ°¢eöæ÷r&vçB£ÒfÆö÷"WG&7BWö6g&öÒ6Æö6µ￿￿Ñ¥µÍÑµÀ ¤¤¨ÄÀÀÀ¤èé¥¥¹Ðì)¥¸(¥Ù}Õ¥¥Ì¹Õ±°Ñ￿￿çen raise exception 'Sign in before assigning this task.' ￿ùÝ\Ú[È\ÛÙHH	ÍLIÎÈ[YÂÙ[XÝ]H[ÈÝ￿￾v6²g&öÒV&Æ2æFö72BvW&RBçFÒw7FæFÆöæUF6·2òr￿￿ñðÁ}ÑÍ­}¥ì(¥Ù}ÑÍ¬¥Ì¹Õ±°Ñ¡¸É¥ÍáÁÑ¥½¸￿￿çask not found.' using errcode = 'P0002'; end if;
-  v_proj￿ùÙXÝÚYHÝ\ÚËOÜÚXÝY	ÎÂYÝ]]KØ[ÛX[￿￾vvU÷7FæFÆöæU÷&ö¦V7Be÷&ö¦V7EöBFVà¢&6RW6W￿￿¥½¸=¹±äÑ¡ÁÉ½©Ð½Ý¹È½È¸ÁÁÉ½Ùµ¹È¸￿￿çsign tasks.' using errcode = '42501';
+  v_requested text[];
+  v_accepted text[];
+  v_pending text[];
+  v_declined text[];
+  v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
+begin
+  if v_uid is null then raise exception 'Sign in before assigning this task.' using errcode = '42501'; end if;
+  select d.data into v_task from public.docs d where d.path = 'standaloneTasks/' || p_task_id;
+  if v_task is null then raise exception 'Task not found.' using errcode = 'P0002'; end if;
+  v_project_id := v_task->>'projectId';
+  if not private.can_manage_standalone_project(v_project_id) then
+    raise exception 'Only the project owner or an approved manager can assign tasks.' using errcode = '42501';
   end if;
-  if not ￿ùÙ^\ÝÈ
-Ù[XÝHÛHXXËØÜÈÚ\H]￿￾rÒw7FæFÆöæU&ö¦V7G2òrÇÂe÷&ö¦V7EöBæBæFFÓãâw7￿￿ÑÕÌôÑ¥Ù(¤½ÈÙ}ÑÍ¬´øøÍÑÑÕÌô½¹Ñ¡¸(￿￿ç   raise exception 'Reopen the project or task before cha￿ùÛÚ[È\ÜÚYÛY[ËÈ\Ú[È\ÛÙHH	ÍLIÎÂ[YÂ￿￾r6VÆV7B6öÆW66R'&övrF7Fæ7B÷&FW"'Â'&￿￿tèéÑáÑmt¤¥¹Ñ¼Ù}ÉÅÕÍÑ(É½´Õ¹¹ÍÐ¡½±Í¡Á}ÍÍ￿￿çgnee_ids, array[]::text[])) as x;
-  if cardinality(v_requ￿ùÙ\ÝY
-HLÜÝ]]K\WÝ[YÜÝ[[ÛWØ\Ü￿￾vvæVW2e÷&ö¦V7EöBÂFõö§6öæ"e÷&WVW7FVBÂçVÆÂFVà¢￿￿É¥ÍáÁÑ¥½¸¡½½ÍÑ¥ÙÁÉ½©Ð½¹ÑÉ¥ÕÑ½ÉÌ°µ￿￿çnagers or the owner.' using errcode = '22023';
+  if not exists (
+    select 1 from public.docs p
+    where p.path = 'standaloneProjects/' || v_project_id and p.data->>'status' = 'active'
+  ) or v_task->>'status' = 'done' then
+    raise exception 'Reopen the project or task before changing assignments.' using errcode = '42501';
   end if;
-￿ùÂÙ[XÝÛØ[\ØÙJ\^WØYÙÊÜ\H
-K\^V×N^￿￾uµÒçFòeö66WFV@¢g&öÒVææW7Be÷&WVW7FVB¢vW&R￿￿àô¹ä¡½±Í (ÉÉä¡Í±Ð©Í½¹}ÉÉå}±µ¹ÑÍ}￿￿çext(v_task->'assigneeIds')),
+
+  select coalesce(array_agg(distinct x order by x), array[]::text[]) into v_requested
+  from unnest(coalesce(p_assignee_ids, array[]::text[])) as x;
+  if cardinality(v_requested) > 250
+     or not private.are_valid_standalone_assignees(v_project_id, to_jsonb(v_requested), null) then
+    raise exception 'Choose active project contributors, managers or the owner.' using errcode = '22023';
+  end if;
+
+  select coalesce(array_agg(x order by x), array[]::text[]) into v_accepted
+  from unnest(v_requested) x
+  where x = any(coalesce(
+    array(select jsonb_array_elements_text(v_task->'assigneeIds')),
     array[]::text[]
   ))
-  o￿ùÜ
-Ø\[[]JÛØ[\ØÙJ\^JÙ[XÝÛÛØ\^WÙ[[Y[￿￾u÷FWBe÷F6²Óâv76væVTG2rÂ'&µÓ£§FWEµÒÒ ¢￿￿¹àôÙ}ÑÍ¬´øøÍÍ¥¹%¤ì((Í±Ð½±Í¡ÉÉ￿￿çy_agg(x order by x), array[]::text[]) into v_pending
-  fr￿ùÛÛH[\Ý
-Ü\]Y\ÝY
-HÚ\HÝ
-H[JØXØÙ\Y
-JN￿￾p ¢6VÆV7B6öÆW66R'&övr÷&FW"'Â'&µÓ£§FW￿￿Ñmt¤¥¹Ñ¼Ù}±¥¹(É½´Õ¹¹ÍÐ¡½±Í¡ÉÉä¡Í±Ð￿￿çjsonb_array_elements_text(v_task->'declinedAssigneeIds'))￿ùË\^V×N^×JJHÚ\HH[JÜ\]Y\ÝY
-H[￿￾wBÒçe÷VæFær° ¢WFFRV&Æ2æFö72@¢6WBF￿￿ô©Í½¹}ÍÐ (©Í½¹}ÍÐ (©Í½¹}ÍÐ (©￿￿çonb_set(v_task, '{assigneeIds}', to_jsonb(v_accepted), tr￿ùÝYJK	ÞØ\ÜÚYÛYRYIËÛØ[\ØÙJ×ÚÛÛØXØÙ\Y￿￾u³ÒÂvçVÆÂs£¦§6öæ"ÂG'VP¢À¢w·VæFæt76v￿￿%Íô°Ñ½}©Í½¹¡Ù}Á¹¥¹¤°ÑÉÕ(¤°(í±¥¹￿￿çssigneeIds}', to_jsonb(v_declined), true
-  ) || jsonb_bui￿ùÛÛØXÝ
-	Ý\]Y]	ËÛÝÊK\]YØ]HÝÊ
-BÚ￿￾w&RBçFÒw7FæFÆöæUF6·2òrÇÂ÷F6µöC° ¢&WGW&â§￿￿½¹}Õ¥±}½©Ð ½¬°ÑÉÕ°ÍÍ¥¹%Ì°Ñ½}©Í½¹¡Ù}￿￿çcepted), 'pendingAssigneeIds', to_jsonb(v_pending));
-end;￿ùÂ[Ý[ÛÔPUHÔTPÑHSÕSÓXXË\ÜÛØ￿￾vöÆÆ&÷&FöåöÖÆW7FöæUö76væÖVçBöÖÆW7FöæUöBFWBÂ￿￿ÉÍÁ½¹ÍÑáÐ¤(IQUI9L©Í½¹(19UÁ±ÁÍÅ°(MUI%Q￿￿ç DEFINER
- SET search_path TO ''
- SET row_security TO 'off￿ùÉÂTÈ	[Ý[ÛXÛ\BÝZY^H
-Ù[XÝ]]ZY
-￿￾r£§FWC°¢eöÖÆW7FöæR§6öæ#°¢e÷&ö¦V7EöBFWC°¢e÷￿￿¹¥¹ÑáÑmtì(Ù}ÁÑÑáÑmtì(Ù}±¥¹ÑáÑmtì￿￿ç  v_now bigint := floor(extract(epoch from clock_timestam￿ùÜ
+  or (cardinality(coalesce(array(select jsonb_array_elements_text(v_task->'assigneeIds')), array[]::text[])) = 0
+      and x = v_task->>'assigneeId');
 
-JH
-L
-NYÚ[ÂYÚ[YÝZY\È[[Z\Ù￿￾rW6WFöâu6vââ&Vf÷&R&W7öæFærFòF276væÖVçB￿￿ÕÍ¥¹ÉÉ½ôÐÈÔÀÄì¹¥ì(¥Á}ÉÍÁ½¹Í¹½Ð¥￿￿ç ('accepted','declined') then raise exception 'Choose acc￿ùÙ\ÜXÛ[KÈ\Ú[È\ÛÙHH	ÌÉÎÈ[YÂÙ[X￿￾wBBæFFçFòeöÖÆW7FöæRg&öÒV&Æ2æFö72BvW&RBçF￿￿ôµ¥±ÍÑ½¹Ì¼ñðÁ}µ¥±ÍÑ½¹}¥ì(¥Ù}µ¥±ÍÑ½¹¥Ì￿￿çull then raise exception 'Milestone not found.' using err￿ùØÛÙHH	ÔÎÈ[YÂÜÚXÝÚYHÛZ[\ÝÛKO￿￾w&ö¦V7DBs°¢e÷VæFær£Ò6öÆW66R'&6VÆV7B§6öæ%ö￿￿Éå}±µ¹ÑÍ}ÑáÐ¡Ù}µ¥±ÍÑ½¹´øÁ¹¥¹ÍÍ¥¹%Ì¤¤±É￿￿çay[]::text[]);
-  if not (v_uid = any(v_pending)) then rai￿ùÜÙH^Ù\[Û	Õ\H\ÈÈ[[ÈZ[\ÝÛH\ÜÚYÛY[￿￾w"÷W"66÷VçBârW6ærW'&6öFRÒsC#Ss²VæBc°¢bæ￿￿ÐÁÉ¥ÙÑ¹¥Í}Ù±¥}½±±½ÉÑ¥½¹}ÍÍ¥¹¡Ù}ÁÉ½©Ñ}¥±Ù￿￿çuid)
-     or not private.is_collaboration_workspace_parti￿ùØÚ\[
-ÜÚXÝÚY
-H[Z\ÙH^Ù\[Û	Ö[ÝHÈÛ￿￾vvW"fR66W72FòF26öÆÆ&÷&FöâFVÒârW6ærW'&6ö￿￿ôÐÈÔÀÄì(¹¥ì((Ù}Á¹¥¹èôÉÉå}Éµ½Ù¡Ù}Á￿￿çding,v_uid);
-  v_accepted := coalesce(array(select jsonb_￿ùØ\^WÙ[[Y[×Ý^
-ÛZ[\ÝÛKOØ\ÜÚYÛYRYÉÊJK\^V×N￿￾s§FWEµÒ°¢eöFV6ÆæVB£Ò6öÆW66R'&6VÆV7B§6öæ%ö'￿￿å}±µ¹ÑÍ}ÑáÐ¡Ù}µ¥±ÍÑ½¹´ø±¥¹ÍÍ¥¹%Ì¤¤±É￿￿çay[]::text[]);
-  if p_response = 'accepted' then
-    if n￿ùÛÝ
-ÝZYH[JØXØÙ\Y
-JH[ØXØÙ\YH\^WØ\￿￾vVæBeö66WFVBÇe÷VB²VæBc°¢eöFV6ÆæVB£Ò'&÷&￿￿µ½Ù¡Ù}±¥¹±Ù}Õ¥¤ì(±Í(Ù}±¥¹èôÉÉå}￿￿çpend(array_remove(v_declined,v_uid),v_uid);
-  end if;
+  select coalesce(array_agg(x order by x), array[]::text[]) into v_pending
+  from unnest(v_requested) x where not (x = any(v_accepted));
 
-  ￿ùÝ\]HXXËØÜÈÙ]]HHÛÛÜÙ]
-ÛÛÜÙ￿￾wB¢§6öæ%÷6WB¢§6öæ%÷6WBeöÖÆW7FöæRÂw¶76￿￿¹%Íô±Ñ½}©Í½¹¡Ù}ÁÑ¤±ÑÉÕ¤°(íÍÍ¥¹%￿￿ç}',coalesce(to_jsonb(v_accepted[1]),'null'::jsonb),true
- ￿ùÈ
-K	ÞÜ[[Ð\ÜÚYÛYRYßIË×ÚÛÛÜ[[ÊK￿￾wG'VP¢À¢w¶FV6ÆæVD76væVTG7ÒrÇFõö§6öæ"eöFV6Æ￿￿¤±ÑÉÕ(¤ñð©Í½¹}Õ¥±}½©Ð ÕÁÑÐ±Ù}¹½Ü¤°(￿￿çupdated_at = now()
-  where d.path = 'milestones/' || p_mi￿ùÛ\ÝÛWÚYÂ]\ÛÛØZ[ÛØXÝ
-	ÛÚÉËYK	Ü\Ü￿￾vç6RrÇ÷&W7öç6RÂv76væVTG2rÇFõö§6öæ"eö66WFVB°¦VæC￿￿(Õ¹Ñ¥½¸(()IQ=HIA1U9Q%=8ÁÕ±¥¹ÉÍÁ½¹}￿￿çtandalone_project_invitation(p_project_id text, p_respons￿ùÙH^
-BUTÈÛÛSÕPQÑHÜÜ[ÑPÕTUHQS￿￾u ¢4UB6V&6÷FDòrp¢4UB&÷u÷6V7W&GDòvöfbp¤2F￿￿Õ¹Ñ¥½¸)±É(Ù}Õ¥ÑáÐèô¡Í±ÐÕÑ ¹Õ¥ ¤¤èéÑ￿￿çt;
-  v_path text;
-  v_member jsonb;
-  v_now bigint := flo￿ùÛÜ^XÝ
-\ØÚÛHÛØÚ×Ý[Y\Ý[\
+  select coalesce(array_agg(x order by x), array[]::text[]) into v_declined
+  from unnest(coalesce(array(select jsonb_array_elements_text(v_task->'declinedAssigneeIds')), array[]::text[])) x
+  where x = any(v_requested) and not (x = any(v_pending));
 
-JH
-L
-NYÚ[￿￾p¢e÷7FGW2FWC°¦&Vvà¢be÷VB2çVÆÂFVâ&6RW￿￿ÁÑ¥½¸M¥¸¥¸½ÉÉÍÁ½¹¥¹Ñ¼Ñ¡¥Ì¥¹Ù¥ÑÑ¥½¸¸Õ￿￿çing errcode = '42501'; end if;
-  if p_response not in ('a￿ùØØÙ\Y	Ë	ÙXÛ[Y	ÊH[Z\ÙH^Ù\[Û	ÐÚÛÜÙHXØÙ\￿￾v÷"FV6ÆæRârW6ærW'&6öFRÒs###2s²VæBc°¢e÷F£￿￿ÍÑ¹±½¹AÉ½©Ñ5µÉÌ¼ñðÁ}ÁÉ½©Ñ}¥ñð}|ñð￿￿ç_uid;
-  select d.data into v_member from public.docs d wh￿ùÙ\H]HÜ]ÂYÛY[X\\È[ÜÛY[X\O￿￾rw7FGW2rÃâvçfFVBr÷"eöÖVÖ&W"ÓãâwW6W$BrÃâe÷VBF￿￿¸(É¥ÍáÁÑ¥½¸Q¡¥Ì¥¹Ù¥ÑÑ¥½¸¥Ì¹¼±½¹ÈÁ¹￿￿çng.' using errcode = '42501';
-  end if;
-  v_status := cas￿ùÙHÚ[Ü\ÜÛÙHH	ØXØÙ\Y	È[	ØXÝ]IÈ[ÙH	Ü[[Ý￿￾vBrVæC° ¢WFFRV&Æ2æFö72@¢6WBFFÒeöÖVÖ&W"Ò￿￿ÍÑÑÕÌ¤ñð©Í½¹}Õ¥±}½©Ð (ÍÑÑÕÌ°Ù}ÍÑÑÕÌ°￿￿ç    'updatedAt', v_now,
-    'invitationDecision', p_respo￿ùÛÙK	Ú[]][Û\ÜÛY]	ËÛÝÂ
-K\]YØ]￿￾rÒæ÷r¢vW&RBçFÒe÷F° ¢&WGW&â§6öæ%ö'VÆEö￿￿©Ð ½¬°ÑÉÕ°ÍÑÑÕÌ°Ù}ÍÑÑÕÌ°ÉÍÁ½¹Í°Á}ÉÍÁ￿￿çnse);
+  update public.docs d
+  set data = jsonb_set(
+    jsonb_set(
+      jsonb_set(
+        jsonb_set(v_task, '{assigneeIds}', to_jsonb(v_accepted), true),
+        '{assigneeId}', coalesce(to_jsonb(v_accepted[1]), 'null'::jsonb), true
+      ),
+      '{pendingAssigneeIds}', to_jsonb(v_pending), true
+    ),
+    '{declinedAssigneeIds}', to_jsonb(v_declined), true
+  ) || jsonb_build_object('updatedAt', v_now),
+  updated_at = now()
+  where d.path = 'standaloneTasks/' || p_task_id;
+
+  return jsonb_build_object('ok', true, 'assigneeIds', to_jsonb(v_accepted), 'pendingAssigneeIds', to_jsonb(v_pending));
 end;
 $function$
 
 
-CREATE OR REPLACE FUNCTION public￿ùË\ÜÛÜÝ[[ÛWÝ\Ú×Ø\ÜÚYÛY[
-Ý\Ú×ÚY^Ü\￿￾wöç6RFWB¢$UEU$å2§6öæ ¢ÄäuTtRÇw7À¢4T5U$ED￿￿%9H(MPÍÉ¡}ÁÑ Q<(MPÉ½Ý}ÍÕÉ¥ÑäQ<½)￿￿çS $function$
+CREATE OR REPLACE FUNCTION public.respond_standalone_task_assignment(p_task_id text, p_response text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET row_security TO 'off'
+AS $function$
 declare
-  v_uid text := (select auth.uid()):￿ùÎ^ÂÝ\ÚÈÛÛÂÜÚXÝÚY^ÂÜ[[È￿￾vWEµÓ°¢eö66WFVBFWEµÓ°¢eöFV6ÆæVBFWEµÓ°¢eöæ÷r￿￿¥¥¹Ðèô±½½È¡áÑÉÐ¡Á½ É½´±½­}Ñ¥µÍÑµÀ ¤¤¨￿￿ç000)::bigint;
+  v_uid text := (select auth.uid())::text;
+  v_task jsonb;
+  v_project_id text;
+  v_pending text[];
+  v_accepted text[];
+  v_declined text[];
+  v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
 begin
-  if v_uid is null then raise excepti￿ùÛÛ	ÔÚYÛ[YÜH\ÜÛ[ÈÈ\È\ÜÚYÛY[È\Ú[È￿￾vW'&6öFRÒsC#Ss²VæBc°¢b÷&W7öç6Ræ÷Bâv66W￿￿Ñ°±¥¹¤Ñ¡¸É¥ÍáÁÑ¥½¸¡½½ÍÁÐ½È￿￿çecline.' using errcode = '22023'; end if;
-  select d.data￿ùÈ[ÈÝ\ÚÈÛHXXËØÜÈÚ\H]H	ÜÝ[[Û￿￾vUF6·2òrÇÂ÷F6µöC°¢be÷F6²2çVÆÂFVâ&6RW￿￿ÁÑ¥½¸QÍ¬¹½Ð½Õ¹¸ÕÍ¥¹ÉÉ½ô@ÀÀÀÈì¹¥￿￿ç
+  if v_uid is null then raise exception 'Sign in before responding to this assignment.' using errcode = '42501'; end if;
+  if p_response not in ('accepted','declined') then raise exception 'Choose accept or decline.' using errcode = '22023'; end if;
+  select d.data into v_task from public.docs d where d.path = 'standaloneTasks/' || p_task_id;
+  if v_task is null then raise exception 'Task not found.' using errcode = 'P0002'; end if;
   v_project_id := v_task->>'projectId';
-  v_pending := c￿ùÛØ[\ØÙJ\^JÙ[XÝÛÛØ\^WÙ[[Y[×Ý^
-Ý\ÚËOÜ￿￾vVæFæt76væVTG2rÂ'&µÓ£§FWEµÒ°¢bæ÷Be÷VB￿￿¹ä¡Ù}Á¹¥¹¤¤Ñ¡¸É¥ÍáÁÑ¥½¸Q¡É¥Ì¹¼Á¹¥￿￿çg assignment for your account.' using errcode = '42501'; ￿ùÙ[YÂYÝ]]K\×ÜÝ[[ÛWÜÚXÝÛY[X\Ü￿￾w&ö¦V7EöBÂ'&²v÷væW"rÂvÖævW"rÂv6öçG&'WF÷"uÓ£§FWEµ￿￿¤Ñ¡¸(É¥ÍáÁÑ¥½¸e½Ô¹Ñ¥Ù½¹ÑÉ¥ÕÑ½È￿￿çccess to accept this task.' using errcode = '42501';
-  en￿ùÙYÂÜ[[ÈH\^WÜ[[ÝJÜ[[ËÝZY
-NÂ￿￾uö66WFVB£Ò6öÆW66R'&6VÆV7B§6öæ%ö'&öVÆVÖVçG5÷￿￿áÐ¡Ù}ÑÍ¬´øÍÍ¥¹%Ì¤¤°ÉÉåmtèéÑáÑmt¤ì(Ù}±¥￿￿çed := coalesce(array(select jsonb_array_elements_text(v_t￿ùØ\ÚËOÙXÛ[Y\ÜÚYÛYRYÉÊJK\^V×N^×JNÂYÜ￿￾w7öç6RÒv66WFVBrFVà¢bæ÷Be÷VBÒçeö66W￿￿¤¤Ñ¡¸Ù}ÁÑèôÉÉå}ÁÁ¹¡Ù}ÁÑ°Ù}Õ¥¤ì￿￿çend if;
-    v_declined := array_remove(v_declined, v_uid)￿ùÎÂ[ÙBÙXÛ[YH\^WØ\[
-\^WÜ[[ÝJÙ￿￾v6ÆæVBÂe÷VBÂe÷VB°¢VæBc° ¢WFFRV&Æ2æFö72￿￿(ÍÐÑô©Í½¹}ÍÐ (©Í½¹}ÍÐ (©Í½¹}ÍÐ ￿￿ç        jsonb_set(v_task, '{assigneeIds}', to_jsonb(v_acc￿ùÙ\Y
-KYJK	ÞØ\ÜÚYÛYRYIËÛØ[\ØÙJ×ÚÛÛ￿￾weö66WFVE³ÒÂvçVÆÂs£¦§6öæ"ÂG'VP¢À¢w·V￿￿¥¹ÍÍ¥¹%Íô°Ñ½}©Í½¹¡Ù}Á¹¥¹¤°ÑÉÕ(¤°(￿￿ç{declinedAssigneeIds}', to_jsonb(v_declined), true
-  ) ||￿ùÈÛÛØZ[ÛØXÝ
-	Ý\]Y]	ËÛÝÊK\]YØ]H￿￾v÷r¢vW&RBçFÒw7FæFÆöæUF6·2òrÇÂ÷F6µöC° ¢￿￿ÉÑÕÉ¸©Í½¹}Õ¥±}½©Ð ½¬°ÑÉÕ°ÉÍÁ½¹Í°Á}ÉÍ￿￿çonse, 'assigneeIds', to_jsonb(v_accepted));
+  v_pending := coalesce(array(select jsonb_array_elements_text(v_task->'pendingAssigneeIds')), array[]::text[]);
+  if not (v_uid = any(v_pending)) then raise exception 'There is no pending assignment for your account.' using errcode = '42501'; end if;
+  if not private.is_standalone_project_member(v_project_id, array['owner','manager','contributor']::text[]) then
+    raise exception 'You need active contributor access to accept this task.' using errcode = '42501';
+  end if;
+
+  v_pending := array_remove(v_pending, v_uid);
+  v_accepted := coalesce(array(select jsonb_array_elements_text(v_task->'assigneeIds')), array[]::text[]);
+  v_declined := coalesce(array(select jsonb_array_elements_text(v_task->'declinedAssigneeIds')), array[]::text[]);
+  if p_response = 'accepted' then
+    if not (v_uid = any(v_accepted)) then v_accepted := array_append(v_accepted, v_uid); end if;
+    v_declined := array_remove(v_declined, v_uid);
+  else
+    v_declined := array_append(array_remove(v_declined, v_uid), v_uid);
+  end if;
+
+  update public.docs d
+  set data = jsonb_set(
+    jsonb_set(
+      jsonb_set(
+        jsonb_set(v_task, '{assigneeIds}', to_jsonb(v_accepted), true),
+        '{assigneeId}', coalesce(to_jsonb(v_accepted[1]), 'null'::jsonb), true
+      ),
+      '{pendingAssigneeIds}', to_jsonb(v_pending), true
+    ),
+    '{declinedAssigneeIds}', to_jsonb(v_declined), true
+  ) || jsonb_build_object('updatedAt', v_now),
+  updated_at = now()
+  where d.path = 'standaloneTasks/' || p_task_id;
+
+  return jsonb_build_object('ok', true, 'response', p_response, 'assigneeIds', to_jsonb(v_accepted));
 end;
-$functio￿ùÛ]ÚÙH[Û[Ý[ÛXXË\]Y\ÝÜÝ[[ÛWÝ\￿￾vµö76væÖVçG2FWBÇFWEµÒg&öÒV&Æ2Âæöã²w&çBWV7￿￿Ñ½¸Õ¹Ñ¥½¸ÁÕ±¥¹ÉÅÕÍÑ}ÍÑ¹±½¹}ÑÍ­}ÍÍ¥¹µ¹Ñ￿￿ç(text,text[]) to authenticated;
-revoke all on function pu￿ùØXË\ÜÛÜÝ[[ÛWÝ\Ú×Ø\ÜÚYÛY[
-^^
-HÛH￿￾wV&Æ2Âæöã²w&çBWV7WFRöâgVæ7FöâV&Æ2ç&W7öæE÷7F￿￿¹±½¹}ÑÍ­}ÍÍ¥¹µ¹Ð¡ÑáÐ±ÑáÐ¤Ñ¼ÕÑ¡¹Ñ¥Ñì)ÉÙ￿￿çke all on function public.respond_standalone_project_invi￿ùÝ][Û^^
-HÛHXXË[ÛÈÜ[^XÝ]HÛ[￿￾v7FöâV&Æ2ç&W7öæE÷7FæFÆöæU÷&ö¦V7EöçfFFöâFWBÇ￿￿áÐ¤Ñ¼ÕÑ¡¹Ñ¥Ñì)ÉÙ½­±°½¸Õ¹Ñ¥½¸ÁÕ±¥¹±￿￿çe_standalone_project(text) from public, anon; grant execu￿ùÝHÛ[Ý[ÛXXËX]WÜÝ[[ÛWÜÚXÝ
-^
-HÈ￿￾wWFVçF6FVC°§&Wfö¶RÆÂöâgVæ7FöâV&Æ2ç&VÖ÷fU÷7FæF￿￿±½¹}ÁÉ½©Ñ}µµÈ¡ÑáÐ±ÑáÐ¤É½´ÁÕ±¥°¹½¸ìÉ¹Ð￿￿çxecute on function public.remove_standalone_project_membe￿ùÜ^^
-HÈ]][XØ]YÂ]ÚÙH[Û[Ý[ÛX￿￾vÆ2æöçE÷7FæFÆöæU÷&ö¦V7EöÖævW"FWBÇFWBg&öÒ￿￿±¥°¹½¸ìÉ¹ÐáÕÑ½¸Õ¹Ñ¥½¸ÁÕ±¥¹ÁÁ½¥¹Ñ}ÍÑ￿￿çdalone_project_manager(text,text) to authenticated;
-revok￿ùÙH[Û[Ý[ÛXXË\]Y\ÝØÛÛXÜ][ÛÛZ[\ÝÛW￿￾v76væÖVçG2FWBÇFWEµÒg&öÒV&Æ2Âæöã²w&çBWV7WF￿￿½¸Õ¹Ñ¥½¸ÁÕ±¥¹ÉÅÕÍÑ}½±±½ÉÑ¥½¹}µ¥±ÍÑ½¹}ÍÍ¥￿￿çnments(text,text[]) to authenticated;
-revoke all on funct￿ùÚ[ÛXXË\ÜÛØÛÛXÜ][ÛÛZ[\ÝÛWØ\ÜÚYÛY[
-^￿￾wBÇFWBg&öÒV&Æ2Âæöã²w&çBWV7WFRöâgVæ7FöâV&￿￿¥¹ÉÍÁ½¹}½±±½ÉÑ¥½¹}µ¥±ÍÑ½¹}ÍÍ¥¹µ¹Ð¡ÑáÐ±ÑáÐ¤￿￿çto authenticated;
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.respond_standalone_project_invitation(p_project_id text, p_response text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET row_security TO 'off'
+AS $function$
+declare
+  v_uid text := (select auth.uid())::text;
+  v_path text;
+  v_member jsonb;
+  v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
+  v_status text;
+begin
+  if v_uid is null then raise exception 'Sign in before responding to this invitation.' using errcode = '42501'; end if;
+  if p_response not in ('accepted','declined') then raise exception 'Choose accept or decline.' using errcode = '22023'; end if;
+  v_path := 'standaloneProjectMembers/' || p_project_id || '__' || v_uid;
+  select d.data into v_member from public.docs d where d.path = v_path;
+  if v_member is null or v_member->>'status' <> 'invited' or v_member->>'userId' <> v_uid then
+    raise exception 'This invitation is no longer pending.' using errcode = '42501';
+  end if;
+  v_status := case when p_response = 'accepted' then 'active' else 'removed' end;
+
+  update public.docs d
+  set data = (v_member - 'status') || jsonb_build_object(
+    'status', v_status,
+    'updatedAt', v_now,
+    'invitationDecision', p_response,
+    'invitationRespondedAt', v_now
+  ),
+  updated_at = now()
+  where d.path = v_path;
+
+  return jsonb_build_object('ok', true, 'status', v_status, 'response', p_response);
+end;
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.leave_standalone_project(p_project_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET row_security TO 'off'
+AS $function$
+declare
+  v_uid text := (select auth.uid())::text;
+  v_path text;
+  v_member jsonb;
+  v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
+begin
+  if v_uid is null then raise exception 'Sign in before leaving this project.' using errcode = '42501'; end if;
+  v_path := 'standaloneProjectMembers/' || p_project_id || '__' || v_uid;
+  select d.data into v_member from public.docs d where d.path = v_path;
+  if v_member is null or v_member->>'status' <> 'active' or v_member->>'userId' <> v_uid then
+    raise exception 'You are not an active member of this project.' using errcode = '42501';
+  end if;
+  if v_member->>'role' = 'owner' or exists (
+    select 1 from public.docs p where p.path = 'standaloneProjects/' || p_project_id and p.data->>'createdBy' = v_uid
+  ) then raise exception 'The project owner must transfer ownership before leaving.' using errcode = '42501'; end if;
+
+  update public.docs d
+  set data = jsonb_set(
+    jsonb_set(
+      v_member || jsonb_build_object('updatedAt', v_now, 'status', 'removed', 'leftAt', v_now),
+      '{role}', to_jsonb(case when v_member->>'role' = 'manager' then 'contributor' else coalesce(v_member->>'role','contributor') end), true
+    ),
+    '{managerApplication}', case
+      when v_member->>'role' = 'manager' then jsonb_build_object('status','declined','revokedBy',v_uid,'revokedAt',v_now)
+      else coalesce(v_member->'managerApplication','{}'::jsonb)
+    end, true
+  ),
+  updated_at = now()
+  where d.path = v_path;
+
+  return jsonb_build_object('ok', true, 'status', 'removed');
+end;
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.remove_standalone_project_member(p_project_id text, p_user_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET row_security TO 'off'
+AS $function$
+declare
+  v_uid text := (select auth.uid())::text;
+  v_path text;
+  v_project jsonb;
+  v_member jsonb;
+  v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
+  v_is_owner boolean;
+begin
+  if v_uid is null then raise exception 'Sign in before removing a teammate.' using errcode = '42501'; end if;
+  select d.data into v_project from public.docs d where d.path = 'standaloneProjects/' || p_project_id;
+  if v_project is null then raise exception 'Project not found.' using errcode = 'P0002'; end if;
+  v_is_owner := v_project->>'createdBy' = v_uid;
+  if not v_is_owner and not private.can_manage_standalone_project(p_project_id) then
+    raise exception 'Only the project owner or an approved project manager can remove teammates.' using errcode = '42501';
+  end if;
+  v_path := 'standaloneProjectMembers/' || p_project_id || '__' || p_user_id;
+  select d.data into v_member from public.docs d where d.path = v_path;
+  if v_member is null or v_member->>'projectId' <> p_project_id or p_user_id = v_uid or v_member->>'role' = 'owner' then
+    raise exception 'This teammate cannot be removed.' using errcode = '42501';
+  end if;
+  if v_member->>'role' = 'manager' and not v_is_owner then
+    raise exception 'Only the project owner can remove an appointed manager.' using errcode = '42501';
+  end if;
+
+  update public.docs d
+  set data = jsonb_set(
+    jsonb_set(
+      jsonb_set(
+        v_member || jsonb_build_object('status','removed','updatedAt',v_now,'removedBy',v_uid,'removedAt',v_now),
+        '{role}', to_jsonb(case when v_member->>'role' = 'manager' then 'contributor' else coalesce(v_member->>'role','contributor') end), true
+      ),
+      '{managerApplication}', case
+        when v_member->>'role' = 'manager' then jsonb_build_object('status','declined','revokedBy',v_uid,'revokedAt',v_now)
+        else coalesce(v_member->'managerApplication','{}'::jsonb)
+      end, true
+    ),
+    '{pendingAssigneeIds}', '[]'::jsonb, true
+  ),
+  updated_at = now()
+  where d.path = v_path;
+
+  return jsonb_build_object('ok', true, 'status', 'removed');
+end;
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.appoint_standalone_project_manager(p_project_id text, p_user_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET row_security TO 'off'
+AS $function$
+declare
+  v_uid text := (select auth.uid())::text;
+  v_project jsonb;
+  v_member jsonb;
+  v_path text;
+  v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
+begin
+  if v_uid is null then raise exception 'Sign in before offering a manager role.' using errcode = '42501'; end if;
+  select d.data into v_project from public.docs d where d.path = 'standaloneProjects/' || p_project_id;
+  if v_project is null or v_project->>'createdBy' <> v_uid then
+    raise exception 'Only the project owner can offer a manager role.' using errcode = '42501';
+  end if;
+  v_path := 'standaloneProjectMembers/' || p_project_id || '__' || p_user_id;
+  select d.data into v_member from public.docs d where d.path = v_path;
+  if v_member is null or v_member->>'projectId' <> p_project_id
+     or v_member->>'status' <> 'active'
+     or v_member->>'role' not in ('contributor','viewer') then
+    raise exception 'The person must accept their project invitation before you offer manager access.' using errcode = '42501';
+  end if;
+  if v_member->'managerApplication'->>'status' = 'offered' then
+    raise exception 'A manager invitation is already awaiting their response.' using errcode = '23505';
+  end if;
+
+  update public.docs d
+  set data = v_member || jsonb_build_object(
+    'managerApplication', jsonb_build_object(
+      'status','offered',
+      'offeredBy',v_uid,
+      'offeredAt',v_now,
+      'appointmentSource','owner_appointment',
+      'message','The project owner invited you to become a manager.'
+    ),
+    'updatedAt',v_now
+  ),
+  updated_at = now()
+  where d.path = v_path;
+
+  perform private.emit_quorlyth_notification(
+    p_user_id,
+    'standalone-manager-offer:' || p_project_id || ':' || v_now::text,
+    'workspace',
+    'invite',
+    'You have been invited to become a project manager in "' || coalesce(v_project->>'title','a project') || '". Accept or decline in the Team section.',
+    p_project_id,
+    p_project_id,
+    v_now
+  );
+
+  return jsonb_build_object('ok',true,'userId',p_user_id,'status','offered');
+end;
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.request_collaboration_milestone_assignments(p_milestone_id text, p_assignee_ids text[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET row_security TO 'off'
+AS $function$
+declare
+  v_uid text := (select auth.uid())::text;
+  v_milestone jsonb;
+  v_project_id text;
+  v_linked_workspace_id text;
+  v_requested text[];
+  v_accepted text[];
+  v_pending text[];
+  v_declined text[];
+  v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
+begin
+  if v_uid is null then raise exception 'Sign in before assigning this milestone.' using errcode = '42501'; end if;
+  select d.data into v_milestone from public.docs d where d.path = 'milestones/' || p_milestone_id;
+  if v_milestone is null then raise exception 'Milestone not found.' using errcode = 'P0002'; end if;
+  v_project_id := v_milestone->>'projectId';
+  if not exists (
+    select 1 from public.docs p
+    where p.path = 'projects/' || v_project_id and p.data->>'status' = 'active' and p.data->>'ideaId' = v_project_id
+  ) then raise exception 'This project is not active.' using errcode = '42501'; end if;
+
+  select w.data->>'id' into v_linked_workspace_id
+  from public.docs w
+  where w.path = 'standaloneProjects/' || (w.data->>'id')
+    and w.data->>'status' = 'active'
+    and w.data->>'linkedIdeaId' = v_project_id
+    and coalesce(w.data->>'linkedIdeaProjectId',w.data->>'linkedIdeaId') = v_project_id
+  order by coalesce((w.data->>'updatedAt')::bigint,(w.data->>'at')::bigint,0) desc
+  limit 1;
+
+  if not private.can_manage_community(private.idea_community_id(v_project_id))
+     and (v_linked_workspace_id is null or not private.can_manage_standalone_project(v_linked_workspace_id)) then
+    raise exception 'Only the community owner or linked workspace manager can assign milestones.' using errcode = '42501';
+  end if;
+
+  select coalesce(array_agg(distinct x order by x),array[]::text[]) into v_requested
+  from unnest(coalesce(p_assignee_ids,array[]::text[])) as x;
+  if cardinality(v_requested) > 250
+     or exists (
+       select 1 from unnest(v_requested) candidate
+       where not private.is_valid_collaboration_assignee(v_project_id,candidate)
+     ) then
+    raise exception 'Choose current members of this collaboration team.' using errcode = '22023';
+  end if;
+
+  select coalesce(array_agg(x order by x),array[]::text[]) into v_accepted
+  from unnest(v_requested) x
+  where x = any(coalesce(array(select jsonb_array_elements_text(v_milestone->'assigneeIds')),array[]::text[]))
+     or (cardinality(coalesce(array(select jsonb_array_elements_text(v_milestone->'assigneeIds')),array[]::text[])) = 0
+         and x = v_milestone->>'assigneeId');
+
+  select coalesce(array_agg(x order by x),array[]::text[]) into v_pending
+  from unnest(v_requested) x where not (x = any(v_accepted));
+
+  select coalesce(array_agg(x order by x),array[]::text[]) into v_declined
+  from unnest(coalesce(array(select jsonb_array_elements_text(v_milestone->'declinedAssigneeIds')),array[]::text[])) x
+  where x = any(v_requested) and not (x = any(v_pending));
+
+  update public.docs d
+  set data = jsonb_set(
+    jsonb_set(
+      jsonb_set(
+        jsonb_set(v_milestone,'{assigneeIds}',to_jsonb(v_accepted),true),
+        '{assigneeId}',coalesce(to_jsonb(v_accepted[1]),'null'::jsonb),true
+      ),
+      '{pendingAssigneeIds}',to_jsonb(v_pending),true
+    ),
+    '{declinedAssigneeIds}',to_jsonb(v_declined),true
+  ) || jsonb_build_object('updatedAt',v_now),
+  updated_at = now()
+  where d.path = 'milestones/' || p_milestone_id;
+
+  return jsonb_build_object('ok',true,'assigneeIds',to_jsonb(v_accepted),'pendingAssigneeIds',to_jsonb(v_pending));
+end;
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.respond_collaboration_milestone_assignment(p_milestone_id text, p_response text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET row_security TO 'off'
+AS $function$
+declare
+  v_uid text := (select auth.uid())::text;
+  v_milestone jsonb;
+  v_project_id text;
+  v_pending text[];
+  v_accepted text[];
+  v_declined text[];
+  v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
+begin
+  if v_uid is null then raise exception 'Sign in before responding to this assignment.' using errcode = '42501'; end if;
+  if p_response not in ('accepted','declined') then raise exception 'Choose accept or decline.' using errcode = '22023'; end if;
+  select d.data into v_milestone from public.docs d where d.path = 'milestones/' || p_milestone_id;
+  if v_milestone is null then raise exception 'Milestone not found.' using errcode = 'P0002'; end if;
+  v_project_id := v_milestone->>'projectId';
+  v_pending := coalesce(array(select jsonb_array_elements_text(v_milestone->'pendingAssigneeIds')),array[]::text[]);
+  if not (v_uid = any(v_pending)) then raise exception 'There is no pending milestone assignment for your account.' using errcode = '42501'; end if;
+  if not private.is_valid_collaboration_assignee(v_project_id,v_uid)
+     or not private.is_collaboration_workspace_participant(v_project_id) then
+    raise exception 'You no longer have access to this collaboration team.' using errcode = '42501';
+  end if;
+
+  v_pending := array_remove(v_pending,v_uid);
+  v_accepted := coalesce(array(select jsonb_array_elements_text(v_milestone->'assigneeIds')),array[]::text[]);
+  v_declined := coalesce(array(select jsonb_array_elements_text(v_milestone->'declinedAssigneeIds')),array[]::text[]);
+  if p_response = 'accepted' then
+    if not (v_uid = any(v_accepted)) then v_accepted := array_append(v_accepted,v_uid); end if;
+    v_declined := array_remove(v_declined,v_uid);
+  else
+    v_declined := array_append(array_remove(v_declined,v_uid),v_uid);
+  end if;
+
+  update public.docs d
+  set data = jsonb_set(
+    jsonb_set(
+      jsonb_set(
+        jsonb_set(v_milestone,'{assigneeIds}',to_jsonb(v_accepted),true),
+        '{assigneeId}',coalesce(to_jsonb(v_accepted[1]),'null'::jsonb),true
+      ),
+      '{pendingAssigneeIds}',to_jsonb(v_pending),true
+    ),
+    '{declinedAssigneeIds}',to_jsonb(v_declined),true
+  ) || jsonb_build_object('updatedAt',v_now),
+  updated_at = now()
+  where d.path = 'milestones/' || p_milestone_id;
+
+  return jsonb_build_object('ok',true,'response',p_response,'assigneeIds',to_jsonb(v_accepted));
+end;
+$function$
+
+
+CREATE OR REPLACE FUNCTION private.guard_standalone_manager_promotion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET row_security TO 'off'
+AS $function$
+declare
+  v_project_id text;
+  v_project_creator text;
+  v_user_id text;
+begin
+  if NEW.path !~ '^standaloneProjectMembers/[^/]+$' then return NEW; end if;
+  v_project_id := coalesce(NEW.data->>'projectId', split_part(split_part(NEW.path,'/',2),'__',1));
+  v_user_id := NEW.data->>'userId';
+  select d.data->>'createdBy' into v_project_creator
+  from public.docs d where d.path = 'standaloneProjects/' || v_project_id;
+
+  if TG_OP = 'INSERT' and NEW.data->>'role' = 'manager' then
+    raise exception 'Manager access must be granted by the project owner after an explicit appointment or approved application.'
+      using errcode = '42501';
+  end if;
+
+  if TG_OP = 'UPDATE' and NEW.data->>'role' = 'manager'
+     and OLD.data->>'role' is distinct from 'manager' then
+    -- The owner can approve a direct appointment in the same update.
+    if (select auth.uid())::text = v_project_creator
+       and NEW.data->'managerApplication'->>'status' = 'approved'
+       and NEW.data->'managerApplication'->>'approvedBy' = v_project_creator
+       and NEW.data->'managerApplication'->>'appointmentSource' = 'owner_appointment' then
+      return NEW;
+    end if;
+
+    -- The invitee may accept a previously issued, owner-authenticated offer.
+    if (select auth.uid())::text = v_user_id
+       and OLD.data->'managerApplication'->>'status' = 'offered'
+       and OLD.data->'managerApplication'->>'offeredBy' = v_project_creator
+       and NEW.data->'managerApplication'->>'status' = 'approved'
+       and NEW.data->'managerApplication'->>'approvedBy' = v_project_creator
+       and NEW.data->'managerApplication'->>'appointmentSource' = 'owner_appointment' then
+      return NEW;
+    end if;
+
+    -- Preserve the independently earned manager pathway.
+    if (select auth.uid())::text is distinct from v_project_creator
+       or OLD.data->'managerApplication'->>'status' is distinct from 'pending'
+       or NEW.data->'managerApplication'->>'status' is distinct from 'approved'
+       or NEW.data->'managerApplication'->>'approvedBy' is distinct from v_project_creator
+       or private.standalone_manager_delivery_count(v_project_id, v_user_id) < 3 then
+      raise exception 'Manager access requires an accepted owner appointment or 3 different approved assigned deliveries and the project owner’s approval.'
+        using errcode = '42501';
+    end if;
+  end if;
+
+  return NEW;
+end;
+$function$
+
+
+revoke all on function public.request_standalone_task_assignments(text,text[]) from public, anon;
+grant execute on function public.request_standalone_task_assignments(text,text[]) to authenticated;
+revoke all on function public.respond_standalone_task_assignment(text,text) from public, anon;
+grant execute on function public.respond_standalone_task_assignment(text,text) to authenticated;
+revoke all on function public.respond_standalone_project_invitation(text,text) from public, anon;
+grant execute on function public.respond_standalone_project_invitation(text,text) to authenticated;
+revoke all on function public.leave_standalone_project(text) from public, anon;
+grant execute on function public.leave_standalone_project(text) to authenticated;
+revoke all on function public.remove_standalone_project_member(text,text) from public, anon;
+grant execute on function public.remove_standalone_project_member(text,text) to authenticated;
+revoke all on function public.appoint_standalone_project_manager(text,text) from public, anon;
+grant execute on function public.appoint_standalone_project_manager(text,text) to authenticated;
+revoke all on function public.request_collaboration_milestone_assignments(text,text[]) from public, anon;
+grant execute on function public.request_collaboration_milestone_assignments(text,text[]) to authenticated;
+revoke all on function public.respond_collaboration_milestone_assignment(text,text) from public, anon;
+grant execute on function public.respond_collaboration_milestone_assignment(text,text) to authenticated;
+
 notify pgrst, 'reload schema';
