@@ -1864,7 +1864,51 @@ function WorkspaceProjectView() {
         <section className="sw-room-card sw-room-members" aria-label="Active project members">
           <div className="sw-room-card-heading"><h3>Active members</h3><span>{team.length}</span></div>
           <p>Only current workspace members are shown.</p>
-        <div className="sw-team-list">{team.map(member=><div className="sw-team-member" key={member.userId}><Av id={member.userId} size={36}/><div><strong>{a.nm(member.userId)}{member.userId===a.me?.id?' · You':''}</strong><small>{member.role.charAt(0).toUpperCase()+member.role.slice(1)} · Joined {localDate(member.updatedAt||member.at)}</small></div><span className={'sw-role-pill role-'+member.role}>{member.role}</span>{canManage&&project.status==='active'&&member.role!=='owner'&&member.userId!==a.me?.id&&<label className="sw-member-role-control"><span>Role</span><select aria-label={'Change role for ' + a.nm(member.userId)} value={member.role} disabled={busy==='role-'+member.userId} onChange={e=>void updateMemberRole(member,e.target.value as 'manager'|'contributor'|'viewer')}><option value="contributor">Contributor · can be assigned work</option><option value="viewer">Viewer · read-only</option>{isOwner&&<option value="manager">Manager · can manage workspace</option>}{member.role==='manager'&&!isOwner&&<option value="manager" disabled>Manager · owner-managed</option>}</select></label>}</div>)}</div>
+        <div className="sw-team-list">{team.map(member => {
+          const effectiveRole = memberEffectiveRole(member)
+          const eligibleDeliveries = verifiedManagerDeliveryIds(member.userId).length
+          const application = member.managerApplication
+          const isCurrentMember = member.userId === a.me?.id
+          const canApplyForManager = isCurrentMember
+            && project.status === 'active'
+            && effectiveRole === 'contributor'
+            && eligibleDeliveries >= 3
+            && application?.status !== 'pending'
+            && application?.status !== 'approved'
+          return <article className="sw-team-member" key={member.userId}>
+            <Av id={member.userId} size={36}/>
+            <div className="sw-team-member__identity">
+              <strong>{a.nm(member.userId)}{isCurrentMember ? ' · You' : ''}</strong>
+              <small>{effectiveRole.charAt(0).toUpperCase()+effectiveRole.slice(1)} · Joined {localDate(member.updatedAt||member.at)}</small>
+            </div>
+            <span className={'sw-role-pill role-'+effectiveRole}>{effectiveRole}</span>
+            {canManage&&project.status==='active'&&member.role!=='owner'&&!isCurrentMember&&<label className="sw-member-role-control">
+              <span>Role</span>
+              <select aria-label={'Change role for ' + a.nm(member.userId)} value={effectiveRole} disabled={busy==='role-'+member.userId} onChange={e=>void updateMemberRole(member,e.target.value as 'contributor'|'viewer')}>
+                {effectiveRole==='manager'&&<option value="manager" disabled>Manager · earned promotion</option>}
+                <option value="contributor">Contributor · can be assigned work</option>
+                <option value="viewer">Viewer · read-only</option>
+              </select>
+            </label>}
+            {isCurrentMember&&effectiveRole==='contributor'&&project.status==='active'&&<div className="sw-manager-track">
+              <div><strong>Manager pathway</strong><small>{Math.min(eligibleDeliveries,3)} of 3 approved task deliveries</small></div>
+              {application?.status==='pending'
+                ? <span className="sw-manager-track__status">Application sent · awaiting owner review</span>
+                : canApplyForManager
+                  ? <button type="button" className="sw-manager-track__apply" disabled={busy==='manager-application'} onClick={()=>void applyForManagerReview()}>{busy==='manager-application'?'Submitting…':'Apply for manager review'}</button>
+                  : <span className="sw-manager-track__hint">Complete assigned tasks and have their evidence independently approved to qualify.</span>}
+            </div>}
+            {isOwner&&application?.status==='pending'&&<div className="sw-manager-application">
+              <div><strong>Manager application</strong><small>{eligibleDeliveries} independently approved assigned deliveries</small></div>
+              {application.message&&<p>{application.message}</p>}
+              <div className="sw-manager-application__actions">
+                <button type="button" disabled={busy==='manager-application-'+member.userId} onClick={()=>void reviewManagerApplication(member,'declined')}>Decline</button>
+                <button type="button" className="is-approve" disabled={busy==='manager-application-'+member.userId||eligibleDeliveries<3} onClick={()=>void reviewManagerApplication(member,'approved')}>Approve promotion</button>
+              </div>
+            </div>}
+            {effectiveRole==='manager'&&memberHasEarnedManagerRole(member)&&<p className="sw-manager-earned">Earned manager · approved by the project owner</p>}
+          </article>
+        })}</div>
           <div className="sw-room-member-actions">
             {canManage && project.status === 'active' && <button type="button" className="sw-room-link" onClick={() => document.getElementById('sw-team-invite')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Invite a teammate <QuorlythGlyph name="arrow" size={12}/></button>}
           </div>
@@ -1880,35 +1924,35 @@ function WorkspaceProjectView() {
         </section>
       </aside>
       <section
-        className="glass pad sw-panel sw-team-discussion"
+        className={'glass pad sw-panel sw-team-discussion' + (discussionMode === 'minimized' ? ' is-minimized' : '')}
         aria-label="Team discussion"
         style={discussionMode === 'inline' ? undefined : {
           position: 'fixed',
           left: discussionMode === 'expanded' ? '50%' : 'auto',
-          right: discussionMode === 'expanded' ? 'auto' : '12px',
+          right: discussionMode === 'expanded' ? 'auto' : '16px',
           top: discussionMode === 'expanded' ? '50%' : 'auto',
           transform: discussionMode === 'expanded' ? 'translate(-50%, -50%)' : undefined,
-          bottom: discussionMode === 'expanded' ? 'auto' : '12px',
-          width: discussionMode === 'expanded' ? 'min(920px, calc(100vw - 32px))' : 'min(360px, calc(100vw - 24px))',
-          height: discussionMode === 'expanded' ? 'min(820px, calc(100dvh - 40px))' : undefined,
-          maxHeight: discussionMode === 'expanded' ? 'calc(100dvh - 40px)' : 'calc(100dvh - 24px)',
+          bottom: discussionMode === 'expanded' ? 'auto' : '16px',
+          width: discussionMode === 'expanded' ? 'min(940px, calc(100vw - 32px))' : discussionMode === 'minimized' ? 'min(340px, calc(100vw - 32px))' : 'min(420px, calc(100vw - 24px))',
+          height: discussionMode === 'expanded' ? 'min(820px, calc(100dvh - 40px))' : discussionMode === 'minimized' ? 62 : undefined,
+          maxHeight: discussionMode === 'expanded' ? 'calc(100dvh - 40px)' : discussionMode === 'minimized' ? 62 : 'calc(100dvh - 24px)',
           zIndex: 120,
           display: 'flex',
           flexDirection: 'column',
           gap: 0,
           overflow: 'hidden',
-          padding: discussionMode === 'expanded' ? 20 : 16,
-          background: '#f0ead9',
+          padding: discussionMode === 'minimized' ? '8px 12px' : discussionMode === 'expanded' ? 20 : 16,
+          background: '#FBF5EC',
           color: '#211a17',
           backdropFilter: 'none',
-          border: '1px solid rgba(33,26,23,.17)',
-          boxShadow: '0 24px 90px rgba(0,0,0,.58)',
+          border: '1px solid rgba(62,46,34,.16)',
+          boxShadow: '0 24px 90px rgba(32,20,12,.25)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+        <div className="sw-team-discussion__header" style={{ display: 'flex', alignItems: discussionMode === 'minimized' ? 'center' : 'flex-start', justifyContent: 'space-between', gap: 10 }}>
           <div style={{ minWidth: 0, flex: 1 }}>
             <p className="ql-eyebrow" style={{ marginBottom: 4 }}>TEAM DISCUSSION</p>
-            <h3 style={{ fontSize: 19 }}>Discussion <span className="dim" style={{ fontSize: 12, fontWeight: 400 }}>· {projectComments.length}</span></h3>
+            <h3 style={{ fontSize: discussionMode === 'minimized' ? 15 : 19 }}>Discussion <span className="dim" style={{ fontSize: 12, fontWeight: 400 }}>· {projectComments.length}</span></h3>
             {discussionMode !== 'minimized' && <p className="mut" style={{ marginTop: 5, fontSize: 12 }}>Share decisions, blockers and next steps with your project team.</p>}
           </div>
           <div className="acts" style={{ margin: 0, gap: 5, flexShrink: 0 }}>
@@ -1933,11 +1977,20 @@ function WorkspaceProjectView() {
               overscrollBehavior: 'contain',
             }}
           >
-            <DiscussionThread comments={projectComments} authorName={a.nm} onReply={beginCommentReply} emptyText="No discussion yet. Post the first project update." />
+            <DiscussionThread
+              comments={projectComments}
+              authorName={a.nm}
+              onReply={beginCommentReply}
+              emptyText="No discussion yet. Post the first project update."
+              pollVotes={projectPollVotes}
+              currentUserId={a.me?.id}
+              onPollVote={(commentId, optionIds) => void voteOnPoll(commentId, optionIds)}
+              pollBusyId={busy.startsWith('poll-') ? busy.slice(5) : undefined}
+            />
           </div>
           {commentReplyTo && <div className="chip qth-discussion-replying">Replying to {a.nm(projectComments.find(comment => comment.id === commentReplyTo)?.authorId || '')}<button type="button" className="lk" onClick={() => setCommentReplyTo(null)}>Cancel</button></div>}
           {canContribute && <form className="sw-comment-form" onSubmit={postComment} style={{ marginTop: 'auto' }}>
-            <label className="sw-field"><span>Message the team</span><div className="sw-comment-editor">
+            <div className="sw-field"><span>Message the team</span><div className="sw-comment-editor">
               <textarea ref={commentInput} value={commentText} onChange={e=>updateCommentDraft(e.target.value, e.currentTarget.selectionStart)} onKeyDown={event => {
                 if (event.key === 'Escape' && mentionQuery) { event.preventDefault(); setMentionQuery(null); return }
                 if (event.key === 'Enter' && !event.shiftKey) {
@@ -1945,7 +1998,7 @@ function WorkspaceProjectView() {
                   if (mentionQuery && mentionCandidates.length) { insertWorkspaceMention(mentionCandidates[0].userId); return }
                   event.currentTarget.form?.requestSubmit()
                 }
-              }} maxLength={3000} rows={discussionMode === 'expanded' ? 3 : 2} placeholder="Message the team. Type @ to tag someone or @everyone." aria-label="Message the project team. Press Enter to send and Shift plus Enter for a new line." />
+              }} maxLength={3000} rows={discussionMode === 'expanded' ? 3 : 2} placeholder="Message the team. Type @ to tag someone or @everyone." aria-label="Message the project team." />
               {mentionQuery && mentionCandidates.length > 0 && <div className="sw-mention-menu" role="listbox" aria-label="Mention a teammate">
                 {mentionCandidates.map(person => <button key={person.userId} type="button" role="option" aria-selected="false" onMouseDown={event => event.preventDefault()} onClick={() => insertWorkspaceMention(person.userId)}>
                   <span className="sw-mention-avatar">{person.userId === '__everyone__' ? <QuorlythGlyph name="team" size={14}/> : <Av id={person.userId} size={26}/>}</span>
@@ -1953,9 +2006,21 @@ function WorkspaceProjectView() {
                   {person.userId === '__everyone__' && <em>All</em>}
                 </button>)}
               </div>}
-            </div></label>
-            <ChatMediaComposer key={id} files={commentFiles} onFilesChange={setCommentFiles} voiceNote={commentVoiceNote} onVoiceNoteChange={setCommentVoiceNote} disabled={busy==='comment'} />
-            <div className="sw-comment-compose-footer"><span>Enter to send <i>·</i> Shift + Enter for a new line</span><span>{commentText.length}/3000</span><button className="btn p" type="submit" disabled={busy==='comment'||(!commentText.trim()&&!commentFiles.length&&!commentVoiceNote)}><QuorlythGlyph name="send" size={14}/>{busy==='comment'?'Sending…':'Send'}</button></div>
+              <button type="button" className="sw-comment-poll-toggle" aria-expanded={pollComposerOpen} onClick={() => setPollComposerOpen(open => !open)}><QuorlythGlyph name="chart" size={14}/>{pollComposerOpen ? 'Remove poll' : 'Create a poll'}</button>
+              {pollComposerOpen && <section className="sw-poll-composer" aria-label="Create a team poll">
+                <label><span>Poll question</span><input value={pollQuestion} onChange={event => setPollQuestion(event.target.value)} maxLength={240} placeholder="What should the team decide?" /></label>
+                <div className="sw-poll-composer__options">
+                  {pollOptions.map((option,index)=><div className="sw-poll-composer__option" key={index}>
+                    <input value={option} onChange={event => setPollOptions(current => current.map((value,itemIndex)=>itemIndex===index?event.target.value:value))} maxLength={100} placeholder={'Option ' + (index+1)} aria-label={'Poll option ' + (index+1)} />
+                    {pollOptions.length>2&&<button type="button" aria-label={'Remove option '+(index+1)} onClick={()=>setPollOptions(current=>current.filter((_,itemIndex)=>itemIndex!==index))}><QuorlythGlyph name="close" size={12}/></button>}
+                  </div>)}
+                </div>
+                {pollOptions.length<6&&<button type="button" className="sw-poll-add-option" onClick={()=>setPollOptions(current=>[...current,''])}>Add another option</button>}
+                <label className="sw-poll-multiple"><input type="checkbox" checked={pollAllowMultiple} onChange={event=>setPollAllowMultiple(event.target.checked)}/><span>Allow multiple selections</span></label>
+              </section>}
+              <ChatMediaComposer key={id} files={commentFiles} onFilesChange={setCommentFiles} captions={commentFileCaptions} onCaptionsChange={setCommentFileCaptions} voiceNote={commentVoiceNote} onVoiceNoteChange={setCommentVoiceNote} disabled={busy==='comment'} />
+            </div></div>
+            <div className="sw-comment-compose-footer"><span>{commentText.length}/3000</span><button className="btn p" type="submit" disabled={busy==='comment'||(!commentText.trim()&&!commentFiles.length&&!commentVoiceNote&&!pollComposerOpen)}><QuorlythGlyph name="send" size={14}/>{busy==='comment'?'Sending…':'Send'}</button></div>
           </form>}
         </>}
       </section>
