@@ -416,11 +416,11 @@ export function mountSignInClock(canvas: HTMLCanvasElement, dialElement: HTMLEle
       if (mesh.geometry?.dispose) mesh.geometry.dispose()
       const material = mesh.material
       if (Array.isArray(material)) material.forEach(item => {
-        item.map?.dispose()
+        (item as MeshPhysicalMaterial).map?.dispose()
         item.dispose()
       })
       else if (material) {
-        material.map?.dispose()
+        (material as MeshPhysicalMaterial).map?.dispose()
         material.dispose()
       }
     })
