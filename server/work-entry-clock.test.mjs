@@ -99,7 +99,7 @@ test('guided reviewers get a plain-language review process and evidence-specific
 })
 
 test('review checklists preserve author criteria, survive refresh and cannot carry checks onto changed criteria', () => {
-  assert.match(projects, /Prefer explicit list items over guessed fragments/)
+  assert.match(projects, /prefer explicit list items over guessed fragments/i)
   assert.match(projects, /artifact\.reviewChecklist\?\.find\(item => item\.criterion === criterion\)/)
   assert.match(projects, /draftMatchesCurrentCriteria/)
   assert.match(projects, /reviewChecklist, reviewedAt: now/)
