@@ -349,29 +349,29 @@ function WorkspaceProjectList() {
       }
       await a.backend.store.create('standaloneProjectMembers/' + ownerMembership.id, ownerMembership)
       emitWorkflowEvent('workspace.created', { id, title: cleanTitle, summary: cleanSummary, projectId: id, at: now })
-      a.toast('Project workspace created.')
+      a.toast('Project created. Your private delivery workspace is ready.')
       nav('/workspaces/' + id)
     } catch (error) {
       setError(errorText(error))
-      a.toast('Workspace could not be created.')
+      a.toast('Project could not be created. Check the details and try again.')
     } finally {
       setBusy(false)
     }
   }
 
   return <>
-    <Head kicker="Independent projects" title="A place to actually build." right={<button className="btn p" type="button" onClick={() => { setCreating(v => !v); setError('') }}><QuorlythGlyph name={creating ? 'close' : 'add'} size={15} />{creating ? 'Close form' : 'Create workspace'}</button>} />
-    <p className="mut sw-intro">Create a private team space that does not depend on a community idea. Invite collaborators, break the goal into tasks, connect a GitHub repository, and submit source-checked evidence before work is approved.</p>
+    <Head kicker="My projects" title="Your projects, ready to move." right={<button className="btn p" type="button" onClick={() => { setCreating(v => !v); setError('') }}><QuorlythGlyph name={creating ? 'close' : 'add'} size={15} />{creating ? 'Close form' : 'Create project'}</button>} />
+    <p className="mut sw-intro">Start with a project name and a clear brief. Quorlyth creates its private delivery workspace at the same time, so the project, collaborators, tasks, GitHub connection and evidence stay together. No community idea is required.</p>
 
     <section className="glass pad sw-create sw-first-work" aria-labelledby="sw-first-work-title">
-      <div className="sw-section-heading"><div><p className="ql-eyebrow">START HERE</p><h3 id="sw-first-work-title">Not sure what to do first?</h3><p>Quorlyth keeps your plan, tasks, people and proof of work together. You do the actual coding, design, writing or research in the tools you already use.</p></div></div>
+      <div className="sw-section-heading"><div><p className="ql-eyebrow">YOUR PROJECT FLOW</p><h3 id="sw-first-work-title">One project. One connected workspace.</h3><p>Your project brief and private workspace are provisioned together. From there, invite collaborators, organise tasks, connect your tools and review evidence in one place.</p></div></div>
       <ol className="sw-first-work__steps">
-        <li><strong>Set one clear goal.</strong> Say what you want to finish and who it is for.</li>
-        <li><strong>Make a small task.</strong> Choose the first thing you can realistically complete.</li>
-        <li><strong>Do the task in your usual tools.</strong> For example, use your code editor, Figma, or a document.</li>
-        <li><strong>Submit proof of the work.</strong> Attach a GitHub link, demo, document, or file under Evidence &amp; reviews.</li>
+        <li><strong>Define the outcome.</strong> Say what the project should achieve and who it is for.</li>
+        <li><strong>Set up the team.</strong> Invite collaborators and choose their project roles.</li>
+        <li><strong>Plan the delivery.</strong> Break the outcome into small tasks and assign owners.</li>
+        <li><strong>Do the work and show proof.</strong> Connect GitHub or submit a demo, document or file for review.</li>
       </ol>
-      <div className="acts"><button className="btn p" type="button" onClick={() => { setCreating(true); setError('') }}><QuorlythGlyph name="add" size={15} />Start my own project</button><button className="btn" type="button" onClick={() => nav('/collaborations')}>Join a community idea <QuorlythGlyph name="arrow" size={14} /></button></div>
+      <div className="acts"><button className="btn p" type="button" onClick={() => { setCreating(true); setError('') }}><QuorlythGlyph name="add" size={15} />Start my own project</button><button className="btn" type="button" onClick={() => nav('/work?view=projects')}>Explore community projects <QuorlythGlyph name="arrow" size={14} /></button></div>
     </section>
 
     <div className="sw-principles">
@@ -381,18 +381,18 @@ function WorkspaceProjectList() {
     </div>
 
     {creating && <section className="glass pad sw-create">
-      <div className="sw-section-heading"><div><p className="ql-eyebrow">NEW WORKSPACE</p><h3>Start with the outcome</h3><p>Only the owner and invited team can enter this workspace.</p></div><span className="sw-pill"><QuorlythGlyph name="lock" size={13} />Private team</span></div>
+      <div className="sw-section-heading"><div><p className="ql-eyebrow">NEW PROJECT</p><h3>Define the outcome</h3><p>Your project and private delivery workspace are created together. You can invite collaborators, add tasks and connect GitHub next.</p></div><span className="sw-pill"><QuorlythGlyph name="lock" size={13} />Private team</span></div>
       <form onSubmit={createProject}>
         <label className="sw-field"><span>Project name</span><input value={title} onChange={e => setTitle(e.target.value)} required maxLength={100} placeholder="e.g. Creator analytics dashboard" /></label>
         <label className="sw-field"><span>What are you building?</span><textarea value={summary} onChange={e => setSummary(e.target.value)} required minLength={8} maxLength={4000} placeholder="Describe the purpose, audience and what a successful outcome looks like." rows={4} /></label>
         <label className="sw-field"><span>Target delivery <small>Optional</small></span><input type="date" min={minimumDateInput()} value={dueDate} onChange={e => setDueDate(e.target.value)} /></label>
         {error && <p className="sw-error" role="alert">{error}</p>}
-        <div className="acts"><button className="btn p" disabled={busy || title.trim().length < 2 || summary.trim().length < 8}><QuorlythGlyph name="workspace" size={15} />{busy ? 'Creating…' : 'Create project space'}</button><button type="button" className="btn" onClick={() => setCreating(false)}>Cancel</button></div>
+        <div className="acts"><button className="btn p" disabled={busy || title.trim().length < 2 || summary.trim().length < 8}><QuorlythGlyph name="workspace" size={15} />{busy ? 'Creating…' : 'Create project'}</button><button type="button" className="btn" onClick={() => setCreating(false)}>Cancel</button></div>
       </form>
     </section>}
 
-    <div className="sw-list-heading"><div><p className="ql-eyebrow">YOUR PROJECT SPACES</p><h3>{visible.length} workspace{visible.length === 1 ? '' : 's'}</h3></div><span className="sw-count">{invitedCount} invitation{invitedCount === 1 ? '' : 's'} waiting</span></div>
-    {!visible.length ? <section className="glass pad sw-empty"><span><QuorlythGlyph name="workspace" size={27} /></span><h3>No independent workspaces yet</h3><p>Create the first one for a side project, portfolio build, research effort, open-source contribution or product prototype.</p><button className="btn p" type="button" onClick={() => setCreating(true)}><QuorlythGlyph name="add" size={15} />Create your first workspace</button></section>
+    <div className="sw-list-heading"><div><p className="ql-eyebrow">YOUR PROJECTS</p><h3>{visible.length} project{visible.length === 1 ? '' : 's'}</h3></div><span className="sw-count">{invitedCount} invitation{invitedCount === 1 ? '' : 's'} waiting</span></div>
+    {!visible.length ? <section className="glass pad sw-empty"><span><QuorlythGlyph name="workspace" size={27} /></span><h3>No projects yet</h3><p>Create a project for a product idea, portfolio build, research effort, open-source contribution or prototype. Its private workspace will be ready automatically.</p><button className="btn p" type="button" onClick={() => setCreating(true)}><QuorlythGlyph name="add" size={15} />Create your first project</button></section>
     : <div className="sw-project-list">{visible.map(project => {
       const team = members.filter(member => member.projectId === project.id && member.status === 'active')
       const currentInvite = members.find(member => member.projectId === project.id && member.userId === a.me?.id && member.status === 'invited')
@@ -401,7 +401,7 @@ function WorkspaceProjectList() {
         <h3>{project.title}</h3><p className="q-writeup">{project.summary}</p>
         <div className="sw-project-card__meta"><span><QuorlythGlyph name="team" size={13} />{team.length || 1} teammate{(team.length || 1) === 1 ? '' : 's'}</span><span><QuorlythGlyph name="calendar" size={13} />{project.dueAt ? localDate(project.dueAt) : 'No deadline'}</span></div>
         {project.linkedIdeaId && <small className="sw-project-card__linked"><QuorlythGlyph name="link" size={12}/>Connected to a community project</small>}
-        <div className="sw-project-card__footer"><span>{project.createdBy === a.me?.id ? 'Owned by you' : 'Shared with you'}</span><span>Open workspace <QuorlythGlyph name="arrow" size={14} /></span></div>
+        <div className="sw-project-card__footer"><span>{project.createdBy === a.me?.id ? 'Owned by you' : 'Shared with you'}</span><span>Open project <QuorlythGlyph name="arrow" size={14} /></span></div>
       </button>
     })}</div>}
   </>
@@ -578,7 +578,7 @@ function WorkspaceProjectView() {
     if (isPastDateChange(projectDueDate, dateInput(project.dueAt))) return setError(PAST_DATE_MESSAGE)
     await runAction('save-project', async () => {
       await a.backend!.store.update('standaloneProjects/' + project.id, { title: projectTitle.trim(), summary: projectSummary.trim(), dueAt: dateEnd(projectDueDate), updatedAt: Date.now() })
-      a.toast('Workspace details saved.')
+      a.toast('Project details saved.')
     })
   }
 
@@ -1209,11 +1209,11 @@ function WorkspaceProjectView() {
     return <div className="sw-invite-shell"><Head kicker="Project invitation" title={project.title} /><section className="glass pad sw-invite-card"><span className="sw-pill"><QuorlythGlyph name="invite" size={14} />Waiting for your response</span><p className="q-writeup">{project.summary}</p><p className="sw-muted">Invited by {a.nm(invitation.invitedBy)} as a {invitation.role}. Accept to access tasks, evidence and the team room.</p><button type="button" className="btn p" disabled={busy==='accept-invite'} onClick={() => void acceptInvitation()}><QuorlythGlyph name="check" size={15} />{busy==='accept-invite' ? 'Accepting…' : 'Accept invitation'}</button>{error && <p className="sw-error">{error}</p>}</section></div>
   }
 
-  if (!role) return <div className="glass cent sw-empty"><span><QuorlythGlyph name="lock" size={28} /></span><h3>Private workspace</h3><p>Only active team members can open this project.</p><button type="button" className="btn" onClick={() => nav('/workspaces')}>Back to workspaces</button></div>
+  if (!role) return <div className="glass cent sw-empty"><span><QuorlythGlyph name="lock" size={28} /></span><h3>Private project</h3><p>Only active team members can open this project.</p><button type="button" className="btn" onClick={() => nav('/work?view=workspaces')}>Back to projects</button></div>
 
   return <>
-    <div className="sw-back-row"><button type="button" className="chip" onClick={() => nav('/workspaces')}><QuorlythGlyph name="back" size={14} />All workspaces</button><span className="sw-pill"><QuorlythGlyph name="lock" size={13} />Private project</span></div>
-    <Head kicker="Standalone project workspace" title={project.title} right={<span className={'sw-pill'+(project.status==='completed'?' is-done':'')}>{project.status === 'completed' ? 'Completed' : 'Active'}</span>} />
+    <div className="sw-back-row"><button type="button" className="chip" onClick={() => nav('/work?view=workspaces')}><QuorlythGlyph name="back" size={14} />All projects</button><span className="sw-pill"><QuorlythGlyph name="lock" size={13} />Private project</span></div>
+    <Head kicker="Project" title={project.title} right={<span className={'sw-pill'+(project.status==='completed'?' is-done':'')}>{project.status === 'completed' ? 'Completed' : 'Active'}</span>} />
     {project.linkedIdeaId && <section className="sw-linked-project-banner" aria-label="Connected community project">
       <span className="sw-linked-project-banner__mark"><QuorlythGlyph name="link" size={17}/></span>
       <div className="sw-linked-project-banner__copy">
@@ -1537,6 +1537,6 @@ function WorkspaceProjectView() {
 
     </div>}
 
-    {canManage&&<section className="glass pad sw-settings-panel"><details><summary><QuorlythGlyph name="settings" size={15}/>Workspace settings <span>Owner and manager only</span></summary><form onSubmit={saveProject} className="sw-settings-form"><label className="sw-field"><span>Project title</span><input value={projectTitle} onChange={e=>setProjectTitle(e.target.value)} maxLength={100} required /></label><label className="sw-field"><span>Project brief</span><textarea value={projectSummary} onChange={e=>setProjectSummary(e.target.value)} maxLength={4000} rows={3} required /></label><label className="sw-field"><span>Target delivery</span><input type="date" min={minimumDateInput(dateInput(project?.dueAt))} value={projectDueDate} onChange={e=>setProjectDueDate(e.target.value)} /></label><div className="acts"><button className="btn p" disabled={busy==='save-project'}>Save settings</button><button className="btn" type="button" disabled={busy==='project-status'||project.status==='active'&&projectTasks.some(task=>task.status!=='done')} onClick={()=>void toggleProjectStatus()}>{project.status==='completed'?'Reopen workspace':'Close workspace'} </button>{isOwner&&<button className="btn sw-danger-button" type="button" disabled={busy==='delete-workspace'} onClick={()=>void removeWorkspace()}><QuorlythGlyph name="trash" size={14}/>{busy==='delete-workspace'?'Deleting workspace…':'Delete workspace permanently'}</button>}</div><p className="sw-muted">Closing a workspace is permitted only after every task has completed with approved evidence. Reopening allows new tasks or revisions.</p>{isOwner&&<p className="sw-muted">Permanent deletion is available to the workspace owner only and removes all tasks, evidence records, team memberships, comments and linked repository records.</p>}</form></details></section>}
+    {canManage&&<section className="glass pad sw-settings-panel"><details><summary><QuorlythGlyph name="settings" size={15}/>Project settings <span>Owner and manager only</span></summary><form onSubmit={saveProject} className="sw-settings-form"><label className="sw-field"><span>Project title</span><input value={projectTitle} onChange={e=>setProjectTitle(e.target.value)} maxLength={100} required /></label><label className="sw-field"><span>Project brief</span><textarea value={projectSummary} onChange={e=>setProjectSummary(e.target.value)} maxLength={4000} rows={3} required /></label><label className="sw-field"><span>Target delivery</span><input type="date" min={minimumDateInput(dateInput(project?.dueAt))} value={projectDueDate} onChange={e=>setProjectDueDate(e.target.value)} /></label><div className="acts"><button className="btn p" disabled={busy==='save-project'}>Save settings</button><button className="btn" type="button" disabled={busy==='project-status'||project.status==='active'&&projectTasks.some(task=>task.status!=='done')} onClick={()=>void toggleProjectStatus()}>{project.status==='completed'?'Reopen project':'Complete project'} </button>{isOwner&&<button className="btn sw-danger-button" type="button" disabled={busy==='delete-workspace'} onClick={()=>void removeWorkspace()}><QuorlythGlyph name="trash" size={14}/>{busy==='delete-workspace'?'Deleting project…':'Delete project permanently'}</button>}</div><p className="sw-muted">Closing a workspace is permitted only after every task has completed with approved evidence. Reopening allows new tasks or revisions.</p>{isOwner&&<p className="sw-muted">Permanent deletion is available to the workspace owner only and removes all tasks, evidence records, team memberships, comments and linked repository records.</p>}</form></details></section>}
   </>
 }
