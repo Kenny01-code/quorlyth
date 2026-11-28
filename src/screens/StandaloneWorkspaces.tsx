@@ -587,6 +587,17 @@ function WorkspaceProjectView() {
   taskAssignees.sort((first, second) => a.nm(first.userId).localeCompare(a.nm(second.userId)))
   const projectTasks = tasks.filter(item => item.projectId === id).sort((x,y) => (x.dueAt || Number.MAX_SAFE_INTEGER) - (y.dueAt || Number.MAX_SAFE_INTEGER) || x.at-y.at)
   const projectArtifacts = artifacts.filter(item => item.projectId === id).sort((x,y) => y.submittedAt-x.submittedAt)
+  const verifiedManagerDeliveryIds = (userId: string) => [...new Set(projectTasks
+    .filter(task => task.status === 'done'
+      && assignedTaskIds(task).includes(userId)
+      && projectArtifacts.some(artifact => artifact.taskId === task.id
+        && artifact.submittedBy === userId
+        && artifact.status === 'approved'
+        && artifact.reviewSource === 'human'
+        && artifact.reviewedByType === 'human'
+        && !!artifact.reviewedBy
+        && artifact.reviewedBy !== userId))
+    .map(task => task.id))]
   const executionTask = taskExecutionStage ? projectTasks.find(task => task.id === deepLinkedTaskId) : undefined
   const executionTaskArtifacts = executionTask ? projectArtifacts.filter(artifact => artifact.taskId === executionTask.id) : []
   const executionTaskAssigneeIds = executionTask ? assignedTaskIds(executionTask) : []
@@ -1021,13 +1032,10 @@ function WorkspaceProjectView() {
     })
   }
 
-  async function updateMemberRole(member: WorkspaceMember, nextRole: 'manager' | 'contributor' | 'viewer') {
+  async function updateMemberRole(member: WorkspaceMember, nextRole: 'contributor' | 'viewer') {
+    const currentRole = memberEffectiveRole(member)
     if (!a.backend || !project || !canManage || project.status !== 'active' || member.role === 'owner' || member.userId === a.me?.id) return
-    if (nextRole === 'manager' && !isOwner) {
-      setError('Only the workspace owner can grant manager permissions.')
-      return
-    }
-    if (nextRole === member.role) return
+    if (nextRole === currentRole) return
     await runAction('role-' + member.userId, async () => {
       await a.backend!.store.update('standaloneProjectMembers/' + (member.docId || member.id), {
         role: nextRole,
@@ -1035,7 +1043,51 @@ function WorkspaceProjectView() {
       })
       a.toast(nextRole === 'viewer'
         ? a.nm(member.userId) + ' now has read-only access.'
-        : a.nm(member.userId) + ' can now be assigned workspace tasks.')
+        : a.nm(member.userId) + ' has contributor access and can be assigned tasks.')
+    })
+  }
+
+  async function applyForManagerReview() {
+    if (!a.backend || !a.me || !project || !myMembership || project.status !== 'active') return
+    const eligibleTaskIds = verifiedManagerDeliveryIds(a.me.id)
+    if (eligibleTaskIds.length < 3) {
+      setError('Complete and receive independent approval for 3 different assigned project tasks before applying for manager.')
+      return
+    }
+    await runAction('manager-application', async () => {
+      if (a.backend!.requestStandaloneManagerPromotion) {
+        await a.backend!.requestStandaloneManagerPromotion(id, 'I have completed 3 or more assigned project deliveries with independent evidence approval. Please review my manager application.')
+      } else if (a.backend!.auth.mode === 'supabase') {
+        throw new Error('The secure manager application service is not available. Refresh and try again.')
+      } else {
+        const now = Date.now()
+        await a.backend!.store.update('standaloneProjectMembers/' + (myMembership.docId || myMembership.id), {
+          managerApplication: { status: 'pending', requestedAt: now, qualifyingTaskCount: eligibleTaskIds.length },
+          updatedAt: now,
+        })
+      }
+      a.toast('Manager application submitted to the project owner.')
+    })
+  }
+
+  async function reviewManagerApplication(member: WorkspaceMember, status: 'approved' | 'declined') {
+    if (!a.backend || !project || !isOwner || project.status !== 'active' || member.userId === a.me?.id) return
+    await runAction('manager-application-' + member.userId, async () => {
+      if (a.backend!.reviewStandaloneManagerPromotion) {
+        await a.backend!.reviewStandaloneManagerPromotion(id, member.userId, status)
+      } else if (a.backend!.auth.mode === 'supabase') {
+        throw new Error('The secure manager review service is not available. Refresh and try again.')
+      } else {
+        const now = Date.now()
+        await a.backend!.store.update('standaloneProjectMembers/' + (member.docId || member.id), {
+          role: status === 'approved' ? 'manager' : 'contributor',
+          managerApplication: { ...(member.managerApplication || {}), status, reviewedAt: now, reviewedBy: a.me?.id, approvedBy: status === 'approved' ? a.me?.id : undefined, qualifyingTaskCount: verifiedManagerDeliveryIds(member.userId).length },
+          updatedAt: now,
+        })
+      }
+      a.toast(status === 'approved'
+        ? a.nm(member.userId) + ' is now an earned project manager.'
+        : 'Manager application declined. The teammate remains a contributor.')
     })
   }
 
@@ -1226,7 +1278,11 @@ function WorkspaceProjectView() {
   }
 
   async function reviewArtifact(artifact: WorkspaceArtifact, status: 'approved'|'changes_requested') {
-    if (!a.backend || !a.me) return
+    if (!a.backend || !a.me || !canManage) return
+    if (artifact.submittedBy === a.me.id) {
+      a.toast('You cannot review your own evidence. Another project manager must make the decision.')
+      return
+    }
     const note = (reviewNotes[artifact.id] || '').trim()
     const task = projectTasks.find(item => item.id === artifact.taskId)
     const criteria = reviewCriteriaForTask(task)
@@ -1250,10 +1306,21 @@ function WorkspaceProjectView() {
     }
     if (status === 'changes_requested' && note.length < 4) return setError('Explain what the contributor needs to change.')
     await runAction('review-'+artifact.id, async () => {
-      const now = Date.now()
-      await a.backend!.store.update('standaloneArtifacts/' + artifact.id, {
-        status, reviewNote: note, reviewChecklist, reviewedAt: now, reviewedBy: a.me!.id, reviewedByType: 'human', reviewSource: 'human', updatedAt: now,
-      })
+      if (a.backend!.reviewStandaloneEvidence) {
+        await a.backend!.reviewStandaloneEvidence({
+          artifactId: artifact.id,
+          status,
+          reviewNote: note,
+          reviewChecklist,
+        })
+      } else if (a.backend!.auth.mode === 'supabase') {
+        throw new Error('The secure evidence review service is not available. Refresh and try again.')
+      } else {
+        const now = Date.now()
+        await a.backend!.store.update('standaloneArtifacts/' + artifact.id, {
+          status, reviewNote: note, reviewChecklist, reviewedAt: now, reviewedBy: a.me!.id, reviewedByType: 'human', reviewSource: 'human', updatedAt: now,
+        })
+      }
       a.toast(status === 'approved' ? 'Evidence approved. The task can now be marked complete.' : 'Changes requested from the contributor.')
     })
   }
