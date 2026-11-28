@@ -125,7 +125,7 @@ export function MilestoneBoard({ idea, projectId, projectStatus, milestones, tea
       description: milestone.description || '',
       acceptanceCriteria: milestone.acceptanceCriteria || '',
       dueDate: asDateInput(milestone.dueAt),
-      assigneeIds: getMilestoneAssigneeIds(milestone),
+      assigneeIds: [...new Set([...getMilestoneAssigneeIds(milestone), ...(milestone.pendingAssigneeIds || [])])],
       priority: milestone.priority || 'normal',
       blocked: !!milestone.blocked,
       blockedNote: milestone.blockedNote || '',
@@ -145,23 +145,40 @@ export function MilestoneBoard({ idea, projectId, projectStatus, milestones, tea
     const existingDueDate = editingId ? asDateInput(milestones.find(item => item.id === editingId)?.dueAt) : ''
     if (isPastDateChange(draft.dueDate, existingDueDate)) return a.toast(PAST_DATE_MESSAGE)
     setBusyId(editingId || 'new')
+    const requestedAssigneeIds = [...new Set(draft.assigneeIds)]
     const details = {
       priority: draft.priority,
       dueAt: dateEnd(draft.dueDate),
-      assigneeIds: draft.assigneeIds,
-      assigneeId: draft.assigneeIds[0] || null,
+      assigneeIds: [],
+      assigneeId: null,
+      pendingAssigneeIds: [],
+      declinedAssigneeIds: [],
       acceptanceCriteria: draft.acceptanceCriteria.trim(),
       blocked: draft.blocked,
       blockedNote: draft.blockedNote.trim(),
     }
     try {
-      const ok = editingId
-        ? await a.updateMilestone(editingId, {
-            title: draft.title.trim(),
-            description: draft.description.trim(),
-            ...details,
-          })
-        : await a.addMilestone(projectId, draft.title.trim(), draft.description.trim(), details)
+      let ok = false
+      if (editingId) {
+        const existing = milestones.find(item => item.id === editingId)
+        const currentSelection = [...new Set([...getMilestoneAssigneeIds(existing || { assigneeIds: [] } as Milestone), ...(existing?.pendingAssigneeIds || [])])]
+        ok = await a.updateMilestone(editingId, {
+          title: draft.title.trim(),
+          description: draft.description.trim(),
+          ...details,
+          assigneeIds: undefined,
+          assigneeId: undefined,
+          pendingAssigneeIds: undefined,
+          declinedAssigneeIds: undefined,
+        } as any)
+        if (ok && (currentSelection.length !== requestedAssigneeIds.length || currentSelection.some(uid => !requestedAssigneeIds.includes(uid)))) {
+          await sendMilestoneAssignmentRequests(editingId, requestedAssigneeIds, existing)
+        }
+      } else {
+        const newMilestoneId = crypto.randomUUID()
+        ok = await a.addMilestone(projectId, draft.title.trim(), draft.description.trim(), { ...details, id: newMilestoneId })
+        if (ok && requestedAssigneeIds.length) await sendMilestoneAssignmentRequests(newMilestoneId, requestedAssigneeIds)
+      }
       if (ok) closeComposer()
     } catch (error) {
       a.toast(userFacingMutationError(error, editingId ? 'save this milestone' : 'create this milestone'))
@@ -182,16 +199,64 @@ export function MilestoneBoard({ idea, projectId, projectStatus, milestones, tea
     }
   }
 
+  async function sendMilestoneAssignmentRequests(milestoneId: string, assigneeIds: string[], milestone?: Milestone) {
+    if (!a.backend) throw new Error('The milestone assignment service is unavailable.')
+    if (a.backend.requestCollaborationMilestoneAssignments) {
+      await a.backend.requestCollaborationMilestoneAssignments(milestoneId, assigneeIds)
+      return
+    }
+    const previousAccepted = milestone ? getMilestoneAssigneeIds(milestone).filter(uid => assigneeIds.includes(uid)) : []
+    const pending = assigneeIds.filter(uid => !previousAccepted.includes(uid))
+    await a.backend.store.update('milestones/' + milestoneId, {
+      assigneeIds: previousAccepted,
+      assigneeId: previousAccepted[0] || null,
+      pendingAssigneeIds: pending,
+      declinedAssigneeIds: (milestone?.declinedAssigneeIds || []).filter(uid => assigneeIds.includes(uid)),
+      updatedAt: Date.now(),
+    })
+  }
+
+  async function respondToMilestoneAssignment(milestone: Milestone, response: 'accepted' | 'declined') {
+    const userId = a.me?.id
+    if (!a.backend || !userId || !(milestone.pendingAssigneeIds || []).includes(userId)) return
+    if (busyId) return
+    setBusyId('milestone-response-' + milestone.id)
+    try {
+      if (a.backend.respondCollaborationMilestoneAssignment) {
+        await a.backend.respondCollaborationMilestoneAssignment(milestone.id, response)
+      } else {
+        const pending = (milestone.pendingAssigneeIds || []).filter(uid => uid !== userId)
+        const accepted = getMilestoneAssigneeIds(milestone)
+        const declined = (milestone.declinedAssigneeIds || []).filter(uid => uid !== userId)
+        if (response === 'accepted') accepted.push(userId)
+        else declined.push(userId)
+        await a.backend.store.update('milestones/' + milestone.id, {
+          assigneeIds: [...new Set(accepted)],
+          assigneeId: accepted[0] || null,
+          pendingAssigneeIds: pending,
+          declinedAssigneeIds: [...new Set(declined)],
+          updatedAt: Date.now(),
+        })
+      }
+      a.toast(response === 'accepted' ? 'Milestone assignment accepted.' : 'Milestone assignment declined.')
+    } catch (error) {
+      a.toast(userFacingMutationError(error, 'respond to the milestone assignment'))
+    } finally {
+      setBusyId('')
+    }
+  }
+
   async function changeAssignees(milestone: Milestone, assigneeIds: string[]) {
     if (!canEdit || milestone.status === 'done') return
     const nextIds = [...new Set(assigneeIds)]
-    const currentIds = getMilestoneAssigneeIds(milestone)
+    const currentIds = [...new Set([...getMilestoneAssigneeIds(milestone), ...(milestone.pendingAssigneeIds || [])])]
     if (currentIds.length === nextIds.length && currentIds.every(id => nextIds.includes(id))) return
     if (nextIds.some(id => !people.some(person => person.id === id))) return a.toast('Only current project team members can be assigned.')
     if (busyId) return
     setBusyId(milestone.id)
     try {
-      await a.updateMilestone(milestone.id, { assigneeIds: nextIds, assigneeId: nextIds[0] || null })
+      await sendMilestoneAssignmentRequests(milestone.id, nextIds, milestone)
+      a.toast(nextIds.length ? 'Assignment requests sent. Teammates must accept before the milestone is assigned to them.' : 'Milestone assignments cleared.')
     } catch (error) {
       a.toast(userFacingMutationError(error, 'update milestone assignments'))
     } finally {
@@ -325,24 +390,25 @@ export function MilestoneBoard({ idea, projectId, projectStatus, milestones, tea
                 {(() => {
                   const assignedIds = getMilestoneAssigneeIds(milestone)
                   const assignedNames = assignedIds.map(id => a.nm(id) || 'Team member')
-                  return <span className="ql-assignee-chip" title={assignedNames.join(', ')}>
+                  const pendingNames = (milestone.pendingAssigneeIds || []).map(id => a.nm(id) || 'Team member')
+                  return <span className="ql-assignee-chip" title={[...assignedNames, ...pendingNames].join(', ')}>
                     <QuorlythGlyph name="team" size={14} />
-                    <span>{assignedIds.length ? assignedIds.length + ' assigned · ' + assignedNames.join(', ') : 'Unassigned'}</span>
+                    <span>{assignedIds.length ? assignedIds.length + ' assigned · ' + assignedNames.join(', ') : 'Unassigned'}{pendingNames.length ? ' · Awaiting: ' + pendingNames.join(', ') : ''}</span>
                   </span>
                 })()}
               </div>
               {canEdit && milestone.status !== 'done' && <details className="ql-milestone-reassign">
-                <summary>{'Assign to teammates · ' + (getMilestoneAssigneeIds(milestone).length || 'none') + ' selected'}</summary>
+                <summary>{'Assign to teammates · ' + ([...new Set([...getMilestoneAssigneeIds(milestone), ...(milestone.pendingAssigneeIds || [])])].length || 'none') + ' selected'}</summary>
                 <div className="ql-assignee-picker__actions">
                   <button type="button" className="ql-quiet-action ql-milestone-assignee-action" disabled={!!busyId} onClick={() => void changeAssignees(milestone, people.map(person => person.id))}>Select everyone</button>
                   <button type="button" className="ql-quiet-action ql-milestone-assignee-action" disabled={!!busyId} onClick={() => void changeAssignees(milestone, [])}>Clear</button>
                 </div>
-                <div className="ql-assignee-picker__list" style={{ background: '#f0e7da', borderColor: 'rgba(28, 21, 17, .2)' }}>
+                <div className="ql-assignee-picker__list">
                   {[
                     ...people,
                     ...getMilestoneAssigneeIds(milestone).filter(id => !people.some(person => person.id === id)).map(id => ({ id, name: a.nm(id) || 'Former team member' })),
                   ].map(person => {
-                    const assignedIds = getMilestoneAssigneeIds(milestone)
+                    const assignedIds = [...new Set([...getMilestoneAssigneeIds(milestone), ...(milestone.pendingAssigneeIds || [])])]
                     const checked = assignedIds.includes(person.id)
                     const eligible = people.some(candidate => candidate.id === person.id)
                     return <label className={"ql-assignee-option" + (checked ? " is-selected" : "")} key={person.id}>
@@ -350,11 +416,12 @@ export function MilestoneBoard({ idea, projectId, projectStatus, milestones, tea
                         const next = event.target.checked ? [...assignedIds, person.id] : assignedIds.filter(id => id !== person.id)
                         void changeAssignees(milestone, next)
                       }} />
-                      <span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 700 }}>{person.name}{person.id === a.me?.id ? ' (you)' : ''}{!eligible && <small style={{ color: '#000000', WebkitTextFillColor: '#000000' }}> · no longer eligible</small>}</span>
+                      <span>{person.name}{person.id === a.me?.id ? ' (you)' : ''}{!eligible && <small> · no longer eligible</small>}</span>
                     </label>
                   })}
                 </div>
               </details>}
+              {(milestone.pendingAssigneeIds || []).includes(a.me?.id || '') && <div className="ql-assignment-response" role="group" aria-label="Respond to milestone assignment"><strong>You have been assigned this milestone</strong><span>Accept it to take responsibility, or decline if you cannot take it on.</span><div><button type="button" className="ql-primary-action" disabled={busyId === 'milestone-response-' + milestone.id} onClick={() => void respondToMilestoneAssignment(milestone, 'accepted')}>Accept assignment</button><button type="button" className="ql-quiet-action" disabled={busyId === 'milestone-response-' + milestone.id} onClick={() => void respondToMilestoneAssignment(milestone, 'declined')}>Decline</button></div></div>}
               {milestone.acceptanceCriteria && <div className="ql-acceptance"><QuorlythGlyph name="document" size={15} /><div><strong>Definition of done</strong><p>{milestone.acceptanceCriteria}</p></div></div>}
               {(() => {
                 const assignees = getMilestoneAssigneeIds(milestone)
