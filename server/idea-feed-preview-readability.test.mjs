@@ -228,12 +228,11 @@ test('Promotion studio live post placeholder stays black on its light preview su
 })
 
 
-test('milestone bulk assignee actions use black text in create, edit, and per-milestone reassign controls', async () => {
-  const [board, styles, sharedStyles, main] = await Promise.all([
+test('milestone assignment controls retain the dark workspace palette without an extra pale layer', async () => {
+  const [board, styles, sharedStyles] = await Promise.all([
     source('src/components/MilestoneBoard.tsx'),
     source('src/styles/precision-contrast-polish.css'),
     source('src/styles/standalone-workspaces.css'),
-    source('src/main.tsx'),
   ])
 
   assert.ok(board.includes('Select everyone ({people.length})'))
@@ -241,9 +240,9 @@ test('milestone bulk assignee actions use black text in create, edit, and per-mi
   assert.ok(board.includes('onClick={() => void changeAssignees(milestone, people.map(person => person.id))}'))
   assert.ok(board.includes('onClick={() => void changeAssignees(milestone, [])}'))
   assert.ok(board.includes('className="ql-assignee-picker__actions"'))
-  assert.ok(board.includes("WebkitTextFillColor: '#000000'"))
-  assert.ok(board.includes("background: '#fffdf8'"))
-  assert.ok(board.includes("background: '#f0e7da'"))
+  assert.ok(!board.includes("WebkitTextFillColor: '#000000'"))
+  assert.ok(!board.includes("background: '#fffdf8'"))
+  assert.ok(!board.includes("background: '#f0e7da'"))
   assert.ok(board.includes('className={"ql-assignee-option" + (selected ? " is-selected" : "")}'))
   assert.ok(board.includes('className={"ql-assignee-option" + (checked ? " is-selected" : "")}'))
   assert.ok(sharedStyles.includes('#root .ql-assignee-option.is-selected'))
@@ -255,42 +254,30 @@ test('milestone bulk assignee actions use black text in create, edit, and per-mi
   assert.ok(board.includes("{person.name}{person.id === a.me?.id ? ' (you)' : ''}"))
   assert.ok(board.includes('className="ql-quiet-action ql-milestone-assignee-action"'))
 
-  assert.ok(styles.includes('#root #main .ql-milestone-board .ql-assignee-picker__actions .ql-quiet-action'))
-  assert.ok(styles.includes('color: #000000 !important'))
-  assert.ok(styles.includes('-webkit-text-fill-color: #000000 !important'))
-  assert.ok(styles.includes('background: #fffdf8 !important'))
-  assert.ok(styles.includes('.ql-assignee-picker__actions .ql-quiet-action:hover:not(:disabled)'))
-  assert.ok(styles.includes('.ql-assignee-picker__actions .ql-quiet-action:disabled'))
-  assert.ok(styles.includes('@media (max-width: 560px)'))
-  assert.ok(main.indexOf("import './styles/precision-contrast-polish.css'") > main.indexOf("import './styles/contrast-hardening.css'"))
+  assert.ok(styles.includes('/* Dark workspace override: keep milestone cards'))
+  assert.ok(styles.includes('background: transparent !important;'))
+  assert.ok(styles.includes('background: rgba(255,255,255,.04) !important;'))
+  assert.ok(styles.includes('background: rgba(9,9,8,.92) !important;'))
+  assert.ok(styles.includes('color: #F0EAD9 !important;'))
 })
 
-test('milestone creation renders black bulk actions and black teammate names directly in the form', async () => {
-  const [board, styles, sharedStyles] = await Promise.all([
+test('milestone creation and reassignment show teammate names without hard-coded cream controls', async () => {
+  const [board, styles] = await Promise.all([
     source('src/components/MilestoneBoard.tsx'),
     source('src/styles/precision-contrast-polish.css'),
-    source('src/styles/standalone-workspaces.css'),
   ])
 
   for (const text of ['Select everyone ({people.length})', 'Clear selection', '(you)']) {
     assert.ok(board.includes(text), 'Missing milestone assignee text: ' + text)
   }
-  assert.ok(board.includes("style={{ color: '#000000', WebkitTextFillColor: '#000000'"))
-  assert.ok(board.includes("background: '#fffdf8'"))
-  assert.ok(board.includes("background: '#f0e7da'"))
-  assert.ok(board.includes("color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 700"))
-  assert.ok(board.includes('className={"ql-assignee-option" + (selected ? " is-selected" : "")}'))
-  assert.ok(board.includes('className={"ql-assignee-option" + (checked ? " is-selected" : "")}'))
-  assert.ok(sharedStyles.includes('#root .ql-assignee-option.is-selected'))
-  assert.ok(sharedStyles.includes('background: #FBE5D7'))
-  assert.ok(sharedStyles.includes('#root .ql-assignee-option > input[type="checkbox"]:checked::after'))
-  assert.ok(sharedStyles.includes('left: 50%'))
-  assert.ok(sharedStyles.includes('top: 50%'))
-  assert.ok(sharedStyles.includes('transform: translate(-50%, -50%) rotate(45deg)'))
-  assert.ok(styles.includes('#root .ql-milestone-board .ql-assignee-picker__list .ql-assignee-option > span'))
-  assert.ok(styles.includes('#root .ql-milestone-board .ql-assignee-picker__actions .ql-milestone-assignee-action'))
+  assert.ok(!board.includes("style={{ color: '#000000', WebkitTextFillColor: '#000000'"))
+  assert.ok(!board.includes("background: '#fffdf8'"))
+  assert.ok(!board.includes("background: '#f0e7da'"))
+  assert.ok(board.includes("a.nm(id) || 'Team member'"))
+  assert.ok(styles.includes('.ql-milestone-card__body'))
+  assert.ok(styles.includes('background: transparent !important;'))
+  assert.ok(styles.includes('background: rgba(249,115,22,.16) !important;'))
 })
-
 
 test('idea discussion author names use clear black ink on a light, keyboard-accessible name surface', async () => {
   const [page, styles, main] = await Promise.all([
