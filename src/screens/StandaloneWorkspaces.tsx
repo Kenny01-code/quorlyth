@@ -32,13 +32,92 @@ type WorkspaceTask = {
 }
 function reviewCriteriaForTask(task?: WorkspaceTask): string[] {
   if (!task) return []
-  const source = String(task.acceptanceCriteria || task.description || '').trim()
+  const source = String(task.acceptanceCriteria || task.description || '').replace(/\r/g, '').trim()
   if (!source) return []
-  const parts = source.replace(/\r/g, '').split(/\n+|[;•]+|[.!?]\s+|,\s+(?=(?:the|all|each|every|changes|updates|settings|files|screens|links|records)\b)/i)
+
+  // Preserve the author's wording and prefer explicit list items over guessed fragments.
+  const lines = source.split(/\n+/).map(item => item.trim()).filter(Boolean)
+  const candidates = lines.length > 1
+    ? lines
+    : /[;•]/.test(source)
+      ? source.split(/[;•]+/)
+      : source.split(/(?<=[.!?])\s+(?=[A-Z0-9])/)
+
+  const cleaned = candidates
     .map(item => item.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').replace(/^(?:and|also)\s+/i, '').trim())
     .filter(item => item.length >= 4)
-  return [...new Set(parts)].slice(0, 8)
+  return [...new Set(cleaned)].slice(0, 12)
 }
+
+function reviewCriterionHint(criterion: string): string {
+  const text = criterion.toLocaleLowerCase()
+  if (/(settings|configuration|project name|description|delivery date|status|saved|refresh|persist)/.test(text)) {
+    return 'Compare the displayed values with the task brief. When saving or persistence is part of the requirement, look for evidence after refreshing or reopening the page.'
+  }
+  if (/(permission|role|access|private|member|login|authentication|authori[sz])/.test(text)) {
+    return 'Check both sides of the rule: the intended person can access it, and people without permission cannot. A successful login alone does not prove access control.'
+  }
+  if (/(mobile|responsive|tablet|screen size|layout|accessible|keyboard)/.test(text)) {
+    return 'Inspect the relevant screen size or interaction. Check that content stays readable and the controls can actually be used.'
+  }
+  if (/(api|integration|commit|pull request|test|build|bug|fix|deploy|code)/.test(text)) {
+    return 'Inspect the relevant changed files and test or build results. A GitHub record existing does not, by itself, prove that the requested behaviour works.'
+  }
+  if (/(report|document|analysis|dashboard|chart|data|metric|calculation)/.test(text)) {
+    return 'Check that the requested information is present and that figures, labels and conclusions are supported by the supplied source data.'
+  }
+  return 'Look for a visible result, source change or test that directly demonstrates this requirement. A written claim alone is not enough.'
+}
+
+function reviewEvidenceGuidance(artifact: WorkspaceArtifact): { title: string; note: string; steps: string[] } {
+  if (artifact.provider === 'github') return {
+    title: 'Reviewing a GitHub source record',
+    note: 'The GitHub API check confirms that the public commit or pull request exists. It does not prove that the task outcome works.',
+    steps: [
+      'Open the exact commit or pull request and check that it belongs to the connected repository.',
+      'Inspect the changed files and description. Look for changes related to this task, not unrelated activity.',
+      'Check available build or test results where behaviour or reliability is part of the task.',
+    ],
+  }
+  if (artifact.kind === 'file') return {
+    title: 'Reviewing private attachments',
+    note: 'Quorlyth AI cannot open private file contents. You are responsible for inspecting every submitted attachment.',
+    steps: [
+      'Open each attachment above. Make sure it loads, is readable and shows the relevant project or result.',
+      'Compare the visible result with the task requirements. For screenshots, check that important values and context are visible.',
+      'Do not treat a filename or the contributor’s description as proof of something the file does not show.',
+    ],
+  }
+  if (artifact.kind === 'demo') return {
+    title: 'Reviewing a demo or prototype',
+    note: 'A link being submitted is not the same as the feature being verified.',
+    steps: [
+      'Open the demo and perform the exact scenario described by the task.',
+      'Check the result at each important step, including any error, empty or loading states that matter.',
+      'Request a recording, test account or clearer steps when you cannot access or reproduce the result.',
+    ],
+  }
+  if (artifact.kind === 'document') return {
+    title: 'Reviewing a document or report',
+    note: 'Review the contents against the task, not just the document title or link.',
+    steps: [
+      'Open the document and confirm that it is accessible and complete.',
+      'Check that its findings, screenshots, figures or recommendations directly address the task.',
+      'Look for missing dates, sources, assumptions or results when they matter to the task.',
+    ],
+  }
+  return {
+    title: 'Reviewing a project link',
+    note: 'A working URL is only a starting point. Confirm that it leads to the deliverable being claimed.',
+    steps: [
+      'Open the link and make sure it reaches the relevant project output, not only a generic homepage.',
+      'Compare what you can see with the task requirements.',
+      'When access is blocked or the result is unclear, request a working link or supporting proof.',
+    ],
+  }
+}
+
+type ReviewChecklistDraft = { criteria: string[]; confirmed: boolean[] }
 
 const assignedTaskIds = (task: Pick<WorkspaceTask, 'assigneeId' | 'assigneeIds'>): string[] =>
   [...new Set([...(Array.isArray(task.assigneeIds) ? task.assigneeIds : []), ...(task.assigneeId ? [task.assigneeId] : [])].filter(Boolean))]
@@ -547,7 +626,7 @@ function WorkspaceProjectView() {
   // Keep discussion interactions consistent with the collaboration workspace panel.
   const [discussionMode, setDiscussionMode] = useState<'inline' | 'expanded' | 'minimized'>('inline')
   const [reviewNotes, setReviewNotes] = useState<Record<string,string>>({})
-  const [reviewChecklistDrafts, setReviewChecklistDrafts] = useState<Record<string, boolean[]>>({})
+  const [reviewChecklistDrafts, setReviewChecklistDrafts] = useState<Record<string, ReviewChecklistDraft>>({})
   const [projectTitle, setProjectTitle] = useState('')
   const [projectSummary, setProjectSummary] = useState('')
   const [projectDueDate, setProjectDueDate] = useState('')
@@ -1133,7 +1212,14 @@ function WorkspaceProjectView() {
     const note = (reviewNotes[artifact.id] || '').trim()
     const task = projectTasks.find(item => item.id === artifact.taskId)
     const criteria = reviewCriteriaForTask(task)
-    const checks = reviewChecklistDrafts[artifact.id] || (artifact.reviewChecklist || []).map(item => item.confirmed)
+    const draft = reviewChecklistDrafts[artifact.id]
+    const draftMatchesCurrentCriteria = !!draft
+      && draft.criteria.length === criteria.length
+      && draft.criteria.every((criterion, index) => criterion === criteria[index])
+    const savedChecks = criteria.map(criterion =>
+      artifact.reviewChecklist?.find(item => item.criterion === criterion)?.confirmed === true
+    )
+    const checks = draftMatchesCurrentCriteria ? draft.confirmed : savedChecks
     const reviewChecklist = criteria.map((criterion, index) => ({ criterion, confirmed: checks[index] === true }))
     if (status === 'approved' && (!criteria.length || reviewChecklist.some(item => !item.confirmed))) {
       const remaining = reviewChecklist.filter(item => !item.confirmed).length
@@ -1535,10 +1621,13 @@ function WorkspaceProjectView() {
           const statusLabel=artifact.status==='approved'?'Approved':artifact.status==='changes_requested'?'Changes requested':'Awaiting review'
           const artifactTask=projectTasks.find(task=>task.id===artifact.taskId)
           const reviewCriteria=reviewCriteriaForTask(artifactTask)
-          const savedChecks=(artifact.reviewChecklist||[]).map(item=>item.confirmed)
-          const checkedCriteria=reviewChecklistDrafts[artifact.id]||savedChecks
+          const savedChecks=reviewCriteria.map(criterion=>artifact.reviewChecklist?.find(item=>item.criterion===criterion)?.confirmed===true)
+          const checklistDraft=reviewChecklistDrafts[artifact.id]
+          const draftMatchesCurrentCriteria=!!checklistDraft&&checklistDraft.criteria.length===reviewCriteria.length&&checklistDraft.criteria.every((criterion,index)=>criterion===reviewCriteria[index])
+          const checkedCriteria=draftMatchesCurrentCriteria?checklistDraft.confirmed:savedChecks
           const confirmedCount=reviewCriteria.filter((_,index)=>checkedCriteria[index]===true).length
           const allCriteriaConfirmed=reviewCriteria.length>0&&confirmedCount===reviewCriteria.length
+          const evidenceGuidance=reviewEvidenceGuidance(artifact)
           const canReviewArtifact=canManage&&project.status==='active'&&(artifact.status==='submitted'||artifact.reviewSource==='quorlyth_ai')&&artifact.submittedBy!==a.me?.id
           return <article className="sw-artifact" key={artifact.id}>
             <div className="sw-artifact__top"><span className="sw-repo-mark"><QuorlythGlyph name="link" size={17}/></span><div className="sw-artifact__identity"><p className="ql-eyebrow">{artifact.provider==='github'?(artifact.kind==='pull_request'?'PULL REQUEST':'COMMIT'):(artifact.kind==='file'?'FILE SUBMISSION':artifact.kind==='demo'?'DEMO / PROTOTYPE':artifact.kind==='document'?'DOCUMENT / REPORT':'PROJECT LINK')} · {localDate(artifact.verifiedAt||artifact.submittedAt)}</p><h4>{artifact.summary||'GitHub source record'}</h4><p>{artifact.repositoryFullName||(typeof meta.repository==='string'?meta.repository:artifact.provider==='github'?'GitHub':'External link')} · Submitted by {a.nm(artifact.submittedBy)}</p></div><span className={'sw-review-status status-'+artifact.status}>{statusLabel}</span></div>
@@ -1569,16 +1658,29 @@ function WorkspaceProjectView() {
             {artifact.attachments?.map(attachment=><WorkspaceEvidenceAttachment key={attachment.path} attachment={attachment}/>)}
             {typeof meta.title==='string'&&<p className="sw-artifact__message">{meta.title.slice(0,300)}{typeof meta.state==='string'?' · '+meta.state:''}{meta.merged===true?' · Merged':''}</p>}
             {artifact.reviewNote&&<div className="sw-review-note"><strong>{artifact.status==='approved'?'Reviewer note':'Requested changes'}</strong><p>{artifact.reviewNote}</p>{artifact.reviewedBy&&artifact.reviewedAt&&<small>{artifact.reviewSource === 'quorlyth_ai' || artifact.reviewedBy === 'quorlyth-ai' ? 'Decided by Quorlyth AI' : artifact.reviewSource === 'human' ? 'Manager override by ' + a.nm(artifact.reviewedBy) : 'Reviewed by ' + a.nm(artifact.reviewedBy)} · {localDate(artifact.reviewedAt)}</small>}</div>}
-            {canManage&&project.status==='active'&&(artifact.status==='submitted'||artifact.reviewSource==='quorlyth_ai')&&artifact.submittedBy===a.me?.id&&<p className="sw-self-review-note">You submitted this evidence. To keep reviews independent, another active project manager must review it.</p>}
+            {canManage&&project.status==='active'&&(artifact.status==='submitted'||artifact.reviewSource==='quorlyth_ai')&&artifact.submittedBy===a.me?.id&&<p className="sw-self-review-note">You submitted this evidence, so you cannot approve your own work. Ask another active project manager to inspect it and make the independent decision.</p>}
+            {artifact.reviewChecklist?.length>0&&artifact.reviewedByType==='human'&&<section className="sw-review-history" aria-label="Saved reviewer checklist">
+              <div className="sw-review-history__heading"><strong>Saved review checklist</strong><small>{artifact.reviewChecklist.filter(item=>item.confirmed).length} of {artifact.reviewChecklist.length} requirements confirmed by the reviewer</small></div>
+              <ul>{artifact.reviewChecklist.map((item,index)=><li className={item.confirmed?'is-confirmed':'is-unconfirmed'} key={artifact.id+'-saved-'+index}><span aria-hidden="true">{item.confirmed?'✓':'○'}</span>{item.criterion}</li>)}</ul>
+            </section>}
 {canReviewArtifact&&<section className="sw-guided-review" aria-label="Guided evidence review">
   <div className="sw-guided-review__heading"><div><p className="ql-eyebrow">YOUR REVIEW</p><h4>Check the work against the task</h4><p>Open the evidence above, compare it with each requirement, then confirm only what you can actually verify.</p></div><span className="sw-guided-review__progress">{confirmedCount}/{reviewCriteria.length} checked</span></div>
-  {artifactTask?<div className="sw-guided-review__task"><small>TASK · {artifactTask.title}</small><p>{artifactTask.description}</p></div>:<div className="sw-guided-review__warning">The task linked to this evidence could not be found. Open Tasks and confirm the task details before approving.</div>}
+  {artifactTask?<div className="sw-guided-review__task"><small>TASK · {artifactTask.title}</small><p>{artifactTask.description||'No task description has been supplied.'}</p>{artifactTask.acceptanceCriteria?.trim()?<div className="sw-guided-review__definition"><strong>Definition of Done</strong><p>{artifactTask.acceptanceCriteria}</p></div>:<p className="sw-guided-review__missing-definition">This task has no separate Definition of Done. The checklist uses its task description; consider adding specific, measurable acceptance criteria for future reviews.</p>}</div>:<div className="sw-guided-review__warning">The task linked to this evidence could not be found. Open Tasks and confirm the task details before approving.</div>}
+  <div className="sw-guided-review__steps">
+    <div><span>01</span><p><strong>Understand the outcome</strong><small>You are checking whether the required result was delivered, not how advanced the contributor is.</small></p></div>
+    <div><span>02</span><p><strong>Inspect the proof</strong><small>Open the attachment, demo or source record above. Do not rely on the filename or claim alone.</small></p></div>
+    <div><span>03</span><p><strong>Confirm what you can verify</strong><small>Tick each requirement only when the evidence directly supports it. When unsure, ask for more proof.</small></p></div>
+  </div>
+  <section className="sw-guided-review__evidence-guide">
+    <div><strong>{evidenceGuidance.title}</strong><p>{evidenceGuidance.note}</p></div>
+    <ul>{evidenceGuidance.steps.map((step,index)=><li key={artifact.id+'-guide-'+index}>{step}</li>)}</ul>
+  </section>
   <div className="sw-guided-review__criteria">
     <div className="sw-guided-review__criteria-heading"><strong>{artifactTask?.acceptanceCriteria?.trim()?'Definition of Done':'Task brief checks'}</strong><small>Tick each item only after checking the submitted evidence</small></div>
     {reviewCriteria.length?reviewCriteria.map((criterion,index)=><label className={'sw-guided-review__criterion'+(checkedCriteria[index]?' is-confirmed':'')} key={artifact.id+'-criterion-'+index}>
-      <input type="checkbox" checked={checkedCriteria[index]===true} onChange={event=>{const checked=event.currentTarget.checked;setReviewChecklistDrafts(current=>{const previous=current[artifact.id]||savedChecks;const next=reviewCriteria.map((_,i)=>previous[i]===true);next[index]=checked;return {...current,[artifact.id]:next}})}}/>
-      <span className="sw-guided-review__checkbox" aria-hidden="true"><QuorlythGlyph name="check" size={12}/></span><span>{criterion}</span>
-    </label>):<p className="sw-guided-review__warning">This task has no description or acceptance criteria. Add measurable requirements before approving this submission.</p>}
+      <input type="checkbox" checked={checkedCriteria[index]===true} onChange={event=>{const checked=event.currentTarget.checked;setReviewChecklistDrafts(current=>{const previousDraft=current[artifact.id];const previous=previousDraft&&previousDraft.criteria.length===reviewCriteria.length&&previousDraft.criteria.every((item,i)=>item===reviewCriteria[i])?previousDraft.confirmed:savedChecks;const next=reviewCriteria.map((_,i)=>previous[i]===true);next[index]=checked;return {...current,[artifact.id]:{criteria:reviewCriteria,confirmed:next}}})}}/>
+      <span className="sw-guided-review__checkbox" aria-hidden="true"><QuorlythGlyph name="check" size={12}/></span><span className="sw-guided-review__criterion-copy"><strong>{criterion}</strong><small>{reviewCriterionHint(criterion)}</small></span>
+    </label>):<p className="sw-guided-review__warning">This task has no description or acceptance criteria. Ask the project owner to add a clear task brief or measurable Definition of Done before approving this submission.</p>}
   </div>
   <div className="sw-guided-review__rule"><QuorlythGlyph name="info" size={14}/><p>AI feedback is a second opinion, not proof. Private files are not inspected by AI. Preview the attachment yourself, and do not approve anything you cannot verify.</p></div>
   <div className="sw-review-controls">
