@@ -403,7 +403,7 @@ export default function App() {
               <Route path="/queue" element={<Queue />} />
               <Route path="/work" element={<Work onBuild={prompt => { void openQuorlythBot(false, prompt) }} />} />
               <Route path="/bot" element={<div className="qbot-route-placeholder" aria-hidden="true" />} />
-              <Route path="/projects" element={<Navigate to="/work?view=projects" replace />} />
+              <Route path="/projects" element={<Navigate to="/work?view=workspaces" replace />} />
               <Route path="/workspaces" element={<Navigate to="/work?view=workspaces" replace />} />
               <Route path="/workspaces/:id" element={<StandaloneWorkspaceDetail />} />
               <Route path="/automations" element={<Automations />} />
