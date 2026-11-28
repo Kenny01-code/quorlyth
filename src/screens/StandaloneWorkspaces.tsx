@@ -1084,15 +1084,80 @@ function WorkspaceProjectView() {
   async function updateMemberRole(member: WorkspaceMember, nextRole: 'contributor' | 'viewer') {
     const currentRole = memberEffectiveRole(member)
     if (!a.backend || !project || !canManage || project.status !== 'active' || member.role === 'owner' || member.userId === a.me?.id) return
-    if (nextRole === member.role) return
+    if (nextRole === currentRole) return
     await runAction('role-' + member.userId, async () => {
       await a.backend!.store.update('standaloneProjectMembers/' + (member.docId || member.id), {
         role: nextRole,
+        ...(currentRole === 'manager' ? { managerApplication: { status: 'declined', revokedBy: a.me?.id, revokedAt: Date.now() } } : {}),
         updatedAt: Date.now(),
       })
       a.toast(nextRole === 'viewer'
         ? a.nm(member.userId) + ' now has read-only access.'
         : a.nm(member.userId) + ' has contributor access and can be assigned tasks.')
+    })
+  }
+
+  async function appointMemberAsManager(member: WorkspaceMember) {
+    if (!a.backend || !project || !isOwner || project.status !== 'active' || member.role === 'owner' || member.status !== 'active' || memberEffectiveRole(member) === 'manager') return
+    await runAction('appoint-manager-' + member.userId, async () => {
+      if (a.backend!.appointStandaloneProjectManager) {
+        await a.backend!.appointStandaloneProjectManager(id, member.userId)
+      } else {
+        const now = Date.now()
+        await a.backend!.store.update('standaloneProjectMembers/' + (member.docId || member.id), {
+          role: 'manager',
+          managerApplication: { status: 'approved', approvedBy: a.me!.id, reviewedBy: a.me!.id, reviewedAt: now, appointmentSource: 'owner_appointment', message: 'Directly appointed by the project owner.' },
+          updatedAt: now,
+        })
+      }
+      a.toast(a.nm(member.userId) + ' is now a permanent project manager until they leave or you remove their role.')
+    })
+  }
+
+  async function removeProjectMember(member: WorkspaceMember) {
+    if (!a.backend || !project || !canManage || project.status !== 'active' || member.userId === a.me?.id || member.role === 'owner') return
+    if (memberEffectiveRole(member) === 'manager' && !isOwner) return a.toast('Only the project owner can remove another project manager.')
+    if (!window.confirm('Remove ' + a.nm(member.userId) + ' from this project? They will lose access and any manager appointment will be revoked.')) return
+    await runAction('remove-member-' + member.userId, async () => {
+      if (a.backend!.removeStandaloneProjectMember) {
+        await a.backend!.removeStandaloneProjectMember(id, member.userId)
+      } else {
+        const now = Date.now()
+        await a.backend!.store.update('standaloneProjectMembers/' + (member.docId || member.id), {
+          status: 'removed',
+          ...(memberEffectiveRole(member) === 'manager' ? {
+            role: 'contributor',
+            managerApplication: { status: 'declined', revokedBy: a.me!.id, revokedAt: now },
+          } : {}),
+          removedBy: a.me!.id,
+          removedAt: now,
+          updatedAt: now,
+        })
+      }
+      a.toast(a.nm(member.userId) + ' was removed from the project.')
+    })
+  }
+
+  async function leaveProject() {
+    if (!a.backend || !project || !myMembership || isOwner) return
+    if (!window.confirm('Leave this project? You will lose access until the owner invites you again. Any manager appointment will end.')) return
+    await runAction('leave-project', async () => {
+      if (a.backend!.leaveStandaloneProject) {
+        await a.backend!.leaveStandaloneProject(id)
+      } else {
+        const now = Date.now()
+        await a.backend!.store.update('standaloneProjectMembers/' + (myMembership.docId || myMembership.id), {
+          status: 'removed',
+          ...(memberEffectiveRole(myMembership) === 'manager' ? {
+            role: 'contributor',
+            managerApplication: { status: 'declined', revokedBy: a.me!.id, revokedAt: now },
+          } : {}),
+          leftAt: now,
+          updatedAt: now,
+        })
+      }
+      a.toast('You have left the project.')
+      nav('/workspaces')
     })
   }
 
@@ -1958,10 +2023,13 @@ function WorkspaceProjectView() {
                 <button type="button" className="is-approve" disabled={busy==='manager-application-'+member.userId||eligibleDeliveries<3} onClick={()=>void reviewManagerApplication(member,'approved')}>Approve promotion</button>
               </div>
             </div>}
-            {effectiveRole==='manager'&&memberHasEarnedManagerRole(member)&&<p className="sw-manager-earned">Earned manager · approved by the project owner</p>}
+            {effectiveRole==='manager'&&memberHasEarnedManagerRole(member)&&<p className="sw-manager-earned">{application?.appointmentSource==='owner_appointment'?'Owner-appointed manager · remains until they leave or the owner removes them.':'Earned manager · approved by the project owner'}</p>}
+            {isOwner&&project.status==='active'&&member.role!=='owner'&&!isCurrentMember&&effectiveRole!=='manager'&&<button type="button" className="sw-manager-track__apply" disabled={busy==='appoint-manager-'+member.userId} onClick={()=>void appointMemberAsManager(member)}>{busy==='appoint-manager-'+member.userId?'Appointing…':'Appoint as project manager'}</button>}
+            {canManage&&project.status==='active'&&member.role!=='owner'&&!isCurrentMember&&(isOwner||effectiveRole!=='manager')&&<button type="button" className="sw-member-remove" disabled={busy==='remove-member-'+member.userId} onClick={()=>void removeProjectMember(member)}>{busy==='remove-member-'+member.userId?'Removing…':'Remove from project'}</button>}
           </article>
         })}</div>
           <div className="sw-room-member-actions">
+            {myMembership && !isOwner && <button type="button" className="sw-member-remove" disabled={busy==='leave-project'} onClick={() => void leaveProject()}>{busy==='leave-project'?'Leaving…':'Leave project'}</button>}
             {canManage && project.status === 'active' && <button type="button" className="sw-room-link" onClick={() => document.getElementById('sw-team-invite')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Invite a teammate <QuorlythGlyph name="arrow" size={12}/></button>}
           </div>
           {canManage&&project.status==='active'&&<form id="sw-team-invite" className="sw-invite-form" onSubmit={inviteMember}><p className="ql-eyebrow">INVITE A TEAMMATE</p><label className="sw-field"><span>Person</span><select value={inviteUser} onChange={e=>setInviteUser(e.target.value)} required><option value="">Select a Quorlyth member</option>{profilePeople.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}</select></label><label className="sw-field"><span>Permission</span><select value={inviteRole} onChange={e=>setInviteRole(e.target.value as 'contributor'|'viewer')}><option value="contributor">Contributor · can start assigned tasks</option><option value="viewer">Viewer · read-only</option></select></label><button className="btn p" disabled={busy.startsWith('invite-')}><QuorlythGlyph name="invite" size={14}/>Invite to workspace</button>{!profilePeople.length&&<p className="sw-muted">No other visible member profiles were found. The owner can invite someone once their public Quorlyth profile exists.</p>}</form>}
