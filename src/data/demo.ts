@@ -162,6 +162,11 @@ export function createDemoBackend(): Backend {
       mode: 'local', async current() { return DEMO_ME }, onChange() { return () => {} },
       async signInGoogle() {}, async signInEmail() {}, async signUpEmail() { return {} },
       async resetPassword() { throw new Error('Password reset email needs a real Supabase account.') }, async verifyRecoveryOtp() { throw new Error('Password recovery codes are unavailable in demo mode.') }, async updatePassword() {}, async signOut() {},
+      async listAccounts() { return [{ id: 'demo-user', email: 'demo@quorlyth.local', name: 'Demo member', current: true }] },
+      async rememberCurrentAccount() {},
+      async switchAccount(userId) { if (userId !== 'demo-user') throw new Error('That demo account is not available.') },
+      async forgetAccount(userId) { if (userId === 'demo-user') throw new Error('Sign out of the active demo account first.') },
+      async deleteAccount() { throw new Error('Account deletion is not available in the demo environment.') },
     },
   }
 }
