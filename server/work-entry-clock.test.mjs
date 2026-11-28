@@ -82,3 +82,8 @@ test('private evidence files can be previewed before submission and remain previ
   assert.match(evidencePreview, /parsed\.protocol === 'blob:'/)
   assert.match(evidencePreview, /Local file preview/)
 })
+
+test('private evidence picker resets its native file input so the same file can be selected again', () => {
+  assert.match(projects, /e\.currentTarget\.value='';setArtifactFiles\(files\)/)
+  assert.match(projects, /if \(artifactType === 'file' \? artifactFiles\.length === 0/)
+})
