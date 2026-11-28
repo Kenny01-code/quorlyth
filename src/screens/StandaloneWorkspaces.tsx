@@ -1576,7 +1576,7 @@ function WorkspaceProjectView() {
   <div className="sw-guided-review__criteria">
     <div className="sw-guided-review__criteria-heading"><strong>{artifactTask?.acceptanceCriteria?.trim()?'Definition of Done':'Task brief checks'}</strong><small>Tick each item only after checking the submitted evidence</small></div>
     {reviewCriteria.length?reviewCriteria.map((criterion,index)=><label className={'sw-guided-review__criterion'+(checkedCriteria[index]?' is-confirmed':'')} key={artifact.id+'-criterion-'+index}>
-      <input type="checkbox" checked={checkedCriteria[index]===true} onChange={event=>setReviewChecklistDrafts(current=>{const previous=current[artifact.id]||savedChecks;const next=reviewCriteria.map((_,i)=>previous[i]===true);next[index]=event.currentTarget.checked;return {...current,[artifact.id]:next}})}/>
+      <input type="checkbox" checked={checkedCriteria[index]===true} onChange={event=>{const checked=event.currentTarget.checked;setReviewChecklistDrafts(current=>{const previous=current[artifact.id]||savedChecks;const next=reviewCriteria.map((_,i)=>previous[i]===true);next[index]=checked;return {...current,[artifact.id]:next}})}}/>
       <span className="sw-guided-review__checkbox" aria-hidden="true"><QuorlythGlyph name="check" size={12}/></span><span>{criterion}</span>
     </label>):<p className="sw-guided-review__warning">This task has no description or acceptance criteria. Add measurable requirements before approving this submission.</p>}
   </div>
