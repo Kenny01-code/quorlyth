@@ -23,7 +23,7 @@ test('human evidence review uses the dedicated permission-checked Supabase actio
   assert.match(managerMigration, /v_artifact->>'submittedBy' = v_uid/)
   assert.match(managerMigration, /can_manage_standalone_project/)
   assert.match(managerMigration, /reviewedByType','human'/)
-  assert.match(managerMigration, /reviewSource', 'human'/)
+  assert.match(managerMigration, /reviewSource','human'/)
   assert.match(standalone, /cannot review your own evidence/i)
 })
 
