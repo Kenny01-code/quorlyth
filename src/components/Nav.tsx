@@ -192,7 +192,7 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
               <Icon name="bell" size={18} />{unread > 0 && <b className="bdg pulse">{unread > 9 ? '9+' : unread}</b>}
             </button>
             <button className="srch" onClick={onSearch} title="Search (Ctrl K)" aria-label="Search Quorlyth (Control K)"><Icon name="search" size={18} /><span>Search</span><kbd>Ctrl K</kbd></button>
-            <button className="navav" onClick={() => nav(me ? '/me' : '/signin')} title={me ? 'My profile' : 'Sign in'} aria-label={me ? 'Open my profile' : 'Sign in'}>
+            <button className="navav" onClick={() => nav(me ? '/me/' + me.id : '/signin')} title={me ? 'View my profile' : 'Sign in'} aria-label={me ? 'View my profile' : 'Sign in'}>
               {me ? <><Av id={me.id} size={34} /><i className="ring" /></> : <Icon name="private" size={18} />}
             </button>
           </>
