@@ -419,6 +419,8 @@ function WorkspaceProjectView() {
   const { id = '' } = useParams()
   const [searchParams] = useSearchParams()
   const deepLinkedTaskId = searchParams.get('task')
+  const taskExecutionStage = searchParams.get('stage') === 'execution'
+  const settingsSection = searchParams.get('section') === 'settings'
   const a = useApp()
   const nav = useNavigate()
   const projects = useWorkspaceCollection<WorkspaceProject>('standaloneProjects')
@@ -484,6 +486,11 @@ function WorkspaceProjectView() {
   taskAssignees.sort((first, second) => a.nm(first.userId).localeCompare(a.nm(second.userId)))
   const projectTasks = tasks.filter(item => item.projectId === id).sort((x,y) => (x.dueAt || Number.MAX_SAFE_INTEGER) - (y.dueAt || Number.MAX_SAFE_INTEGER) || x.at-y.at)
   const projectArtifacts = artifacts.filter(item => item.projectId === id).sort((x,y) => y.submittedAt-x.submittedAt)
+  const executionTask = taskExecutionStage ? projectTasks.find(task => task.id === deepLinkedTaskId) : undefined
+  const executionTaskArtifacts = executionTask ? projectArtifacts.filter(artifact => artifact.taskId === executionTask.id) : []
+  const executionTaskAssigneeIds = executionTask ? assignedTaskIds(executionTask) : []
+  const canWorkOnExecutionTask = !!executionTask && canContribute
+    && (!executionTaskAssigneeIds.length || executionTaskAssigneeIds.includes(a.me?.id || ''))
   const projectRepos = repositories.filter(item => item.projectId === id).sort((x,y) => y.lastSyncedAt-x.lastSyncedAt)
   const projectComments = comments.filter(item => item.projectId === id).sort((x,y) => x.at-y.at)
   const projectActivity = activity.filter(item => item.projectId === id)
@@ -528,13 +535,25 @@ function WorkspaceProjectView() {
   const [projectDueDate, setProjectDueDate] = useState('')
 
   useEffect(() => {
-    if (!deepLinkedTaskId) return
+    if (!deepLinkedTaskId || taskExecutionStage || settingsSection) return
     setTab('tasks')
     const frame = window.requestAnimationFrame(() => {
       document.getElementById('sw-task-' + deepLinkedTaskId)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [deepLinkedTaskId, projectTasks.length])
+  }, [deepLinkedTaskId, projectTasks.length, taskExecutionStage, settingsSection])
+
+  useEffect(() => {
+    if (!settingsSection || !project || !canManage) return
+    const frame = window.requestAnimationFrame(() => {
+      const settings = document.querySelector<HTMLDetailsElement>('#sw-project-settings')
+      if (settings) {
+        settings.open = true
+        settings.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [settingsSection, project?.id, canManage])
 
   useEffect(() => {
     setProjectTitle(project?.title || '')
@@ -761,6 +780,20 @@ function WorkspaceProjectView() {
     })
   }
 
+  function openTaskExecution(task: WorkspaceTask) {
+    nav('/workspaces/' + id + '?task=' + encodeURIComponent(task.id) + '&stage=execution')
+  }
+
+  function openTaskEvidence(task: WorkspaceTask) {
+    setArtifactTask(task.id)
+    setArtifactType(projectRepos.length ? 'github' : 'file')
+    setTab('evidence')
+    nav('/workspaces/' + id, { replace: true })
+    window.requestAnimationFrame(() => {
+      document.querySelector('.sw-artifact-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }
+
   async function startTask(task: WorkspaceTask) {
     if (!a.backend || !a.me) return
     const assignedUsers = assignedTaskIds(task)
@@ -775,7 +808,8 @@ function WorkspaceProjectView() {
         ...(!currentAssignees.length ? { assigneeId: a.me!.id, assigneeIds: [a.me!.id] } : {}),
         updatedAt: Date.now(),
       })
-      a.toast('Task started.')
+      a.toast('Task started. Your task workspace is ready.')
+      openTaskExecution(task)
     })
   }
 
@@ -1211,6 +1245,72 @@ function WorkspaceProjectView() {
 
   if (!role) return <div className="glass cent sw-empty"><span><QuorlythGlyph name="lock" size={28} /></span><h3>Private project</h3><p>Only active team members can open this project.</p><button type="button" className="btn" onClick={() => nav('/work?view=workspaces')}>Back to projects</button></div>
 
+  if (taskExecutionStage) {
+    if (!executionTask) return <div className="glass cent sw-empty"><span><QuorlythGlyph name="milestone" size={28} /></span><h3>Task not found</h3><p>This task may have been removed or may no longer belong to this project.</p><button type="button" className="btn" onClick={() => { setTab('tasks'); nav('/workspaces/' + id, { replace: true }) }}>Back to project tasks</button></div>
+    const isProjectSettingsTask = /\\bsettings?\\b/i.test(executionTask.title + ' ' + executionTask.description)
+    const taskStatus = executionTask.status === 'done' ? 'Approved complete' : executionTask.status === 'in_progress' ? 'In progress' : 'Not started'
+    const approvedEvidence = executionTaskArtifacts.filter(artifact => artifact.status === 'approved').length
+    const latestEvidence = executionTaskArtifacts[0]
+    return <div className="sw-task-execution">
+      <div className="sw-back-row">
+        <button type="button" className="chip" onClick={() => { setTab('tasks'); nav('/workspaces/' + id, { replace: true }) }}><QuorlythGlyph name="back" size={14} />Back to project tasks</button>
+        <span className="sw-pill"><QuorlythGlyph name="workspace" size={13} />{project.title}</span>
+      </div>
+      <Head kicker="Task execution" title={executionTask.title} right={<span className={'sw-pill' + (executionTask.status === 'done' ? ' is-done' : '')}>{taskStatus}</span>} />
+      <section className="sw-task-execution__intro">
+        <div className="sw-task-execution__intro-copy">
+          <p className="ql-eyebrow">YOUR NEXT STAGE</p>
+          <h3>Understand it. Do the work. Show the result.</h3>
+          <p>This is the working space for this task. Use the brief and definition of done as your checklist, complete the work in the relevant project tools, then submit evidence here for review.</p>
+        </div>
+        <div className="sw-task-execution__steps" aria-label="Task workflow">
+          <span className="is-current"><i>01</i> Understand</span>
+          <span className={executionTask.status !== 'todo' ? 'is-current' : ''}><i>02</i> Work</span>
+          <span className={executionTaskArtifacts.length ? 'is-current' : ''}><i>03</i> Submit proof</span>
+        </div>
+      </section>
+      <div className="sw-task-execution__grid">
+        <section className="glass pad sw-panel sw-task-execution__card">
+          <p className="ql-eyebrow">TASK BRIEF</p>
+          <h3>What needs to be delivered</h3>
+          <p className="sw-task-execution__body">{executionTask.description || 'No additional task details were supplied. Use the task title and definition of done to guide the work.'}</p>
+          <div className="sw-task-execution__meta">
+            <span><QuorlythGlyph name="person" size={13} />{executionTaskAssigneeIds.length ? executionTaskAssigneeIds.map(uid => a.nm(uid)).join(', ') : 'No assignee'}</span>
+            <span><QuorlythGlyph name="calendar" size={13} />{executionTask.dueAt ? 'Due ' + localDate(executionTask.dueAt) : 'No task deadline'}</span>
+          </div>
+        </section>
+        <section className="glass pad sw-panel sw-task-execution__card sw-task-execution__criteria">
+          <p className="ql-eyebrow">ACCEPTANCE CRITERIA</p>
+          <h3>Definition of done</h3>
+          <p className="sw-task-execution__body">{executionTask.acceptanceCriteria || 'No definition of done was added. Ask the project owner or manager to clarify the expected proof before submitting.'}</p>
+        </section>
+      </div>
+      <section className="glass pad sw-panel sw-task-execution__guide">
+        <div className="sw-section-heading"><div><p className="ql-eyebrow">WORK GUIDANCE</p><h3>Turn the brief into practical steps</h3><p>QuorlythBot can suggest an approach, but it will not claim to have completed the task for you.</p></div></div>
+        <TaskStartGuide title={executionTask.title} description={executionTask.description} acceptanceCriteria={executionTask.acceptanceCriteria} />
+      </section>
+      <section className="glass pad sw-panel sw-task-execution__work">
+        <div className="sw-section-heading"><div><p className="ql-eyebrow">DO THE WORK</p><h3>Your work area</h3><p>Open the relevant project tool, make the changes, then return here to attach the result. Quorlyth keeps the evidence connected to this exact task.</p></div></div>
+        <div className="sw-task-execution__actions">
+          {isProjectSettingsTask && canManage && project.status === 'active' && <button type="button" className="btn p" onClick={() => nav('/workspaces/' + id + '?task=' + encodeURIComponent(executionTask.id) + '&section=settings')}><QuorlythGlyph name="settings" size={14} />Open project settings</button>}
+          {canWorkOnExecutionTask && project.status === 'active' && executionTask.status !== 'done' && <button type="button" className="btn" onClick={() => openTaskEvidence(executionTask)}><QuorlythGlyph name="review" size={14} />Submit deliverable for review</button>}
+          {canContribute && <button type="button" className="btn" onClick={() => { setTab('team'); nav('/workspaces/' + id, { replace: true }) }}><QuorlythGlyph name="message" size={14} />Ask the project team</button>}
+        </div>
+        {!canWorkOnExecutionTask && executionTask.status !== 'done' && <p className="sw-task-execution__notice">This task is assigned to another teammate. You can review its brief, but only an assigned contributor can submit evidence.</p>}
+        {executionTask.status === 'done' && <p className="sw-task-execution__notice is-approved">This task has approved evidence and is marked complete.</p>}
+      </section>
+      <section className="glass pad sw-panel sw-task-execution__evidence">
+        <div className="sw-section-heading"><div><p className="ql-eyebrow">DELIVERABLES</p><h3>Evidence for this task</h3><p>{approvedEvidence} approved item{approvedEvidence === 1 ? '' : 's'} · {executionTaskArtifacts.length} submission{executionTaskArtifacts.length === 1 ? '' : 's'} total</p></div></div>
+        {executionTaskArtifacts.length ? <div className="sw-task-execution__evidence-list">{executionTaskArtifacts.map(artifact => <article key={artifact.id}>
+          <div><strong>{artifact.summary || 'Submitted evidence'}</strong><small>{artifact.provider === 'github' ? 'GitHub source' : 'Contributor submission'} · {localDate(artifact.submittedAt)}</small></div>
+          <span className={'sw-review-status status-' + artifact.status}>{artifact.status === 'approved' ? 'Approved' : artifact.status === 'changes_requested' ? 'Changes requested' : 'Awaiting review'}</span>
+          {artifact.reviewNote && <p>{artifact.reviewNote}</p>}
+        </article>)}</div> : <div className="sw-empty-inline"><QuorlythGlyph name="review" size={20} /><strong>No evidence submitted yet</strong><p>When the deliverable is ready, submit a file, demo, document link or GitHub source from this task stage.</p></div>}
+        {latestEvidence?.status === 'changes_requested' && <p className="sw-task-execution__notice">Review the requested changes above, update the work and submit a revised piece of evidence.</p>}
+      </section>
+    </div>
+  }
+
   return <>
     <div className="sw-back-row"><button type="button" className="chip" onClick={() => nav('/work?view=workspaces')}><QuorlythGlyph name="back" size={14} />All projects</button><span className="sw-pill"><QuorlythGlyph name="lock" size={13} />Private project</span></div>
     <Head kicker="Project" title={project.title} right={<span className={'sw-pill'+(project.status==='completed'?' is-done':'')}>{project.status === 'completed' ? 'Completed' : 'Active'}</span>} />
@@ -1242,6 +1342,7 @@ function WorkspaceProjectView() {
     </section>
 
     {error && <div className="sw-error-banner" role="alert"><QuorlythGlyph name="alert" size={15} />{error}<button className="chip" type="button" onClick={() => setError('')}>Dismiss</button></div>}
+    {settingsSection && deepLinkedTaskId && projectTasks.find(task => task.id === deepLinkedTaskId) && <section className="sw-task-settings-return"><div><p className="ql-eyebrow">TASK IN PROGRESS</p><strong>{projectTasks.find(task => task.id === deepLinkedTaskId)?.title}</strong><small>Complete the settings changes, save them, then return to this task to submit your evidence.</small></div><button type="button" className="btn" onClick={() => nav('/workspaces/' + id + '?task=' + encodeURIComponent(deepLinkedTaskId) + '&stage=execution')}><QuorlythGlyph name="back" size={13}/>Return to task</button></section>}
 
     {tab === 'overview' && project.linkedIdeaId && linkedMilestones.length > 0 && <section className="glass pad sw-panel" style={{ marginBottom: 16, display: 'grid', gap: 12 }}>
       <div className="sw-section-heading"><div><p className="ql-eyebrow">SHARED SOURCE OF TRUTH</p><h3>Collaboration plan</h3><p>The project milestones below stay synced from Collaboration. Workspace tasks are the execution copies linked to each outcome.</p></div><span className="sw-count">{projectTasks.filter(task => !!task.milestoneId).length}/{linkedMilestones.length} tasks linked</span></div>
@@ -1344,7 +1445,7 @@ function WorkspaceProjectView() {
               })}
             </div>
           </details>}
-          <div className="sw-task__actions">{canContribute && project.status==='active' && task.status==='todo' && assignedTaskIds(task).length>0 && !currentAssignee && <span className="sw-muted">Waiting for an assigned teammate to start this task.</span>}{canContribute && project.status==='active' && task.status==='todo' && (currentAssignee||!assignedTaskIds(task).length) && <button className="btn" type="button" disabled={busy==='start-'+task.id} onClick={()=>void startTask(task)}><QuorlythGlyph name="start" size={14}/>Start task</button>}{canManage&&project.status==='active'&&task.status!=='done'&&<button className="btn p" type="button" disabled={busy==='complete-'+task.id||approved===0} title={approved?'Complete after evidence approval':'A manager must approve evidence first'} onClick={()=>void completeTask(task)}><QuorlythGlyph name="complete" size={14}/>{busy==='complete-'+task.id?'Checking…':'Mark complete'}{approved===0?' · evidence needed':''}</button>}{task.status==='done'&&<span className="sw-verified"><QuorlythGlyph name="check" size={12}/>Evidence approved</span>}{canManage&&<button className="btn sw-danger-button" type="button" disabled={busy==='delete-'+task.id} onClick={()=>void removeTask(task)}><QuorlythGlyph name="trash" size={14}/>{busy==='delete-'+task.id?'Deleting…':'Delete task'}</button>}</div>
+          <div className="sw-task__actions">{canContribute && project.status==='active' && task.status==='todo' && assignedTaskIds(task).length>0 && !currentAssignee && <span className="sw-muted">Waiting for an assigned teammate to start this task.</span>}{canContribute && project.status==='active' && task.status==='todo' && (currentAssignee||!assignedTaskIds(task).length) && <button className="btn" type="button" disabled={busy==='start-'+task.id} onClick={()=>void startTask(task)}><QuorlythGlyph name="start" size={14}/>Start task</button>}{canContribute && project.status==='active' && task.status==='in_progress' && currentAssignee && <button className="btn" type="button" onClick={()=>openTaskExecution(task)}><QuorlythGlyph name="start" size={14}/>Continue task</button>}{canManage&&project.status==='active'&&task.status!=='done'&&<button className="btn p" type="button" disabled={busy==='complete-'+task.id||approved===0} title={approved?'Complete after evidence approval':'A manager must approve evidence first'} onClick={()=>void completeTask(task)}><QuorlythGlyph name="complete" size={14}/>{busy==='complete-'+task.id?'Checking…':'Mark complete'}{approved===0?' · evidence needed':''}</button>}{task.status==='done'&&<span className="sw-verified"><QuorlythGlyph name="check" size={12}/>Evidence approved</span>}{canManage&&<button className="btn sw-danger-button" type="button" disabled={busy==='delete-'+task.id} onClick={()=>void removeTask(task)}><QuorlythGlyph name="trash" size={14}/>{busy==='delete-'+task.id?'Deleting…':'Delete task'}</button>}</div>
         </article>
       })}</div>}
     </section>}
@@ -1537,6 +1638,6 @@ function WorkspaceProjectView() {
 
     </div>}
 
-    {canManage&&<section className="glass pad sw-settings-panel"><details><summary><QuorlythGlyph name="settings" size={15}/>Project settings <span>Owner and manager only</span></summary><form onSubmit={saveProject} className="sw-settings-form"><label className="sw-field"><span>Project title</span><input value={projectTitle} onChange={e=>setProjectTitle(e.target.value)} maxLength={100} required /></label><label className="sw-field"><span>Project brief</span><textarea value={projectSummary} onChange={e=>setProjectSummary(e.target.value)} maxLength={4000} rows={3} required /></label><label className="sw-field"><span>Target delivery</span><input type="date" min={minimumDateInput(dateInput(project?.dueAt))} value={projectDueDate} onChange={e=>setProjectDueDate(e.target.value)} /></label><div className="acts"><button className="btn p" disabled={busy==='save-project'}>Save settings</button><button className="btn" type="button" disabled={busy==='project-status'||project.status==='active'&&projectTasks.some(task=>task.status!=='done')} onClick={()=>void toggleProjectStatus()}>{project.status==='completed'?'Reopen project':'Complete project'} </button>{isOwner&&<button className="btn sw-danger-button" type="button" disabled={busy==='delete-workspace'} onClick={()=>void removeWorkspace()}><QuorlythGlyph name="trash" size={14}/>{busy==='delete-workspace'?'Deleting project…':'Delete project permanently'}</button>}</div><p className="sw-muted">Closing a workspace is permitted only after every task has completed with approved evidence. Reopening allows new tasks or revisions.</p>{isOwner&&<p className="sw-muted">Permanent deletion is available to the workspace owner only and removes all tasks, evidence records, team memberships, comments and linked repository records.</p>}</form></details></section>}
+    {canManage&&<section className="glass pad sw-settings-panel"><details id="sw-project-settings"><summary><QuorlythGlyph name="settings" size={15}/>Project settings <span>Owner and manager only</span></summary><form onSubmit={saveProject} className="sw-settings-form"><label className="sw-field"><span>Project title</span><input value={projectTitle} onChange={e=>setProjectTitle(e.target.value)} maxLength={100} required /></label><label className="sw-field"><span>Project brief</span><textarea value={projectSummary} onChange={e=>setProjectSummary(e.target.value)} maxLength={4000} rows={3} required /></label><label className="sw-field"><span>Target delivery</span><input type="date" min={minimumDateInput(dateInput(project?.dueAt))} value={projectDueDate} onChange={e=>setProjectDueDate(e.target.value)} /></label><div className="acts"><button className="btn p" disabled={busy==='save-project'}>Save settings</button><button className="btn" type="button" disabled={busy==='project-status'||project.status==='active'&&projectTasks.some(task=>task.status!=='done')} onClick={()=>void toggleProjectStatus()}>{project.status==='completed'?'Reopen project':'Complete project'} </button>{isOwner&&<button className="btn sw-danger-button" type="button" disabled={busy==='delete-workspace'} onClick={()=>void removeWorkspace()}><QuorlythGlyph name="trash" size={14}/>{busy==='delete-workspace'?'Deleting project…':'Delete project permanently'}</button>}</div><p className="sw-muted">Closing a workspace is permitted only after every task has completed with approved evidence. Reopening allows new tasks or revisions.</p>{isOwner&&<p className="sw-muted">Permanent deletion is available to the workspace owner only and removes all tasks, evidence records, team memberships, comments and linked repository records.</p>}</form></details></section>}
   </>
 }
