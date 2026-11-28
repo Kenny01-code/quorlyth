@@ -45,6 +45,14 @@ export interface Backend {
   uploadChatFile?(contextId: string, file: File): Promise<string>
   getChatFileUrl?(path: string): Promise<string>
   deleteChatFile?(path: string): Promise<void>
+  reviewStandaloneEvidence?(input: {
+    artifactId: string
+    status: 'approved' | 'changes_requested'
+    reviewNote: string
+    reviewChecklist: Array<{ criterion: string; confirmed: boolean }>
+  }): Promise<void>
+  requestStandaloneManagerPromotion?(projectId: string, message?: string): Promise<void>
+  reviewStandaloneManagerPromotion?(projectId: string, userId: string, status: 'approved' | 'declined'): Promise<void>
 }
 
 const ME_KEY = 'quorlyth:me'
@@ -205,6 +213,30 @@ export async function createBackend(): Promise<Backend> {
       }
     return {
       store, auth,
+      async reviewStandaloneEvidence(input) {
+        const { error } = await sb.rpc('review_standalone_evidence', {
+          p_artifact_id: input.artifactId,
+          p_status: input.status,
+          p_review_note: input.reviewNote,
+          p_review_checklist: input.reviewChecklist,
+        })
+        if (error) throw new Error(error.message || 'Could not save the evidence review.')
+      },
+      async requestStandaloneManagerPromotion(projectId, message = '') {
+        const { error } = await sb.rpc('request_standalone_manager_promotion', {
+          p_project_id: projectId,
+          p_message: message,
+        })
+        if (error) throw new Error(error.message || 'Could not submit the manager application.')
+      },
+      async reviewStandaloneManagerPromotion(projectId, userId, status) {
+        const { error } = await sb.rpc('review_standalone_manager_promotion', {
+          p_project_id: projectId,
+          p_user_id: userId,
+          p_status: status,
+        })
+        if (error) throw new Error(error.message || 'Could not save the manager application decision.')
+      },
       async uploadIdeaFile(cid, ideaId, file) {
         const { data: userData, error: userError } = await sb.auth.getUser()
         if (userError || !userData.user) throw new Error('Sign in again before uploading idea media.')
