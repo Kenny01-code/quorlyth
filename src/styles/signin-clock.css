@@ -41,12 +41,12 @@
   top: 13px;
   right: 13px;
   display: grid;
-  grid-template-columns: 62px minmax(0,1fr);
+  grid-template-columns: 70px minmax(0,1fr);
   align-items: center;
-  gap: 10px;
-  width: min(178px, calc(100% - 26px));
-  min-height: 76px;
-  padding: 8px 10px 8px 8px;
+  gap: 11px;
+  width: min(208px, calc(100% - 30px));
+  min-height: 86px;
+  padding: 9px 13px 9px 9px;
   overflow: hidden;
   border: 1px solid rgba(159,91,62,.2);
   border-radius: 16px;
@@ -67,8 +67,8 @@
 }
 #root #main .lg .q-signin-clock__dial {
   position: relative;
-  width: 62px;
-  height: 62px;
+  width: 68px;
+  height: 68px;
   overflow: visible;
   border-radius: 50%;
   background: radial-gradient(circle at 34% 28%, #fffefa, #f0e2d5 72%, #d9bca8);
@@ -137,7 +137,7 @@
 }
 #root #main .lg .q-signin-clock__main {
   color: #3b281f !important;
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 760;
   letter-spacing: -.055em;
   line-height: 1.08;
@@ -165,14 +165,14 @@
   #root #main .lg > .stage .q-signin-clock {
     top: 8px;
     right: 8px;
-    grid-template-columns: 54px minmax(0,1fr);
-    gap: 8px;
-    width: min(164px, calc(100% - 16px));
-    min-height: 66px;
-    padding: 6px 8px 6px 6px;
+    grid-template-columns: 60px minmax(0,1fr);
+    gap: 9px;
+    width: min(188px, calc(100% - 16px));
+    min-height: 76px;
+    padding: 7px 10px 7px 7px;
   }
-  #root #main .lg .q-signin-clock__dial { width: 54px; height: 54px; }
-  #root #main .lg .q-signin-clock__main { font-size: 19px; }
+  #root #main .lg .q-signin-clock__dial { width: 60px; height: 60px; }
+  #root #main .lg .q-signin-clock__main { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #root #main .lg .q-signin-clock *,
