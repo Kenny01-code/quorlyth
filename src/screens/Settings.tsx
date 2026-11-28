@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { PlatformAccessRequestRecord } from '../backend'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon, GoogleG } from '../lib/Icon'
 import { Logo } from '../lib/Logo'
 import { Gate } from '../components/Gate'
@@ -103,7 +103,7 @@ function Inner() {
           {tabs.map((t, i) => <div key={t} className={cn('row', tab === i && 'on')} tabIndex={0} onClick={() => { setTab(i); setSearchParams(i === 2 && a.platformAdmin ? { tab: 'requests' } : i === socialTab ? { tab: 'social' } : {}, { replace: true }) }} onKeyDown={e => { if (e.key === 'Enter') { setTab(i); setSearchParams(i === 2 && a.platformAdmin ? { tab: 'requests' } : i === socialTab ? { tab: 'social' } : {}, { replace: true }) } }}><div className="t"><h3 style={{ fontSize: 15 }}>{t}</h3></div>{a.platformAdmin && i === 2 && openReqs.length > 0 && <b className={cn('nav-count', unreadRequestKeys.length > 0 && 'pulse')}>{openReqs.length > 9 ? '9+' : openReqs.length}</b>}</div>)}
         </div>
         <div className="glass pad">
-          {(!a.platformAdmin && tab === 0 || a.platformAdmin && tab === 4) && <PersonalSettings />}
+          {(!a.platformAdmin && tab === 0 || a.platformAdmin && tab === 4) && <><PersonalSettings /><AccountManagement /></>}
           {(!a.platformAdmin && tab === 1 || a.platformAdmin && tab === 5) && <BackupRestore />}
           {tab === socialTab && <SocialAccountsSettings />}
           {a.platformAdmin && tab === 0 && <>
@@ -288,4 +288,131 @@ function PersonalSettings() {
     </div>
     <p className="dim" style={{ marginTop: 12, fontSize: 12 }}>Notification preferences are saved to your account. Email delivery depends on configured notification services.</p>
   </>
+}
+
+
+function AccountManagement() {
+  const a = useApp()
+  const nav = useNavigate()
+  const [accounts, setAccounts] = useState<import('../backend').RememberedAccount[]>([])
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [deletePhrase, setDeletePhrase] = useState('')
+  const [showDelete, setShowDelete] = useState(false)
+
+  async function refreshAccounts() {
+    if (!a.backend) return
+    try {
+      const rows = await a.backend.auth.listAccounts()
+      setAccounts(rows)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not load saved accounts.')
+    }
+  }
+
+  useEffect(() => { void refreshAccounts() }, [a.backend, a.me?.id])
+
+  async function addAccount() {
+    if (!a.backend) return
+    setBusy('add')
+    setError('')
+    try {
+      await a.backend.auth.rememberCurrentAccount()
+      await a.signOut()
+      nav('/signin?add=1')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not add another account.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  async function switchAccount(userId: string) {
+    if (!a.backend) return
+    setBusy(userId)
+    setError('')
+    try {
+      await a.backend.auth.switchAccount(userId)
+      a.toast('Account switched.')
+      nav('/dashboard')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not switch accounts.')
+      await refreshAccounts()
+    } finally {
+      setBusy('')
+    }
+  }
+
+  async function forgetAccount(userId: string) {
+    if (!a.backend || !window.confirm('Remove this saved sign-in from this browser? The Quorlyth account itself will not be deleted.')) return
+    setBusy(userId)
+    setError('')
+    try {
+      await a.backend.auth.forgetAccount(userId)
+      await refreshAccounts()
+      a.toast('Saved account removed from this device.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not remove the saved account.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  async function deleteAccount() {
+    if (!a.backend || deletePhrase.trim() !== 'DELETE') return
+    setBusy('delete')
+    setError('')
+    try {
+      await a.backend.auth.deleteAccount()
+      a.toast('Your account has been deleted.')
+      nav('/signin', { replace: true })
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Account deletion could not be completed.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  return <section className="glass pad" style={{ marginTop: 24, display: 'grid', gap: 14 }}>
+    <div>
+      <p className="ql-eyebrow">ACCOUNT CONTROL</p>
+      <h3>Accounts on this device</h3>
+      <p className="dim" style={{ marginTop: 5 }}>Add another Quorlyth account and switch between saved sign-ins whenever you need. Your passwords are never saved here; only your sign-in sessions are kept on this browser.</p>
+    </div>
+    {accounts.length ? <div style={{ display: 'grid', gap: 8 }}>
+      {accounts.map(account => <div key={account.id} className="set" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <Av id={account.id} size={38} />
+        <div style={{ minWidth: 0, flex: '1 1 180px' }}>
+          <strong>{account.name || 'Quorlyth member'}</strong>
+          <p className="dim" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>{account.email || 'Email unavailable'}</p>
+        </div>
+        {account.current
+          ? <span className="chip">Current account</span>
+          : <div className="acts" style={{ margin: 0 }}>
+              <button type="button" className="btn p" disabled={!!busy} onClick={() => void switchAccount(account.id)}>{busy === account.id ? 'Switching…' : 'Switch to this account'}</button>
+              <button type="button" className="btn" disabled={!!busy} onClick={() => void forgetAccount(account.id)}>Remove from device</button>
+            </div>}
+      </div>)}
+    </div> : <p className="dim">No saved accounts found on this device.</p>}
+    <div className="acts" style={{ margin: 0 }}>
+      <button type="button" className="btn p" disabled={!!busy || !a.me} onClick={() => void addAccount()}>{busy === 'add' ? 'Saving current account…' : 'Add another account'}</button>
+    </div>
+    <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16, display: 'grid', gap: 9 }}>
+      <div>
+        <h3 style={{ fontSize: 15 }}>Delete this account</h3>
+        <p className="dim" style={{ marginTop: 4 }}>Permanently delete your Quorlyth login and personal profile. Shared discussions and project history may remain visible as a former member so other people do not lose their work.</p>
+      </div>
+      {!showDelete
+        ? <button type="button" className="btn" onClick={() => setShowDelete(true)} style={{ justifySelf: 'start', borderColor: 'rgba(239,90,75,.45)', color: 'var(--danger, #f07862)' }}>Delete account</button>
+        : <div style={{ display: 'grid', gap: 9, maxWidth: 440 }}>
+            <p className="dim">This cannot be undone. Type DELETE to confirm.</p>
+            <input aria-label="Type DELETE to confirm account deletion" value={deletePhrase} onChange={event => setDeletePhrase(event.target.value)} autoComplete="off" />
+            <div className="acts" style={{ margin: 0 }}>
+              <button type="button" className="btn" disabled={!!busy} onClick={() => { setShowDelete(false); setDeletePhrase('') }}>Cancel</button>
+              <button type="button" className="btn" disabled={!!busy || deletePhrase.trim() !== 'DELETE'} onClick={() => void deleteAccount()} style={{ borderColor: 'rgba(239,90,75,.45)', color: 'var(--danger, #f07862)' }}>{busy === 'delete' ? 'Deleting account…' : 'Confirm permanent deletion'}</button>
+            </div>
+          </div>}
+    </div>
+    {error && <p role="alert" className="q-access-error">{error}</p>}
+  </section>
 }
