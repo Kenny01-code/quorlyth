@@ -157,7 +157,7 @@ export function MilestoneBoard({ idea, projectId, projectStatus, milestones, tea
       let ok = false
       if (editingId) {
         const existing = milestones.find(item => item.id === editingId)
-        const currentSelection = [...new Set([...getMilestoneAssigneeIds(existing || { assigneeIds: [] } as Milestone), ...(existing?.pendingAssigneeIds || [])])]
+        const currentSelection = [...new Set([...(existing ? getMilestoneAssigneeIds(existing) : []), ...(existing?.pendingAssigneeIds || [])])]
         ok = await a.updateMilestone(editingId, {
           title: draft.title.trim(),
           description: draft.description.trim(),
