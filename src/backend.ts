@@ -72,6 +72,7 @@ export interface Backend {
   leaveStandaloneProject?(projectId: string): Promise<void>
   removeStandaloneProjectMember?(projectId: string, userId: string): Promise<void>
   appointStandaloneProjectManager?(projectId: string, userId: string): Promise<void>
+  respondStandaloneManagerAppointment?(projectId: string, response: 'accepted' | 'declined'): Promise<void>
   requestCollaborationMilestoneAssignments?(milestoneId: string, assigneeIds: string[]): Promise<void>
   respondCollaborationMilestoneAssignment?(milestoneId: string, response: 'accepted' | 'declined'): Promise<void>
 }
@@ -397,6 +398,10 @@ export async function createBackend(): Promise<Backend> {
       async appointStandaloneProjectManager(projectId, userId) {
         const { error } = await sb.rpc('appoint_standalone_project_manager', { p_project_id: projectId, p_user_id: userId })
         if (error) throw new Error(error.message || 'Could not appoint this project manager.')
+      },
+      async respondStandaloneManagerAppointment(projectId, response) {
+        const { error } = await sb.rpc('respond_standalone_manager_appointment', { p_project_id: projectId, p_response: response })
+        if (error) throw new Error(error.message || 'Could not save your manager invitation response.')
       },
       async requestCollaborationMilestoneAssignments(milestoneId, assigneeIds) {
         const { error } = await sb.rpc('request_collaboration_milestone_assignments', { p_milestone_id: milestoneId, p_assignee_ids: assigneeIds })
