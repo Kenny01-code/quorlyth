@@ -1202,7 +1202,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ].filter((uid): uid is string => !!uid))
         const assigneeIds = [...new Set([...(details.assigneeIds || []), ...(details.assigneeId ? [details.assigneeId] : [])].filter(Boolean))]
         if (assigneeIds.some(assigneeId => !allowedAssignees.has(assigneeId))) throw new Error('Milestones can only be assigned to people in this collaboration team.')
-        const id = slug()
+        const id = details.id || slug()
         const at = Date.now()
         const extra = {
           priority: details.priority || 'normal' as const,
