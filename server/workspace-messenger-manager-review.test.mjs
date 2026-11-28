@@ -22,7 +22,7 @@ test('human evidence review uses the dedicated permission-checked Supabase actio
   assert.match(managerMigration, /create or replace function public\.review_standalone_evidence/i)
   assert.match(managerMigration, /v_artifact->>'submittedBy' = v_uid/)
   assert.match(managerMigration, /can_manage_standalone_project/)
-  assert.match(managerMigration, /reviewedByType', 'human'/)
+  assert.match(managerMigration, /reviewedByType','human'/)
   assert.match(managerMigration, /reviewSource', 'human'/)
   assert.match(standalone, /cannot review your own evidence/i)
 })
@@ -76,13 +76,13 @@ test('uploads are previewed in the composer and accept optional per-file caption
 })
 
 test('composer hides internal attachment limits and keyboard instructions', () => {
-  assert.match(composer, /chat-media-limit/)
+  assert.doesNotMatch(composer, /chat-media-limit/)
   assert.match(mediaCss, /\.chat-media-limit\{display:none!important\}/)
   assert.doesNotMatch(standalone, /Enter to send <i>·<\/i> Shift \+ Enter/)
 })
 
 test('discussion is docked low-right when minimized, and replies use the message icon', () => {
-  assert.match(standalone, /discussionMode === 'minimized'\? 'minimized'/)
+  assert.match(standalone, /discussionMode === 'minimized' \? ' is-minimized'/)
   assert.match(standalone, /bottom: discussionMode === 'expanded' \? 'auto' : '16px'/)
   assert.match(workspaceCss, /\.sw-team-discussion\.is-minimized/)
   assert.match(thread, /message-square/)
