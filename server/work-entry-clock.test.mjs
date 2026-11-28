@@ -1,0 +1,40 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+const work = source('../src/screens/Work.tsx')
+const projects = source('../src/screens/StandaloneWorkspaces.tsx')
+const clock = source('../src/components/SignInClock.tsx')
+const clockStyles = source('../src/styles/signin-clock.css')
+
+test('independent projects are the default Work destination', () => {
+  const myProjects = work.indexOf("{ id: 'workspaces', label: 'My projects'")
+  const communityProjects = work.indexOf("{ id: 'projects', label: 'Community projects'")
+  assert.ok(myProjects >= 0, 'My projects should be a first-class Work destination')
+  assert.ok(communityProjects > myProjects, 'Community projects should remain available separately')
+  assert.match(work, /\? requested as WorkView : 'workspaces'/, 'Work should open on My projects by default')
+  assert.match(work, /active === 'projects' \? <Projects \/> : active === 'workspaces' \? <StandaloneWorkspaceList \/>/)
+})
+
+test('creating an independent project provisions its delivery workspace as one connected flow', () => {
+  assert.match(projects, /Create project/)
+  assert.match(projects, /Quorlyth creates its private delivery workspace at the same time/)
+  assert.match(projects, /invite collaborators, add tasks and connect GitHub next/)
+  assert.match(projects, /<Head kicker="Project" title=\{project\.title\}/)
+  assert.match(projects, /Project settings/)
+})
+
+test('sign-in clock starts as soon as it becomes visible instead of waiting for idle time', () => {
+  assert.doesNotMatch(clock, /requestIdleCallback/)
+  assert.match(clock, /window\.requestAnimationFrame\(\(\) =>/)
+  assert.match(clock, /mountSignInClock\(surface, dialElement\)/)
+  assert.match(clock, /setReady\(true\)/)
+})
+
+test('the CSS fallback dial has applied minute and hour markers before the 3D scene mounts', () => {
+  assert.match(clock, /q-signin-clock__fallback-tick/)
+  assert.match(clock, /index % 5 === 0/)
+  assert.match(clockStyles, /q-signin-clock__fallback-tick\.is-hour/)
+  assert.match(clockStyles, /transition: opacity 200ms ease/)
+})
