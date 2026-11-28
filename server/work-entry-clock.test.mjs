@@ -46,3 +46,27 @@ test('legacy Projects links open the new My projects destination', () => {
     'The old Projects URL should lead to the independent project list'
   )
 })
+
+test('starting a task opens its focused execution stage instead of leaving the user on the task list', () => {
+  assert.match(projects, /openTaskExecution\(task\)/)
+  assert.match(projects, /\?task=' \+ encodeURIComponent\(task\.id\) \+ '&stage=execution/)
+  assert.match(projects, /YOUR NEXT STAGE/)
+  assert.match(projects, /What needs to be delivered/)
+  assert.match(projects, /Definition of done/)
+  assert.match(projects, /Submit deliverable for review/)
+  assert.match(projects, /Continue task/)
+})
+
+test('the settings task can open project settings and return to its execution stage', () => {
+  assert.match(projects, /Open project settings/)
+  assert.match(projects, /section=settings/)
+  assert.match(projects, /Return to task/)
+  assert.match(projects, /id="sw-project-settings"/)
+})
+
+test('task evidence stays attached to the active task and reuses the existing review flow', () => {
+  assert.match(projects, /setArtifactTask\(task\.id\)/)
+  assert.match(projects, /setTab\('evidence'\)/)
+  assert.match(projects, /executionTaskArtifacts/)
+  assert.match(projects, /Complete tasks only after their evidence is reviewed/)
+})
