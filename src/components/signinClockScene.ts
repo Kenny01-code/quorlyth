@@ -46,6 +46,8 @@ export function mountSignInClock(canvas: HTMLCanvasElement, host: HTMLElement): 
   scene.add(glow)
 
   const dial = new Group()
+  // Keep the Three.js face visually aligned with the CSS fallback during the 520ms crossfade.
+  dial.scale.setScalar(0.73)
   scene.add(dial)
   const face = new Mesh(new CircleGeometry(0.82, 96), new MeshPhysicalMaterial({
     color: new Color(0xf5eee5), roughness: 0.35, metalness: 0.12,
