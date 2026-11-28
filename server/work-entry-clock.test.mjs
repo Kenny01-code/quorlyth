@@ -95,7 +95,7 @@ test('guided reviewers get a plain-language review process and evidence-specific
   assert.match(projects, /perform the exact scenario described by the task/)
   assert.match(projects, /Inspect the relevant changed files and test or build results/)
   assert.match(projects, /reviewCriterionHint\(criterion\)/)
-  assert.match(projects, /when saving or persistence is part of the requirement/)
+  assert.match(projects, /when saving or persistence is part of the requirement/i)
 })
 
 test('review checklists preserve author criteria, survive refresh and cannot carry checks onto changed criteria', () => {
@@ -110,5 +110,5 @@ test('human approval requires every review criterion while self-review remains b
   assert.match(projects, /status === 'approved' && \(!criteria\.length \|\| reviewChecklist\.some\(item => !item\.confirmed\)\)/)
   assert.match(projects, /artifact\.submittedBy!==a\.me\?\.id/)
   assert.match(projects, /cannot approve your own work/)
-  assert.match(projects, /status==='approved'[\s\S]*?allCriteriaConfirmed/)
+  assert.match(projects, /disabled=\{busy==='review-'\+artifact\.id\|\|!allCriteriaConfirmed\}/)
 })
