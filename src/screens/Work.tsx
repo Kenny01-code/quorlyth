@@ -9,8 +9,8 @@ import '../styles/work-hub.css'
 type WorkView = 'projects' | 'workspaces' | 'collaborations'
 
 const VIEWS: Array<{ id: WorkView; label: string; description: string }> = [
-  { id: 'projects', label: 'Projects', description: 'Turn selected ideas into deliverable outcomes.' },
-  { id: 'workspaces', label: 'Workspaces', description: 'Run independent projects, tasks and evidence.' },
+  { id: 'workspaces', label: 'My projects', description: 'Create a project and its private delivery space.' },
+  { id: 'projects', label: 'Community projects', description: 'Turn shared ideas into coordinated plans.' },
   { id: 'collaborations', label: 'Collaborations', description: 'Find teammates, track applications and work together.' },
 ]
 
@@ -18,7 +18,7 @@ export function Work({ onBuild }: { onBuild: (prompt: string) => void }) {
   const [params, setParams] = useSearchParams()
   const [buildPrompt, setBuildPrompt] = useState('')
   const requested = params.get('view') as WorkView | null
-  const active = VIEWS.some(view => view.id === requested) ? requested as WorkView : 'projects'
+  const active = VIEWS.some(view => view.id === requested) ? requested as WorkView : 'workspaces'
   const current = VIEWS.find(view => view.id === active)!
 
   const choose = (view: WorkView) => {
@@ -33,8 +33,8 @@ export function Work({ onBuild }: { onBuild: (prompt: string) => void }) {
       <section className="work-hub__intro">
         <div className="work-hub__copy">
           <p className="work-hub__eyebrow">THE QUORLYTH WORK SYSTEM</p>
-          <h1>Ideas become outcomes.</h1>
-          <p>Projects, independent workspaces and community collaborations now live under one Work destination. Your existing rooms, tasks, evidence and team access stay intact.</p>
+          <h1>Projects move from brief to delivery.</h1>
+          <p>Start an independent project with its own private delivery workspace, or organise a shared community idea. Both paths live here, with your existing tasks, evidence and team access kept connected.</p>
         </div>
         <form className="work-hub__build-panel" onSubmit={event => { event.preventDefault(); const prompt = buildPrompt.trim(); if (prompt) onBuild(prompt) }}>
           <label htmlFor="work-build-prompt">What do you want to build?</label>
