@@ -105,3 +105,28 @@ test('evidence viewer keeps the preview action connected to the opener for focus
   assert.match(preview, /ref=\{viewerCloseRef\} type="button" className="ql-evidence-viewer__close"/)
   assert.match(preview, /aria-label="Close evidence preview"/)
 })
+
+
+test('human evidence review is guided by task criteria and records each checked requirement', async () => {
+  const screen = await source('src/screens/StandaloneWorkspaces.tsx')
+  const styles = await source('src/styles/standalone-workspaces.css')
+  assert.match(screen, /function reviewCriteriaForTask\\(task\\?: WorkspaceTask\\)/)
+  assert.match(screen, /const reviewCriteria=reviewCriteriaForTask\\(artifactTask\\)/)
+  assert.match(screen, /sw-guided-review__criteria/)
+  assert.match(screen, /Tick each item only after checking the submitted evidence/)
+  assert.match(screen, /reviewChecklistDrafts/)
+  assert.match(screen, /reviewChecklist, reviewedAt: now/)
+  assert.match(screen, /Confirm each requirement against the submitted evidence before approving/)
+  assert.match(screen, /disabled=\\{busy==='review-'\\+artifact\\.id\\|\\|!allCriteriaConfirmed\\}/)
+  assert.match(screen, /submittedBy===a\\.me\\?\\.id/)
+  assert.match(screen, /another active project manager must review it/)
+  assert.match(styles, /\\.sw-guided-review__criterion\\.is-confirmed/)
+  assert.match(styles, /\\.sw-guided-review__rule/)
+})
+
+test('requesting changes requires useful feedback and approving requires every criterion to be checked', async () => {
+  const screen = await source('src/screens/StandaloneWorkspaces.tsx')
+  assert.match(screen, /status === 'approved' && \\(!criteria\\.length \\|\\| reviewChecklist\\.some\\(item => !item\\.confirmed\\)\\)/)
+  assert.match(screen, /status === 'changes_requested' && note\\.length < 4/)
+  assert.match(screen, /status, reviewNote: note, reviewChecklist, reviewedAt: now/)
+})
