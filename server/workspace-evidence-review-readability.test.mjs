@@ -120,7 +120,7 @@ test('human evidence review is guided by task criteria and records each checked 
   assert.ok(screen.includes('Confirm each requirement against the submitted evidence before approving'))
   assert.ok(screen.includes("disabled={busy==='review-'+artifact.id||!allCriteriaConfirmed}"))
   assert.ok(screen.includes('submittedBy===a.me?.id'))
-  assert.ok(screen.includes('another active project manager must review it'))
+  assert.ok(screen.includes('another active project manager to inspect it and make the independent decision'))
   assert.match(styles, /\.sw-guided-review__criterion\.is-confirmed/)
   assert.match(styles, /\.sw-guided-review__rule/)
 })
