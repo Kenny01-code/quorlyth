@@ -644,3 +644,65 @@
   color: #FFFCF6 !important;
   -webkit-text-fill-color: #FFFCF6 !important;
 }
+
+
+/* Dark workspace override: keep milestone cards and assignment controls on the existing dark canvas. */
+#root .ql-milestone-board .ql-milestone-card,
+#root .ql-milestone-board .ql-milestone-card__body {
+  color: #F0EAD9 !important;
+  background: transparent !important;
+  border-color: rgba(240,234,217,.15) !important;
+  box-shadow: none !important;
+}
+#root .ql-milestone-board .ql-milestone-card:hover .ql-milestone-card__body {
+  background: rgba(255,255,255,.025) !important;
+  border-color: rgba(240,234,217,.24) !important;
+}
+#root .ql-milestone-board .ql-milestone-card__body :is(.ql-eyebrow, h4, p, .ql-muted, .ql-status-chip, .ql-priority-chip, .ql-meta-chip, .ql-assignee-chip, .ql-milestone-reassign, .ql-milestone-reassign > summary, .ql-acceptance strong, .ql-acceptance p, .ql-blocker-note strong, .ql-blocker-note p) {
+  color: #F0EAD9 !important;
+  -webkit-text-fill-color: #F0EAD9 !important;
+}
+#root .ql-milestone-board .ql-assignee-picker,
+#root .ql-milestone-board .ql-assignee-picker > span,
+#root .ql-milestone-board .ql-assignee-picker > .ql-muted {
+  color: #F0EAD9 !important;
+  -webkit-text-fill-color: #F0EAD9 !important;
+}
+#root .ql-milestone-board .ql-assignee-picker__actions .ql-milestone-assignee-action,
+#root .ql-milestone-board .ql-assignee-picker__actions .ql-quiet-action {
+  color: #F0EAD9 !important;
+  -webkit-text-fill-color: #F0EAD9 !important;
+  background: rgba(255,255,255,.04) !important;
+  border: 1px solid rgba(240,234,217,.18) !important;
+  box-shadow: none !important;
+}
+#root .ql-milestone-board .ql-assignee-picker__actions .ql-milestone-assignee-action:hover:not(:disabled),
+#root .ql-milestone-board .ql-assignee-picker__actions .ql-quiet-action:hover:not(:disabled) {
+  background: rgba(249,115,22,.13) !important;
+  border-color: rgba(249,115,22,.48) !important;
+}
+#root .ql-milestone-board .ql-assignee-picker__list {
+  background: rgba(9,9,8,.92) !important;
+  border-color: rgba(240,234,217,.16) !important;
+}
+#root .ql-milestone-board .ql-assignee-picker__list .ql-assignee-option {
+  color: #F0EAD9 !important;
+  -webkit-text-fill-color: #F0EAD9 !important;
+  background: rgba(255,255,255,.025) !important;
+  border-color: rgba(240,234,217,.14) !important;
+}
+#root .ql-milestone-board .ql-assignee-picker__list .ql-assignee-option.is-selected,
+#root .ql-milestone-board .ql-assignee-picker__list .ql-assignee-option:has(input:checked) {
+  color: #F0EAD9 !important;
+  -webkit-text-fill-color: #F0EAD9 !important;
+  background: rgba(249,115,22,.16) !important;
+  border-color: #F97316 !important;
+}
+#root .ql-milestone-board .ql-assignee-picker__list .ql-assignee-option > span,
+#root .ql-milestone-board .ql-assignee-picker__list .ql-assignee-option > span small {
+  color: #F0EAD9 !important;
+  -webkit-text-fill-color: #F0EAD9 !important;
+}
+#root .ql-milestone-board .ql-assignee-picker__list .ql-assignee-option > span small {
+  opacity: .65 !important;
+}
