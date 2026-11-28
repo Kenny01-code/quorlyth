@@ -438,6 +438,7 @@ export function SignIn() {
           <form onSubmit={submit}>
             <h2 style={{ fontSize: 40 }}>{mode === 'signup' ? 'Create your account.' : mode === 'reset' ? 'Reset password.' : mode === 'otp' ? 'Enter your recovery code.' : mode === 'recovery' ? 'Choose a new password.' : 'Welcome.'}</h2>
             <p className="mut" style={{ marginTop: 10 }}>{mode === 'signup' ? 'Use your email to join the space.' : mode === 'reset' ? 'Choose how you want to recover your account.' : mode === 'otp' ? 'Enter the 6-digit code from the password recovery email.' : mode === 'recovery' ? 'Choose a new password for your account.' : 'Sign in to enter your space.'}</p>
+            {params.get('add') === '1' && mode === 'signin' && <p className="mut" style={{ marginTop: 12, padding: '11px 13px', border: '1px solid rgba(249,115,22,.24)', borderRadius: 12 }}>Add another account by signing in with a different email or Google account. Your previous account has been saved on this device.</p>}
             {mode === 'signin' && <button type="button" className="btn wide" style={{ marginTop: 22 }} onClick={() => { enterDemo(); nav('/dashboard') }}><Icon name="spark" size={16} />Explore Demo Space</button>}
             {(mode === 'signin' || mode === 'signup') && <>
               <button type="button" className="btn p wide" style={{ marginTop: 24 }} onClick={google}><GoogleG />Continue with Google</button>
