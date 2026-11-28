@@ -1,7 +1,9 @@
 import {
   AmbientLight,
   BoxGeometry,
+  CanvasTexture,
   CircleGeometry,
+  ExtrudeGeometry,
   Color,
   CylinderGeometry,
   DirectionalLight,
@@ -54,35 +56,100 @@ export function mountSignInClock(canvas: HTMLCanvasElement, dialElement: HTMLEle
   watch.scale.setScalar(0.81)
   scene.add(watch)
 
+  // Fine porcelain guilloché dial texture, generated locally so there are no external assets.
+  const dialTextureCanvas = document.createElement('canvas')
+  dialTextureCanvas.width = 512
+  dialTextureCanvas.height = 512
+  const dialContext = dialTextureCanvas.getContext('2d')
+  if (dialContext) {
+    const base = dialContext.createRadialGradient(196, 160, 24, 256, 256, 270)
+    base.addColorStop(0, '#fffdf8')
+    base.addColorStop(0.58, '#f5eee5')
+    base.addColorStop(1, '#e8d8c9')
+    dialContext.fillStyle = base
+    dialContext.fillRect(0, 0, 512, 512)
+    dialContext.save()
+    dialContext.translate(256, 256)
+    dialContext.strokeStyle = 'rgba(151, 91, 62, 0.075)'
+    dialContext.lineWidth = 1
+    // Very fine radial brushing visible only as a soft satin finish.
+    for (let index = 0; index < 180; index += 1) {
+      const angle = (Math.PI * 2 * index) / 180
+      dialContext.beginPath()
+      dialContext.moveTo(Math.cos(angle) * 154, Math.sin(angle) * 154)
+      dialContext.lineTo(Math.cos(angle) * 245, Math.sin(angle) * 245)
+      dialContext.stroke()
+    }
+    // Subtle guilloché rosette rings keep the dial from reading as a flat disc.
+    dialContext.strokeStyle = 'rgba(173, 111, 81, 0.055)'
+    dialContext.lineWidth = 1.1
+    for (let ring = 0; ring < 8; ring += 1) {
+      dialContext.beginPath()
+      for (let step = 0; step <= 720; step += 1) {
+        const angle = (step / 720) * Math.PI * 2
+        const radius = 112 + ring * 12 + Math.sin(angle * 12 + ring * 0.35) * 2.4
+        const x = Math.cos(angle) * radius
+        const y = Math.sin(angle) * radius
+        if (step === 0) dialContext.moveTo(x, y)
+        else dialContext.lineTo(x, y)
+      }
+      dialContext.stroke()
+    }
+    dialContext.restore()
+  }
+  const dialTexture = new CanvasTexture(dialTextureCanvas)
+  dialTexture.encoding = sRGBEncoding
+  dialTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4)
+
   const faceMaterial = new MeshPhysicalMaterial({
-    color: new Color(0xf5eee5),
-    roughness: 0.42,
-    metalness: 0.08,
-    clearcoat: 0.78,
-    clearcoatRoughness: 0.2,
+    color: new Color(0xffffff),
+    map: dialTexture,
+    roughness: 0.48,
+    metalness: 0.035,
+    clearcoat: 0.88,
+    clearcoatRoughness: 0.16,
   })
   const face = new Mesh(new CircleGeometry(0.82, 128), faceMaterial)
   face.position.z = -0.018
   watch.add(face)
 
-  // Concentric machined case, polished bezel and fine chapter ring.
-  const caseRim = new Mesh(new TorusGeometry(0.875, 0.064, 18, 128), new MeshPhysicalMaterial({
-    color: new Color(0xb65a39),
-    metalness: 0.88,
-    roughness: 0.24,
-    clearcoat: 1,
-    clearcoatRoughness: 0.12,
+  // Layered watch case: darkened underside, satin mid-case and polished copper bezel.
+  const caseUnderlay = new Mesh(new TorusGeometry(0.888, 0.078, 18, 144), new MeshPhysicalMaterial({
+    color: new Color(0x70402f),
+    metalness: 0.78,
+    roughness: 0.34,
+    clearcoat: 0.72,
   }))
-  caseRim.position.z = 0.006
+  caseUnderlay.position.z = -0.002
+  watch.add(caseUnderlay)
+
+  const caseRim = new Mesh(new TorusGeometry(0.875, 0.054, 20, 160), new MeshPhysicalMaterial({
+    color: new Color(0xc07856),
+    metalness: 0.92,
+    roughness: 0.19,
+    clearcoat: 1,
+    clearcoatRoughness: 0.085,
+  }))
+  caseRim.position.z = 0.009
   watch.add(caseRim)
 
-  const outerLip = new Mesh(new TorusGeometry(0.927, 0.012, 10, 128), new MeshPhysicalMaterial({
-    color: new Color(0x8d432d),
-    metalness: 0.86,
-    roughness: 0.28,
-    clearcoat: 0.9,
+  const polishedBezel = new Mesh(new TorusGeometry(0.828, 0.018, 12, 160), new MeshPhysicalMaterial({
+    color: new Color(0xe0aa87),
+    metalness: 0.94,
+    roughness: 0.14,
+    clearcoat: 1,
+    clearcoatRoughness: 0.055,
   }))
-  outerLip.position.z = 0.008
+  polishedBezel.position.z = 0.014
+  watch.add(polishedBezel)
+
+  const outerLip = new Mesh(new TorusGeometry(0.944, 0.009, 10, 144), new MeshPhysicalMaterial({
+    color: new Color(0x8d432d),
+    metalness: 0.9,
+    roughness: 0.24,
+    clearcoat: 0.95,
+  }))
+  outerLip.position.z = 0.005
   watch.add(outerLip)
 
   const chapterRing = new Mesh(new TorusGeometry(0.748, 0.007, 8, 128), new MeshPhysicalMaterial({
@@ -100,21 +167,63 @@ export function mountSignInClock(canvas: HTMLCanvasElement, dialElement: HTMLEle
     color: 0xc06442, metalness: 0.82, roughness: 0.22,
     clearcoat: 0.85,
   })
-  const minorMarkerGeometry = new BoxGeometry(0.011, 0.032, 0.009)
-  const majorMarkerGeometry = new BoxGeometry(0.022, 0.082, 0.014)
+  const minorMarkerGeometry = new BoxGeometry(0.009, 0.026, 0.008)
+  const lumeMaterial = new MeshPhysicalMaterial({
+    color: 0xf7e6c9,
+    emissive: new Color(0x7d5b3b),
+    emissiveIntensity: 0.075,
+    roughness: 0.3,
+    metalness: 0.12,
+  })
 
-  // Sixty minute divisions with longer, applied hour batons at each five-minute position.
+  function makeAppliedHourMarker(width: number, length: number) {
+    const shape = new Shape()
+    shape.moveTo(-width * 0.5, -length * 0.5)
+    shape.lineTo(-width * 0.34, length * 0.5)
+    shape.lineTo(width * 0.34, length * 0.5)
+    shape.lineTo(width * 0.5, -length * 0.5)
+    shape.closePath()
+    return new ExtrudeGeometry(shape, {
+      depth: 0.014,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      bevelSize: 0.004,
+      bevelThickness: 0.003,
+      steps: 1,
+    })
+  }
+
+  // Sixty printed minute divisions and twelve individually applied, bevelled hour indices.
   for (let index = 0; index < 60; index += 1) {
     const major = index % 5 === 0
     const angle = (Math.PI * 2 * index) / 60
-    const marker = new Mesh(
-      major ? majorMarkerGeometry : minorMarkerGeometry,
-      major ? majorMarkerMaterial : minorMarkerMaterial,
-    )
-    const radius = major ? 0.665 : 0.706
-    marker.position.set(Math.sin(angle) * radius, Math.cos(angle) * radius, 0.032)
-    marker.rotation.z = -angle
-    watch.add(marker)
+    if (major) {
+      const cardinal = index % 15 === 0
+      const width = cardinal ? 0.034 : 0.024
+      const length = cardinal ? 0.092 : 0.068
+      const marker = new Mesh(makeAppliedHourMarker(width, length), majorMarkerMaterial)
+      marker.position.set(Math.sin(angle) * 0.656, Math.cos(angle) * 0.656, 0.031)
+      marker.rotation.z = -angle
+      watch.add(marker)
+
+      const lume = new Mesh(new BoxGeometry(width * 0.2, length * 0.56, 0.004), lumeMaterial)
+      lume.position.set(Math.sin(angle) * 0.656, Math.cos(angle) * 0.656, 0.049)
+      lume.rotation.z = -angle
+      watch.add(lume)
+
+      // A double index at twelve gives the dial a quiet, recognisable orientation.
+      if (index === 0) {
+        const secondMarker = new Mesh(makeAppliedHourMarker(width * 0.55, length * 0.72), majorMarkerMaterial)
+        secondMarker.position.set(Math.sin(angle) * 0.656, Math.cos(angle) * 0.656 - 0.042, 0.031)
+        secondMarker.rotation.z = -angle
+        watch.add(secondMarker)
+      }
+    } else {
+      const marker = new Mesh(minorMarkerGeometry, minorMarkerMaterial)
+      marker.position.set(Math.sin(angle) * 0.713, Math.cos(angle) * 0.713, 0.028)
+      marker.rotation.z = -angle
+      watch.add(marker)
+    }
   }
 
   // Faceted dauphine-style hands, with a narrow counterbalanced seconds needle.
@@ -128,14 +237,25 @@ export function mountSignInClock(canvas: HTMLCanvasElement, dialElement: HTMLEle
     shape.closePath()
     const hand = new Group()
     hand.position.z = z
-    const body = new Mesh(new ShapeGeometry(shape), material)
+    const body = new Mesh(new ExtrudeGeometry(shape, {
+      depth: 0.012,
+      bevelEnabled: true,
+      bevelSegments: 3,
+      bevelSize: 0.004,
+      bevelThickness: 0.003,
+      steps: 1,
+    }), material)
     body.position.z = 0.002
     hand.add(body)
-    const spine = new Mesh(new BoxGeometry(0.003, length * 0.68, 0.003), new MeshPhysicalMaterial({
-      color: 0xf5eee5, metalness: 0.55, roughness: 0.25,
-      transparent: true, opacity: 0.68,
+    const spine = new Mesh(new BoxGeometry(0.004, length * 0.58, 0.003), new MeshPhysicalMaterial({
+      color: 0xf8e7d6,
+      metalness: 0.72,
+      roughness: 0.2,
+      clearcoat: 0.9,
+      transparent: true,
+      opacity: 0.82,
     }))
-    spine.position.set(0, length * 0.3, 0.004)
+    spine.position.set(0, length * 0.33, 0.018)
     hand.add(spine)
     watch.add(hand)
     return hand
@@ -154,11 +274,18 @@ export function mountSignInClock(canvas: HTMLCanvasElement, dialElement: HTMLEle
     shape.closePath()
     const hand = new Group()
     hand.position.z = 0.106
-    const body = new Mesh(new ShapeGeometry(shape), majorMarkerMaterial)
+    const body = new Mesh(new ExtrudeGeometry(shape, {
+      depth: 0.008,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      bevelSize: 0.002,
+      bevelThickness: 0.002,
+      steps: 1,
+    }), majorMarkerMaterial)
     body.position.z = 0.002
     hand.add(body)
-    const counterweight = new Mesh(new CircleGeometry(0.018, 24), majorMarkerMaterial)
-    counterweight.position.set(0, -0.07, 0.004)
+    const counterweight = new Mesh(new TorusGeometry(0.014, 0.004, 8, 24), majorMarkerMaterial)
+    counterweight.position.set(0, -0.07, 0.006)
     hand.add(counterweight)
     watch.add(hand)
     return hand
@@ -180,19 +307,32 @@ export function mountSignInClock(canvas: HTMLCanvasElement, dialElement: HTMLEle
   pivot.position.z = 0.139
   watch.add(pivot)
 
-  // A restrained crystal sheen sits above the hands without adding a decorative orbit.
-  const crystal = new Mesh(new CircleGeometry(0.812, 96), new MeshPhysicalMaterial({
+  // Sapphire crystal: a barely-there clear layer with one restrained curved studio reflection.
+  const crystal = new Mesh(new CircleGeometry(0.812, 128), new MeshPhysicalMaterial({
     color: 0xffffff,
-    roughness: 0.12,
+    roughness: 0.1,
     metalness: 0,
     clearcoat: 1,
-    clearcoatRoughness: 0.06,
+    clearcoatRoughness: 0.035,
     transparent: true,
-    opacity: 0.075,
+    opacity: 0.035,
     depthWrite: false,
   }))
-  crystal.position.z = 0.118
+  crystal.position.z = 0.153
   watch.add(crystal)
+
+  const crystalReflection = new Mesh(new TorusGeometry(0.57, 0.006, 6, 88, Math.PI * 0.52), new MeshPhysicalMaterial({
+    color: 0xfff8ed,
+    roughness: 0.12,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 0.28,
+    clearcoat: 1,
+    depthWrite: false,
+  }))
+  crystalReflection.position.set(-0.055, 0.045, 0.156)
+  crystalReflection.rotation.z = Math.PI * 0.22
+  watch.add(crystalReflection)
 
   let alive = true
   let active = true
@@ -276,8 +416,14 @@ export function mountSignInClock(canvas: HTMLCanvasElement, dialElement: HTMLEle
       const mesh = object as Mesh
       if (mesh.geometry?.dispose) mesh.geometry.dispose()
       const material = mesh.material
-      if (Array.isArray(material)) material.forEach(item => item.dispose())
-      else if (material) material.dispose()
+      if (Array.isArray(material)) material.forEach(item => {
+        item.map?.dispose()
+        item.dispose()
+      })
+      else if (material) {
+        material.map?.dispose()
+        material.dispose()
+      }
     })
     renderer.dispose()
   }
