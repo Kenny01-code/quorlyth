@@ -3,6 +3,7 @@ import {
   BoxGeometry,
   CircleGeometry,
   Color,
+  CylinderGeometry,
   DirectionalLight,
   Group,
   Mesh,
