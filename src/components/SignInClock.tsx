@@ -47,12 +47,7 @@ export function SignInClock() {
     let cancelled = false
     let requested = false
     let dispose: (() => void) | undefined
-    let idleHandle: number | null = null
-    let fallbackTimer: number | null = null
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number
-      cancelIdleCallback?: (handle: number) => void
-    }
+    let mountFrame: number | null = null
 
     const mount = async () => {
       if (requested || cancelled) return
@@ -60,6 +55,8 @@ export function SignInClock() {
       try {
         const { mountSignInClock } = await import('./signinClockScene')
         if (cancelled) return
+        // The scene performs its first render before we reveal the WebGL layer.
+        // This keeps the CSS dial visible until the polished dial is actually ready.
         dispose = mountSignInClock(surface, dialElement)
         setReady(true)
       } catch {
@@ -67,18 +64,17 @@ export function SignInClock() {
       }
     }
     const scheduleMount = () => {
-      if (requested || cancelled) return
-      if (typeof idleWindow.requestIdleCallback === 'function') {
-        idleHandle = idleWindow.requestIdleCallback(() => { void mount() }, { timeout: 1200 })
-      } else {
-        fallbackTimer = window.setTimeout(() => { void mount() }, 180)
-      }
+      if (requested || cancelled || mountFrame !== null) return
+      // Start as soon as the dial enters view instead of waiting for an idle
+      // callback (which can be delayed by up to 1.2 seconds on busy devices).
+      mountFrame = window.requestAnimationFrame(() => {
+        mountFrame = null
+        void mount()
+      })
     }
     const cancelScheduledMount = () => {
-      if (idleHandle !== null) idleWindow.cancelIdleCallback?.(idleHandle)
-      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
-      idleHandle = null
-      fallbackTimer = null
+      if (mountFrame !== null) window.cancelAnimationFrame(mountFrame)
+      mountFrame = null
     }
 
     if (typeof IntersectionObserver === 'undefined') scheduleMount()
@@ -108,6 +104,13 @@ export function SignInClock() {
     <aside ref={host} className={'q-signin-clock' + (ready ? ' is-ready' : '')} aria-label={'Current local time ' + time.full}>
       <div ref={dialHost} className="q-signin-clock__dial" aria-hidden="true">
         <div className="q-signin-clock__fallback">
+          {Array.from({ length: 60 }, (_, index) => (
+            <i
+              key={index}
+              className={'q-signin-clock__fallback-tick' + (index % 5 === 0 ? ' is-hour' : '') + (index % 15 === 0 ? ' is-cardinal' : '')}
+              style={{ transform: 'translateX(-50%) rotate(' + index * 6 + 'deg)' }}
+            />
+          ))}
           <i className="q-signin-clock__fallback-hour" style={{ transform: 'translateX(-50%) rotate(' + time.hourAngle + 'rad)' }} />
           <i className="q-signin-clock__fallback-minute" style={{ transform: 'translateX(-50%) rotate(' + time.minuteAngle + 'rad)' }} />
           <i className="q-signin-clock__fallback-second" style={{ transform: 'translateX(-50%) rotate(' + time.secondAngle + 'rad)' }} />
