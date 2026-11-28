@@ -1319,3 +1319,10 @@ details.sw-task-reassign{display:block;padding:8px 0 0;color:rgba(241,241,244,.7
 .sw-team-member .sw-manager-track__apply{justify-self:start;margin:0;padding:6px 8px;border:1px solid rgba(249,115,22,.35);border-radius:8px;background:rgba(249,115,22,.08);color:#ffb17e;font:inherit;font-size:9px;font-weight:650;cursor:pointer}
 .sw-team-member .sw-manager-track__apply:disabled{opacity:.55;cursor:wait}
 .sw-room-members .sw-assignment-request{border-color:rgba(249,115,22,.24);background:rgba(249,115,22,.055)}
+
+
+.sw-manager-invitation{display:grid;gap:10px;margin:10px 0;padding:13px;border:1px solid rgba(249,115,22,.32);border-radius:13px;background:rgba(249,115,22,.075)}
+.sw-manager-invitation>div:first-child{display:grid;gap:4px}
+.sw-manager-invitation strong{color:#F0EAD9;font-size:11px}
+.sw-manager-invitation small{color:rgba(240,234,217,.68);font-size:10px;line-height:1.55}
+.sw-manager-invitation .acts{margin:0}
