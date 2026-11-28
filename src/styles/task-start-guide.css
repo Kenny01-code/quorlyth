@@ -1,4 +1,4 @@
-.qth-task-start-guide{display:grid;gap:0;margin:12px 0;padding:10px 12px;border:1px solid rgba(239,120,75,.22);border-radius:13px;background:linear-gradient(135deg,rgba(239,120,75,.075),rgba(255,255,255,.018))}
+.qth-task-start-guide{display:grid;gap:0;margin:8px 0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 .qth-task-start-guide__trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:2px 0;border:0;background:transparent;color:var(--ink,#f6f3ed);font:inherit;font-size:12px;font-weight:650;text-align:left;cursor:pointer}
 .qth-task-start-guide__trigger>span{display:inline-flex;align-items:center;gap:8px;min-width:0}
 .qth-task-start-guide__trigger svg:first-child{color:#ef784b}
