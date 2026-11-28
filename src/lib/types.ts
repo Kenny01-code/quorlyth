@@ -19,6 +19,7 @@ export interface ChatAttachment {
   uploadedAt: number
   kind?: 'file' | 'voice'
   durationMs?: number
+  caption?: string
 }
 export interface Comment { id: string; authorId: string; text: string; at: number; parentId?: string; mentionedUserIds?: string[]; attachments?: ChatAttachment[] }
 export type YouTubeSignalStatus = 'available' | 'partial' | 'no_results' | 'not_configured' | 'quota_exceeded' | 'budget_limited' | 'unavailable' | 'invalid_query'
