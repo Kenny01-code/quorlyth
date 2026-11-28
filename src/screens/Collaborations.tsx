@@ -283,6 +283,7 @@ function Workspace() {
   const comments = useComments(id || null)
   const [reply, setReply] = useState('')
   const [replyFiles, setReplyFiles] = useState<File[]>([])
+  const [replyFileCaptions, setReplyFileCaptions] = useState<string[]>([])
   const [replyVoiceNote, setReplyVoiceNote] = useState<VoiceNoteDraft | null>(null)
   const [replyTo, setReplyTo] = useState<string | null>(null)
   const [mentionedUserIds, setMentionedUserIds] = useState<string[]>([])
@@ -732,10 +733,12 @@ function Workspace() {
     setBusy(true)
     const uploaded: ChatAttachment[] = []
     try {
-      for (const file of mediaFiles) {
+      for (let index = 0; index < mediaFiles.length; index++) {
+        const file = mediaFiles[index]
         if (!a.backend?.uploadChatFile) throw new Error('Secure discussion uploads are not available for this session. Refresh or sign in again.')
         const path = await a.backend.uploadChatFile(id, file)
         const isVoice = !!replyVoiceNote && file === replyVoiceNote.file
+        const caption = index < replyFiles.length ? (replyFileCaptions[index] || '').trim().slice(0, 600) : ''
         uploaded.push({
           path,
           name: file.name,
@@ -743,6 +746,7 @@ function Workspace() {
           size: file.size,
           uploadedAt: Date.now(),
           kind: isVoice ? 'voice' : 'file',
+          ...(caption ? { caption } : {}),
           ...(isVoice && replyVoiceNote ? { durationMs: replyVoiceNote.durationMs } : {}),
         })
       }
@@ -751,6 +755,7 @@ function Workspace() {
       if (ok) {
         setReply('')
         setReplyFiles([])
+        setReplyFileCaptions([])
         setReplyVoiceNote(null)
         setReplyTo(null)
         setMentionedUserIds([])
@@ -1095,8 +1100,8 @@ function Workspace() {
                     </button>)
                     : <p className="dim" style={{ padding: 8, fontSize: 12 }}>{mentionPeople.length ? 'No matching people. Try another name.' : 'No participants are visible yet. Refresh the workspace and try again.'}</p>}
                 </div>}
+                <ChatMediaComposer files={replyFiles} onFilesChange={setReplyFiles} captions={replyFileCaptions} onCaptionsChange={setReplyFileCaptions} voiceNote={replyVoiceNote} onVoiceNoteChange={setReplyVoiceNote} disabled={busy} />
               </div>
-              <ChatMediaComposer files={replyFiles} onFilesChange={setReplyFiles} voiceNote={replyVoiceNote} onVoiceNoteChange={setReplyVoiceNote} disabled={busy} />
               <p className="dim" style={{ fontSize: 11, margin: '8px 0 10px' }}>Replies stay connected to the idea. Mentioned people are recorded with the message.</p>
               <div className="acts" style={{ margin: 0 }}>
                 <button className="btn p" disabled={busy || (!reply.trim() && !replyFiles.length && !replyVoiceNote)}><QuorlythGlyph name="send" size={14} />{busy ? 'Posting…' : replyTo ? 'Post reply' : 'Post update'}</button>
