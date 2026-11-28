@@ -515,6 +515,13 @@ function WorkspaceProjectView() {
   const [artifactUrl, setArtifactUrl] = useState('')
   const [artifactSummary, setArtifactSummary] = useState('')
   const [artifactFiles, setArtifactFiles] = useState<File[]>([])
+  const [artifactFilePreviews, setArtifactFilePreviews] = useState<{ file: File; url: string }[]>([])
+
+  useEffect(() => {
+    const previews = artifactFiles.map(file => ({ file, url: URL.createObjectURL(file) }))
+    setArtifactFilePreviews(previews)
+    return () => previews.forEach(preview => URL.revokeObjectURL(preview.url))
+  }, [artifactFiles])
   const selectedEvidenceTask = projectTasks.find(task => task.id === artifactTask)
   const selectedEvidenceAssignees = selectedEvidenceTask ? assignedTaskIds(selectedEvidenceTask) : []
   const canSubmitSelectedTaskEvidence = !!selectedEvidenceTask
@@ -1470,7 +1477,21 @@ function WorkspaceProjectView() {
           <label className="sw-field"><span>Which task does this support?</span><select required value={artifactTask} onChange={e=>setArtifactTask(e.target.value)}><option value="">Choose a task</option>{projectTasks.filter(task=>task.status!=='done').map(task=><option key={task.id} value={task.id}>{task.title}</option>)}</select></label>
           <label className="sw-field"><span>Evidence type</span><select value={artifactType} onChange={e=>setArtifactType(e.target.value as 'github'|'link'|'document'|'demo'|'file')}><option value="github">GitHub commit or pull request · API checked</option><option value="file">Private file attachments · AI review</option><option value="demo">Demo or prototype link · AI review</option><option value="document">Document or report link · AI review</option><option value="link">Other project deliverable link · AI review</option></select></label>
           {artifactType==='file'
-            ? <label className="sw-field"><span>Private evidence files</span><input type="file" required multiple accept="image/*,video/*,audio/*,application/pdf,text/plain,text/markdown,text/csv,application/json,application/zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={e=>setArtifactFiles(Array.from(e.currentTarget.files || []).slice(0,8))}/><small className="sw-muted">Up to 8 files · 25 MB each · private to this workspace</small>{artifactFiles.length>0&&<span className="sw-selected-files">{artifactFiles.map(file=>file.name).join(' · ')}</span>}</label>
+            ? <>
+                <label className="sw-field"><span>Private evidence files</span><input type="file" required multiple accept="image/*,video/*,audio/*,application/pdf,text/plain,text/markdown,text/csv,application/json,application/zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={e=>setArtifactFiles(Array.from(e.currentTarget.files || []).slice(0,8))}/><small className="sw-muted">Up to 8 files · 25 MB each · private to this workspace</small></label>
+                {artifactFilePreviews.length > 0 && <section className="sw-selected-evidence-previews" aria-label="Selected evidence previews">
+                  <div className="sw-selected-evidence-previews__heading"><strong>Preview before submission</strong><small>{artifactFilePreviews.length} file{artifactFilePreviews.length === 1 ? '' : 's'} selected. Remove any file you do not want to upload.</small></div>
+                  <div className="sw-selected-evidence-previews__grid">
+                    {artifactFilePreviews.map(({ file, url }, index) => <article className="sw-selected-evidence-preview" key={file.name + '-' + file.lastModified + '-' + index}>
+                      <div className="sw-selected-evidence-preview__top">
+                        <div><strong title={file.name}>{file.name}</strong><small>{file.size < 1024 * 1024 ? Math.round(file.size / 1024) + ' KB' : (file.size / (1024 * 1024)).toFixed(1) + ' MB'} · {file.type || 'File'}</small></div>
+                        <button type="button" className="sw-selected-evidence-preview__remove" onClick={() => setArtifactFiles(current => current.filter((_, fileIndex) => fileIndex !== index))} aria-label={'Remove ' + file.name}>Remove</button>
+                      </div>
+                      <EvidencePreview url={url} name={file.name} mimeType={file.type} compact={false} />
+                    </article>)}
+                  </div>
+                </section>}
+              </>
             : <label className="sw-field"><span>{artifactType==='github'?'GitHub commit or pull request URL':'HTTPS evidence URL'}</span><input required type="url" value={artifactUrl} onChange={e=>setArtifactUrl(e.target.value)} placeholder={artifactType==='github'?'https://github.com/owner/repo/pull/42':'https://…'} /></label>}
           {artifactType!=='github'&&<label className="sw-field"><span>What does this evidence demonstrate?</span><textarea required rows={3} minLength={8} maxLength={1200} value={artifactSummary} onChange={e=>setArtifactSummary(e.target.value)} placeholder="Explain what this evidence demonstrates and how it meets the task criteria." /></label>}
           <p className="sw-muted">{artifactType==='github'?'GitHub checks the connected public repository and source record. This confirms the record exists, not that its author owns the Quorlyth account.':artifactType==='file'?'These files are privately uploaded and are not independently source-verified. Quorlyth AI will decide from the task criteria and file metadata; it cannot claim to have opened private file contents. An authorised manager can override the decision.':'This link is contributor-submitted evidence, not source-verified. Quorlyth AI will decide from the task criteria and supplied description; it will not claim that the external link works. An authorised manager can override the decision.'}</p>
