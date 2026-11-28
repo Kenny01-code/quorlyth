@@ -51,7 +51,7 @@ export interface CommunityAIOrganizerRequest { id: string; cid: string; userId: 
 export interface Decision { id: string; status: 'approved' | 'declined'; at: number }
 export type VolunteerStatus = 'pending' | 'accepted' | 'declined'
 export interface VolunteerApplication { id: string; ideaId: string; applicantId: string; message?: string; status: VolunteerStatus; at: number; reviewedAt?: number; reviewedBy?: string }
-export interface Project { id: string; ideaId: string; summary: string; status: 'active' | 'completed'; createdBy: string; at: number; updatedAt?: number; dueAt?: number | null; aiOrganizerGenerated?: boolean }
+export interface Project { id: string; ideaId: string; title?: string; summary: string; status: 'active' | 'completed'; createdBy: string; at: number; updatedAt?: number; dueAt?: number | null; aiOrganizerGenerated?: boolean }
 export type MilestonePriority = 'low' | 'normal' | 'high' | 'critical'
 export interface Milestone { id: string; projectId: string; title: string; description?: string; status: 'todo' | 'in_progress' | 'done'; createdBy: string; at: number; updatedAt?: number; priority?: MilestonePriority; dueAt?: number | null; assigneeId?: string | null; assigneeIds?: string[]; acceptanceCriteria?: string; blocked?: boolean; blockedNote?: string; aiOrganized?: boolean; workspaceTaskId?: string; evidenceArtifactId?: string }
 export type MilestoneDetails = Partial<Pick<Milestone, 'priority' | 'dueAt' | 'assigneeId' | 'assigneeIds' | 'acceptanceCriteria' | 'blocked' | 'blockedNote' | 'aiOrganized'>>
