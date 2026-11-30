@@ -101,12 +101,12 @@ function requestHtml(url, address) {
     }
     const request = transport.request({
       protocol: url.protocol,
-      hostname: url.hostname,
+      hostname: url.hostname.replace(/^\[|\]$/g, ''),
       port: url.port || (url.protocol === 'https:' ? 443 : 80),
       method: 'GET',
       path: url.pathname + url.search,
       agent: false,
-      servername: url.protocol === 'https:' ? url.hostname : undefined,
+      servername: url.protocol === 'https:' && !isIP(url.hostname.replace(/^\[|\]$/g, '')) ? url.hostname : undefined,
       lookup: (_hostname, options, callback) => {
         const done = typeof options === 'function' ? options : callback
         done(null, address.address, address.family || isIP(address.address))
@@ -200,11 +200,9 @@ function decodeEntities(value) {
 }
 
 function attribute(tag, name) {
-  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\  const match = tag.match(new RegExp('(?:^|\\s)' + name + '\\s*=\\s*(?:"([^"]*)"|\\'([^\\']*)\\'|([^\\s>]+))', 'i'))')
-  const match = tag.match(new RegExp(`(?:^|\\s)${escapedName}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))
+  const match = tag.match(new RegExp('(?:^|\\s)' + name + '\\s*=\\s*(?:"([^"]*)"|\\x27([^\\x27]*)\\x27|([^\\s>]+))', 'i'))
   return match ? decodeEntities(match[1] ?? match[2] ?? match[3] ?? '') : ''
 }
-
 function clipped(value, max) {
   return decodeEntities(value).slice(0, max)
 }
