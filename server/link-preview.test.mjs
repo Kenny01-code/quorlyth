@@ -32,13 +32,15 @@ test('public IP filtering blocks private, loopback, link-local, reserved and doc
 })
 
 test('Open Graph and Twitter metadata are extracted, decoded and clipped', () => {
-  const html = \`<!doctype html><html><head>
-    <title>Fallback title</title>
-    <meta property="og:title" content="A &amp; B project">
-    <meta property="og:description" content="An example description">
-    <meta property="og:site_name" content="Example Studio">
-    <meta property="og:image" content="/images/cover.jpg">
-  </head></html>\`
+  const html = [
+    '<!doctype html><html><head>',
+    '<title>Fallback title</title>',
+    '<meta property="og:title" content="A &amp; B project">',
+    '<meta property="og:description" content="An example description">',
+    '<meta property="og:site_name" content="Example Studio">',
+    '<meta property="og:image" content="/images/cover.jpg">',
+    '</head></html>',
+  ].join('')
   assert.deepEqual(parseOpenGraph(html, new URL('https://example.com/portfolio')), {
     url: 'https://example.com/portfolio',
     title: 'A & B project',
