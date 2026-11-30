@@ -1,23 +1,100 @@
-.q-offline-status {
+#root .q-offline-status {
   position: fixed;
   z-index: 10000;
-  top: max(12px, env(safe-area-inset-top));
+  top: calc(env(safe-area-inset-top, 0px) + 64px);
   left: 50%;
   display: flex;
   align-items: center;
-  gap: 9px;
-  max-width: min(720px, calc(100vw - 24px));
-  padding: 10px 15px;
-  transform: translateX(-50%);
-  border: 1px solid rgba(255, 151, 85, .36);
-  border-radius: 12px;
-  color: #fff3e9;
-  background: rgba(31, 24, 20, .96);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, .32);
-  font-size: 12px;
-  font-weight: 650;
-  backdrop-filter: blur(18px);
+  gap: 10px;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 20px));
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 164, 119, .34);
+  border-radius: 17px;
+  color: #fff5ed;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(255, 164, 119, .24), transparent 66%),
+    linear-gradient(138deg, rgba(111, 48, 28, .92), rgba(37, 22, 18, .88) 58%, rgba(174, 72, 41, .82));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 227, 210, .2),
+    0 18px 45px -24px rgba(0, 0, 0, .82),
+    0 5px 18px rgba(122, 45, 22, .18);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  transform: translate3d(-50%, 0, 0);
+  animation: qOfflineEnter 320ms cubic-bezier(.18, .78, .18, 1) both;
+  pointer-events: none;
 }
-.q-offline-status > span { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #ff9a57; box-shadow: 0 0 12px rgba(255, 154, 87, .55); }
-.q-offline-status i { color: #c9c0ba; font-size: 11px; font-style: normal; font-weight: 450; }
-@media (max-width: 600px) { .q-offline-status { align-items: flex-start; flex-wrap: wrap; gap: 4px 8px; } .q-offline-status i { flex-basis: 100%; padding-left: 15px; } }
+
+#root .q-offline-status.is-leaving {
+  opacity: 0;
+  transform: translate3d(-50%, -9px, 0) scale(.97);
+  transition: opacity 260ms ease, transform 260ms cubic-bezier(.2, .7, .2, 1);
+}
+
+.q-offline-status__signal {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  place-items: center;
+  border: 1px solid rgba(255, 206, 177, .23);
+  border-radius: 9px;
+  background: rgba(255, 183, 143, .1);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 222, .12);
+}
+
+.q-offline-status__signal i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffb27e;
+  box-shadow: 0 0 11px rgba(255, 143, 91, .78);
+}
+
+.q-offline-status[data-state="online"] .q-offline-status__signal i {
+  background: #a9e7c1;
+  box-shadow: 0 0 11px rgba(127, 224, 164, .7);
+}
+
+.q-offline-status__copy {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.q-offline-status__copy strong {
+  color: #fff6ef;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.q-offline-status__copy small {
+  color: rgba(255, 235, 222, .76);
+  font-size: 10px;
+  font-weight: 450;
+  line-height: 1.4;
+}
+
+@keyframes qOfflineEnter {
+  from { opacity: 0; transform: translate3d(-50%, -11px, 0) scale(.97); }
+  to { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
+}
+
+@media (max-width: 520px) {
+  #root .q-offline-status {
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    max-width: calc(100vw - 24px);
+    padding: 9px 11px;
+    border-radius: 14px;
+  }
+  .q-offline-status__signal { width: 22px; height: 22px; flex-basis: 22px; }
+  .q-offline-status__copy strong { font-size: 11px; }
+  .q-offline-status__copy small { font-size: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root .q-offline-status { animation: none; transition: none; }
+}
