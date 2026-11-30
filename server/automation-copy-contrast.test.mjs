@@ -42,7 +42,7 @@ test('automation integrations show recognizable inline SVG marks in selection, c
     source('src/styles/automation-ai.css'),
   ])
   for (const name of ['github','discord','slack','google','hubspot','airtable','linear']) {
-    assert.match(brand, new RegExp(name + ':\\s*\\''))
+    assert.ok(brand.includes(name + ": '"), 'Missing inline SVG path for ' + name)
   }
   assert.match(connections, /<AutomationProviderIcon provider=\{provider\.id\} \/>/)
   assert.match(connections, /baseUrl=\{connection\.base_url\} name=\{connection\.name\}/)
