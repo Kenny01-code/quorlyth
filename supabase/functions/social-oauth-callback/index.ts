@@ -78,11 +78,33 @@ async function exchange(provider: string, code: string, callback: string, state:
       headers:{"Content-Type":"application/x-www-form-urlencoded",Authorization:basicAuth(config.clientId,config.clientSecret)},
       body,
     });
+  } else if(provider==="google") {
+    const body=new URLSearchParams({
+      grant_type:"authorization_code",code,redirect_uri:callback,
+      client_id:config.clientId,client_secret:config.clientSecret,
+    });
+    response=await fetch("https://oauth2.googleapis.com/token",{
+      method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body,
+    });
+  } else if(provider==="slack") {
+    const body=new URLSearchParams({
+      code,redirect_uri:callback,client_id:config.clientId,client_secret:config.clientSecret,
+    });
+    response=await fetch("https://slack.com/api/oauth.v2.access",{
+      method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body,
+    });
+  } else if(provider==="github") {
+    const body=new URLSearchParams({
+      code,redirect_uri:callback,client_id:config.clientId,client_secret:config.clientSecret,
+    });
+    response=await fetch("https://github.com/login/oauth/access_token",{
+      method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded",Accept:"application/json"},body,
+    });
   } else {
     throw new Error("Unsupported social provider.");
   }
   const token=await response.json().catch(()=>({}));
-  if(!response.ok||!token.access_token) {
+  if(!response.ok||!token.access_token||token.ok===false) {
     const detail=String(token.error_description||token.message||token.error||"");
     throw new Error(detail.slice(0,260)||("The "+provider+" authorization code could not be exchanged."));
   }
@@ -191,6 +213,57 @@ async function connectPinterest(userId:string,token:Json) {
   });
 }
 
+
+async function connectGoogle(userId:string,token:Json) {
+  const response=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{
+    headers:{Authorization:"Bearer "+token.access_token},
+  });
+  const account=await response.json().catch(()=>({}));
+  if(!response.ok||!account.sub) throw new Error("Google authorized Quorlyth, but the Google account profile could not be loaded.");
+  await saveConnection({
+    userId,provider:"google",accountId:String(account.sub),
+    accountName:String(account.name||account.email||"Google account"),
+    username:String(account.email||""),
+    accessToken:token.access_token,refreshToken:token.refresh_token,
+    expiresAt:expiry(token.expires_in),refreshExpiresAt:expiry(token.refresh_token_expires_in),
+    scopes:String(token.scope||"").split(" ").filter(Boolean),
+    metadata:{email:String(account.email||""),emailVerified:account.email_verified===true,profileImageUrl:String(account.picture||"")},
+  });
+}
+
+async function connectSlack(userId:string,token:Json) {
+  if(token.ok!==true||!token.team?.id||!token.access_token) {
+    throw new Error(String(token.error||"Slack did not return an installed workspace and bot connection."));
+  }
+  const team=token.team;
+  await saveConnection({
+    userId,provider:"slack",accountId:String(team.id),
+    accountName:String(team.name||"Slack workspace"),
+    username:String(token.bot_user_id||token.authed_user?.id||""),
+    accessToken:token.access_token,refreshToken:token.refresh_token,
+    expiresAt:expiry(token.expires_in),refreshExpiresAt:expiry(token.refresh_token_expires_in),
+    scopes:String(token.scope||"").split(",").filter(Boolean),
+    metadata:{teamId:String(team.id),teamName:String(team.name||""),botUserId:String(token.bot_user_id||""),appId:String(token.app_id||"")},
+  });
+}
+
+async function connectGitHub(userId:string,token:Json) {
+  const response=await fetch("https://api.github.com/user",{
+    headers:{Authorization:"Bearer "+token.access_token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"Quorlyth"},
+  });
+  const account=await response.json().catch(()=>({}));
+  if(!response.ok||!account.id||!account.login) throw new Error("GitHub authorized Quorlyth, but the account profile could not be loaded.");
+  await saveConnection({
+    userId,provider:"github",accountId:String(account.id),
+    accountName:String(account.name||account.login),
+    username:String(account.login),
+    accessToken:token.access_token,refreshToken:token.refresh_token,
+    expiresAt:expiry(token.expires_in),refreshExpiresAt:expiry(token.refresh_token_expires_in),
+    scopes:String(token.scope||"").split(",").filter(Boolean),
+    metadata:{login:String(account.login),profileUrl:String(account.html_url||""),avatarUrl:String(account.avatar_url||"")},
+  });
+}
+
 Deno.serve(async(req:Request)=>{
   if(req.method!=="GET") return new Response("Method not allowed",{status:405});
   if(!PROJECT_URL||!SERVICE_KEY) return new Response("Social OAuth callback is not configured.",{status:500});
@@ -216,6 +289,9 @@ Deno.serve(async(req:Request)=>{
     else if(provider==="linkedin") await connectLinkedIn(state.user_id,token);
     else if(provider==="meta") await connectMeta(state.user_id,token);
     else if(provider==="pinterest") await connectPinterest(state.user_id,token);
+    else if(provider==="google") await connectGoogle(state.user_id,token);
+    else if(provider==="slack") await connectSlack(state.user_id,token);
+    else if(provider==="github") await connectGitHub(state.user_id,token);
     return redirect(returnTo,{oauth:"connected",provider});
   } catch(error) {
     const message=error instanceof Error?error.message.slice(0,220):"Could not complete social account authorization.";
