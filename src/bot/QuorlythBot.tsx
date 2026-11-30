@@ -18,7 +18,6 @@ import { cn, slug, when } from '../lib/util'
 import { askJson, prefetchElevenLabsSpeech, speakText, startRealtime, stopSpeechPlayback, streamChat } from '../ai/client'
 import type { SpeechPlayback } from '../ai/client'
 import type { RobotApi } from './Robot'
-import { Orb } from './Orb'
 import { ChatMenu } from './ChatMenu'
 import { BotViews } from './views'
 import { BotOperatingViews } from './BotOperatingViews'
@@ -366,8 +365,6 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
   const ph = usePlaceholder(role, open && view === 'chat' && !input)
   const project = bd.projects.find(p => p.id === pj) || null
   const theme = 'burnished'
-  // One Quorlyth-orange orb lives beneath the composer during voice activity.
-  const voiceOrbVisible = view === 'chat' && bs.robot && (!!live || speechState === 'playing' || voiceStudioSpeaking)
   const narrow = mode === 'compact' || viewportNarrow || (mode === 'custom' && !!size && size.w <= 900)
   const wide = !narrow
   const closeSidebar = () => {
@@ -4266,43 +4263,19 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
               {view === 'chat' && (
                 <div className={cn('bc', 'qbot-home-composer')}>
                   {slash.length > 0 && <div className="bsl">{slash.map((s, i) => <button key={s.id} className={cn('bsi', i === slashSel && 'on')} onClick={() => { setInput(''); if (s.id === 'find' || s.id === 'improve') setInput('/' + s.id + ' '); else skill(s.id) }}><Icon name={s.icon} size={16} /><b>/{s.id}</b><span className="dim">{s.d}</span></button>)}</div>}
-                  <div className="ast-q">
-                    {tour >= 0 && <><button className="chip on" onClick={() => { const steps = a.owner ? TOUR_OWNER : TOUR_MEMBER; setTour(tour + 1); step(steps, tour + 1) }}>Next</button><button className="chip" onClick={() => { setTour(-1); robot.current?.set('rest') }}>End tour</button></>}
-                  </div>
+                  {tour >= 0 && <div className="ast-q"><button className="chip on" onClick={() => { const steps = a.owner ? TOUR_OWNER : TOUR_MEMBER; setTour(tour + 1); step(steps, tour + 1) }}>Next</button><button className="chip" onClick={() => { setTour(-1); robot.current?.set('rest') }}>End tour</button></div>}
                   <div className={cn('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home')}>
-                    <button type="button" className="qbot-composer-plus" aria-label="Open Quorlyth plugins" title="Plugins and tools" onClick={() => { stopLive(); stopVoice(); setView('skills') }}><Icon name="plus" size={17} /></button>
+                    <button type="button" className="qbot-composer-plus" aria-label="Open tools" title="Tools and skills" onClick={() => { stopLive(); stopVoice(); setView('skills') }}><Icon name="plus" size={17} /></button>
                     <textarea rows={1} value={input} placeholder={ph || 'How can I help you today?'} aria-label="Message" onChange={e => setInput(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (slash.length) { const s = slash[slashSel] || slash[0]; setInput(''); if (s.id === 'find' || s.id === 'improve') setInput('/' + s.id + ' '); else skill(s.id) } else send() } }} />
                     <button className={cn('btn', 'qbot-compose-mic', recordingNote && 'rec')} aria-label={recordingNote ? 'Stop voice note' : 'Record voice note'} title={recordingNote ? 'Recording - click to stop and send' : 'Record a voice note'} onClick={dictate}><Icon name="mic" size={16} /></button>
-                    <button className={cn('btn', 'qbot-compose-live', live && 'rec')} aria-label={live ? 'End Live Talk' : 'Start Live Talk'} title={live ? 'End Live Talk' : 'Start Live Talk'} onClick={startLive}><Icon name={live ? 'mic' : 'audio-lines'} size={16} /></button>
+                    <button className={cn('btn', 'qbot-compose-live', live && 'rec')} aria-label={live ? 'End Live Talk' : 'Start Live Talk'} title={live ? 'End Live Talk' : 'Start Live Talk'} onClick={startLive}><Icon name={live ? 'mic' : 'voice'} size={16} /></button>
                     <button className="btn p qbot-compose-send" aria-label="Send" title={busy ? 'QuorlythBot is responding' : 'Send message'} disabled={busy || !input.trim()} onClick={() => send()}><Icon name="arrow-up" size={17} /></button>
                   </div>
                   <p className="dim qbot-disclaimer">QuorlythBot can make mistakes. Check important details.</p>
                 </div>
               )}
-              {voiceOrbVisible && (
-                <div className={cn('qbot-voice-orb-under-composer', live && 'is-live')} role="group" aria-label={live ? 'Live Talk controls' : 'QuorlythBot voice playback'}>
-                  <div className="qbot-live-orb-wrap" aria-hidden="true">
-                    <span className="qbot-live-orb-glow" />
-                    <Orb
-                      ref={robot}
-                      theme={theme}
-                      calm={bs.calm}
-                      active={!minimized && open && voiceOrbVisible}
-                      onReady={() => {
-                        if (live?.state === 'speaking' || speechState === 'playing' || voiceStudioSpeaking) robot.current?.talk(true)
-                        else if (live?.state === 'listening' || live?.state === 'connecting') robot.current?.listen(true)
-                        else if (live?.state === 'thinking' || busy) robot.current?.think(true)
-                      }}
-                    />
-                  </div>
-                  <div className="qbot-live-voice-copy" role="status" aria-live="polite">
-                    <strong>{live ? live.state === 'speaking' ? 'QuorlythBot is speaking' : live.state === 'thinking' ? 'Thinking' : live.state === 'connecting' ? 'Connecting' : 'Listening' : 'QuorlythBot is speaking'}</strong>
-                    <span>{live ? live.state === 'speaking' ? 'You can interrupt whenever you like' : live.state === 'thinking' ? 'Putting together a reply' : live.state === 'connecting' ? 'Preparing your voice session' : 'Talk naturally. I’m here.' : 'Voice playback is active'}</span>
-                  </div>
-                  {live && <button className="qbot-live-end" type="button" onClick={stopLive} aria-label="End Live Talk"><Icon name="stop" size={15} /><span>End</span></button>}
-                </div>
-              )}
+
             </section>
           </div>
           {menu && <ChatMenu chat={menuChat} x={menu.x} y={menu.y} leftBound={menu.leftBound} rightBound={menu.rightBound} anchor={menu.anchor} offsetX={menu.offsetX} offsetY={menu.offsetY} projects={bd.projects} act={actions as any} onClose={() => setMenu(null)} />}
