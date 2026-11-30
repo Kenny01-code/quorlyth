@@ -252,7 +252,7 @@ export function SocialAccountsSettings() {
       </div>
       {loading ? <p className="dim">Loading your connected accounts…</p>
         : connections.length ? connections.map(connection => <article className="q-social-connection" key={connection.connection_id}>
-          <span className="q-social-provider-mark">{['google','slack','github'].includes(connection.provider) ? <Icon name={connection.provider === 'google' ? 'globe' : connection.provider === 'slack' ? 'message' : 'code'} size={18} /> : <SocialBrandIcon name={connection.provider === 'meta' ? 'facebook' : connection.provider} />}</span>
+          <span className="q-social-provider-mark">{connection.provider === 'google' || connection.provider === 'slack' || connection.provider === 'github' ? <Icon name={connection.provider === 'google' ? 'globe' : connection.provider === 'slack' ? 'message' : 'code'} size={18} /> : <SocialBrandIcon name={connection.provider === 'meta' ? 'facebook' : connection.provider} />}</span>
           <div className="q-social-connection-copy">
             <strong>{providerLabel(connection.provider)}</strong>
             <span>{connection.account_name || connection.username || 'Connected account'}</span>
@@ -280,7 +280,7 @@ export function SocialAccountsSettings() {
         const canConfigure = a.platformOwner
         return <article className="q-social-provider-card" key={provider.id}>
           <div className="q-social-provider-card-heading">
-            <span className={provider.id === 'meta' ? 'q-social-provider-mark q-social-meta-mark' : 'q-social-provider-mark'}>{provider.id === 'meta' ? <><SocialBrandIcon name="facebook" /><SocialBrandIcon name="instagram" /></> : ['google','slack','github'].includes(provider.id) ? <Icon name={provider.id === 'google' ? 'globe' : provider.id === 'slack' ? 'message' : 'code'} size={18} /> : <SocialBrandIcon name={provider.id} />}</span>
+            <span className={provider.id === 'meta' ? 'q-social-provider-mark q-social-meta-mark' : 'q-social-provider-mark'}>{provider.id === 'meta' ? <><SocialBrandIcon name="facebook" /><SocialBrandIcon name="instagram" /></> : provider.id === 'google' || provider.id === 'slack' || provider.id === 'github' ? <Icon name={provider.id === 'google' ? 'globe' : provider.id === 'slack' ? 'message' : 'code'} size={18} /> : <SocialBrandIcon name={provider.id} />}</span>
             <div>
               <strong>{provider.label}</strong>
               <p>{provider.description}</p>
