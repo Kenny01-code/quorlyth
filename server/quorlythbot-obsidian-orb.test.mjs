@@ -168,7 +168,7 @@ test('the compact ChatGPT-style Bot keeps Work in the sidebar without a top swit
   assert.ok(premium.includes('grid-template-columns: 40px minmax(0,1fr) 40px 40px 44px'))
   assert.ok(premium.includes('background: #080808 !important'))
   assert.ok(premium.includes('transcript scrolls, composer stays at the bottom'))
-  assert.ok(!premium.includes('qbot-voice-orb-under-composer {'))
+  assert.ok(premium.includes('qbot-voice-orb-under-composer {display:none!important}'))
   assert.ok(!premium.includes('qbot-reference-tabs'))
   assert.ok(!premium.includes('qbot-network-indicator'))
   assert.ok(!premium.includes('qbot-share-pill'))
