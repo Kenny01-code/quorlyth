@@ -295,7 +295,7 @@ async function runTeamMessage(ownerId: string, workflow: AnyRecord, event: AnyRe
   });
   if (error) throw new Error(error.message || "Could not send the project message.");
   const result = (data || {}) as AnyRecord;
-  return "Sent the message to " + Number(result.sent || 0) + " active project members.";
+  return "Delivered the project announcement to " + Number(result.sent || 0) + " active project members.";
 }
 
 function assertSafeWebhook(raw: string) {
