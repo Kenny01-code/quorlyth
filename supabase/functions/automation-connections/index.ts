@@ -219,9 +219,87 @@ async function refreshOAuthAccessToken(admin: ReturnType<typeof createClient>, u
   return String(refreshed.access_token);
 }
 
+async function sendNativeMessage(
+  admin: ReturnType<typeof createClient>,
+  userId: string,
+  connection: Awaited<ReturnType<typeof loadConnection>>,
+  input: Json,
+) {
+  const { data, error } = await admin.rpc("get_social_automation_refresh_details", {
+    p_user_id: userId,
+    p_connection_id: connection.id,
+  });
+  if (error) throw new Error("Could not verify this connected account.");
+  const detail = Array.isArray(data) ? data[0] : data;
+  if (!detail) throw new Error("Choose a connected Google or Slack account for this action.");
+  const accessToken = await refreshOAuthAccessToken(admin,userId,connection.id,String(connection.decrypted_secret));
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(),15000);
+  try {
+    if (input.nativeAction === "slack_message") {
+      if (detail.provider !== "slack") throw new Error("Choose a Slack workspace account.");
+      const channelName = clean(input.nativeChannel,100).replace(/^#/,"").toLowerCase();
+      const message = clean(input.message,4000);
+      if (!channelName || !message) throw new Error("Choose a channel and write the message first.");
+      let cursor = "";
+      let channelId = "";
+      for(let page=0;page<4 && !channelId;page++){
+        const endpoint = new URL("https://slack.com/api/conversations.list");
+        endpoint.searchParams.set("limit","200");
+        endpoint.searchParams.set("types","public_channel,private_channel");
+        if(cursor)endpoint.searchParams.set("cursor",cursor);
+        const response = await fetch(endpoint.toString(),{
+          headers:{Authorization:"Bearer "+accessToken,Accept:"application/json"},
+          signal:controller.signal,
+          redirect:"error",
+        });
+        const payload = await response.json().catch(()=>({}));
+        if(!response.ok || payload.ok!==true)throw new Error(String(payload.error||"Slack could not list the channels available to this app."));
+        const found=(Array.isArray(payload.channels)?payload.channels:[]).find((channel:Record<string,unknown>)=>String(channel.name||"").toLowerCase()===channelName||String(channel.id||"").toLowerCase()===channelName);
+        if(found)channelId=String(found.id);
+        cursor=String(payload.response_metadata?.next_cursor||"");
+        if(!cursor)break;
+      }
+      if(!channelId)throw new Error("Slack could not find #"+channelName+". Invite the Quorlyth app to that channel and try again.");
+      const response=await fetch("https://slack.com/api/chat.postMessage",{
+        method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},
+        signal:controller.signal,redirect:"error",
+        body:JSON.stringify({channel:channelId,text:message}),
+      });
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok||payload.ok!==true)throw new Error("Slack could not send the message: "+String(payload.error||response.statusText));
+      return {ok:true,status:response.status,statusText:"Message sent",contentType:"application/json",output:{channel:channelName},connectionName:connection.name};
+    }
+    if(input.nativeAction==="gmail_email"){
+      if(detail.provider!=="google")throw new Error("Choose a Google Workspace account for this email.");
+      const recipients=clean(input.emailTo,1000).split(/[;,\n]+/).map(value=>value.trim()).filter(Boolean);
+      if(!recipients.length||recipients.length>20||recipients.some(value=>! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)))throw new Error("Add between 1 and 20 valid email addresses.");
+      const subject=clean(input.emailSubject,250).replace(/[\r\n]/g," ");
+      const message=clean(input.emailBody,20000);
+      if(!subject||!message)throw new Error("Add an email subject and message.");
+      const mime=["To: "+recipients.join(", "),"Subject: "+subject,"MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: 8bit","",message].join("\r\n");
+      const bytes=new TextEncoder().encode(mime);
+      let binary="";
+      for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+      const raw=btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+      const response=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",{
+        method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},
+        signal:controller.signal,redirect:"error",body:JSON.stringify({raw}),
+      });
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok||!payload.id)throw new Error("Gmail could not send the email: "+String(payload.error?.message||response.statusText));
+      return {ok:true,status:response.status,statusText:"Email sent",contentType:"application/json",output:{messageId:payload.id,recipientCount:recipients.length},connectionName:connection.name};
+    }
+    throw new Error("Choose a supported native message action.");
+  }finally{
+    clearTimeout(timeout);
+  }
+}
+
 async function sendApiRequest(admin: ReturnType<typeof createClient>, userId: string, input: Json) {
   const connection = await loadConnection(admin, userId, clean(input.connectionId, 80));
   await assertPublicDnsResolution(new URL(connection.base_url).hostname);
+  if(input.nativeAction==="slack_message"||input.nativeAction==="gmail_email")return await sendNativeMessage(admin,userId,connection,input);
   const method = clean(input.method || "GET", 10).toUpperCase();
   if (!["GET","POST","PUT","PATCH","DELETE"].includes(method)) throw new Error("Choose GET, POST, PUT, PATCH or DELETE.");
   const endpoint = clean(input.path || "/", 1500);
