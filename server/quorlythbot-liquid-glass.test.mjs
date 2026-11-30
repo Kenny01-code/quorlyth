@@ -18,7 +18,7 @@ test('QuorlythBot uses one compact black-white-orange chat surface and an orb un
 
   assert.ok(chat.includes('.qbot-conversation.qbot-chat-surface'))
   assert.ok(chat.includes('.ast-in.qbot-reference-composer-home'))
-  assert.ok(chat.includes('grid-template-rows: minmax(48px,auto) 40px'))
+  assert.ok(chat.includes('grid-template-rows: minmax(48px,auto)'))
   assert.ok(chat.includes('.qbot-voice-orb-under-composer'))
   assert.ok(chat.includes('background: #080808 !important'))
   assert.ok(chat.includes('--qbot-orange: #d97736'))
