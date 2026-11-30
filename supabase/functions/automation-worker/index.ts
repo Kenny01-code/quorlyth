@@ -254,6 +254,16 @@ async function runConnectedApiRequest(
     const responseText = await readLimitedResponse(response);
     const contentType = response.headers.get("content-type") || "";
     if (!response.ok) throw new Error((String(row.name || "Connected service")) + " returned HTTP " + response.status + " " + response.statusText + (responseText ? ": " + responseText.slice(0,220) : "."));
+    if (contentType.includes("json") && responseText) {
+      try {
+        const apiResult = JSON.parse(responseText);
+        if (apiResult && typeof apiResult === "object" && (apiResult.ok === false || apiResult.success === false)) {
+          throw new Error(String(apiResult.error || apiResult.message || "The connected service rejected this request.").slice(0,220));
+        }
+      } catch (failure) {
+        if (failure instanceof Error && failure.message !== "Unexpected end of JSON input") throw failure;
+      }
+    }
     const { error: touchError } = await db.rpc("touch_automation_api_connection", {
       p_user_id: ownerId,
       p_connection_id: connectionId,
