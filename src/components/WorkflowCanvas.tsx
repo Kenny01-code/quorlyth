@@ -72,7 +72,7 @@ function statusClass(status?: RunStatus) {
 function NodeSymbol({ node }: { node: WorkflowNode }) {
   if (node.type === 'trigger') return <QuorlythGlyph name="start" size={18} />
   if (node.type === 'condition') return <QuorlythGlyph name="sliders" size={18} />
-  return <QuorlythGlyph name={node.action.type === 'create_task' ? 'workspace' : node.action.type === 'http_request' ? 'globe' : node.action.type === 'send_team_message' ? 'message-circle' : node.action.type === 'webhook' || node.action.type === 'publish_social' ? 'send' : 'bell'} size={18} />
+  return <QuorlythGlyph name={node.action.type === 'create_task' ? 'workspace' : node.action.type === 'http_request' ? 'link' : node.action.type === 'send_team_message' ? 'message' : node.action.type === 'webhook' || node.action.type === 'publish_social' ? 'send' : 'bell'} size={18} />
 }
 
 export function WorkflowCanvas({
