@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import type { RobotApi } from './Robot'
 
 /** High-end Three.js voice orb. It shares RobotApi so live voice actions stay in sync. */
-export const Orb = forwardRef<RobotApi | null, { theme?: string; calm?: boolean; drag?: boolean; defer?: boolean; active?: boolean; onReady?: () => void }>(function Orb({ theme = 'pearl', calm, drag, defer = false, active = true, onReady }, ref) {
+export const Orb = forwardRef<RobotApi | null, { theme?: string; calm?: boolean; drag?: boolean; defer?: boolean; active?: boolean; onReady?: () => void }>(function Orb({ theme = 'burnished', calm, drag, defer = false, active = true, onReady }, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const apiRef = useRef<RobotApi | null>(null)
   const pendingApiCallsRef = useRef<Map<string, unknown[]>>(new Map())
