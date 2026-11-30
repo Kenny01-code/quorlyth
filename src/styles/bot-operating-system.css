@@ -408,8 +408,8 @@
   border:1px solid rgba(255,255,255,.10); color:#86827a; font-style:normal;
 }
 #ast #bot.qbot-ultra .qbot-activity-step.is-active > i { border-color:rgba(232,106,37,.4); color:#f1975e; background:rgba(232,106,37,.09); }
-#ast #bot.qbot-ultra .qbot-activity-step.is-complete > i { color:#8fc29b; border-color:rgba(143,194,155,.24); }
-#ast #bot.qbot-ultra .qbot-activity-step.is-error > i { color:#f08a80; border-color:rgba(240,138,128,.3); }
+#ast #bot.qbot-ultra .qbot-activity-step.is-complete > i { color:#f3a16f; border-color:rgba(217,119,54,.28); }
+#ast #bot.qbot-ultra .qbot-activity-step.is-error > i { color:#f3a16f; border-color:rgba(217,119,54,.28); }
 #ast #bot.qbot-ultra .qbot-activity-step small { margin-left:auto; color:#75716b; font-size:9px; }
 #ast #bot.qbot-ultra .bc {
   flex:0 0 auto;
@@ -559,8 +559,8 @@
 }
 #ast #bot.qbot-ultra .qbot-os-business-panel { margin-bottom:11px; }
 #ast #bot.qbot-ultra .qbot-os-private {
-  display:inline-flex; align-items:center; gap:5px; padding:5px 7px; border:1px solid rgba(143,194,155,.22); border-radius:7px;
-  color:#8fbd9a !important; font-size:8px; font-weight:800; letter-spacing:.08em;
+  display:inline-flex; align-items:center; gap:5px; padding:5px 7px; border:1px solid rgba(217,119,54,.28); border-radius:7px;
+  color:#f3a16f !important; font-size:8px; font-weight:800; letter-spacing:.08em;
 }
 #ast #bot.qbot-ultra .qbot-os-profile-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
 #ast #bot.qbot-ultra .qbot-os-field { min-width:0; display:grid; gap:6px; color:#bcb6ac !important; font-size:10px; }
@@ -612,7 +612,7 @@
 #ast #bot.qbot-ultra .qbot-os-person b { color:#eee9e0 !important; font-size:10px; }
 #ast #bot.qbot-ultra .qbot-os-person small { overflow:hidden; color:#837e76 !important; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
 #ast #bot.qbot-ultra .qbot-os-person em { padding:4px 6px; border:1px solid rgba(255,255,255,.08); border-radius:6px; color:#a7a198 !important; font-size:8px; font-style:normal; text-transform:capitalize; }
-#ast #bot.qbot-ultra .qbot-os-person em.is-accepted { color:#9ac5a3 !important; border-color:rgba(143,194,155,.22); }
+#ast #bot.qbot-ultra .qbot-os-person em.is-accepted { color:#f3a16f !important; border-color:rgba(217,119,54,.28); }
 #ast #bot.qbot-ultra .qbot-os-person em.is-pending { color:#e8b27f !important; border-color:rgba(232,178,127,.2); }
 #ast #bot.qbot-ultra .qbot-os-network-note { margin-top:11px; background:radial-gradient(ellipse at 100% 0,rgba(232,106,37,.09),transparent 60%),#101010; }
 
