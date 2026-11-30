@@ -15,6 +15,15 @@ export function CommunityCoverStage({ coverStyle = 'a' }: { coverStyle?: string 
     const surface = canvas.current
     if (!element || !surface) return
 
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    const lowMemory = Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4
+    const constrainedNetwork = connection?.saveData === true
+      || connection?.effectiveType === '2g'
+      || connection?.effectiveType === 'slow-2g'
+    const phoneViewport = window.matchMedia('(max-width: 760px)').matches
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reducedMotion || constrainedNetwork || (phoneViewport && lowMemory)) return
+
     let cancelled = false
     let requested = false
     let dispose: (() => void) | undefined
