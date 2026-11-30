@@ -346,7 +346,7 @@ function AutomationWorkspace() {
         ...external.map(action => {
           const connection = apiConnections.find(item => item.id === action.connectionId)
           return action.nativeAction === 'slack_message'
-            ? 'send a Slack message to ' + String(action.nativeChannel || 'a channel')
+            ? 'send a Slack message to #' + String(action.nativeChannel || 'a channel')
             : action.nativeAction === 'gmail_email'
               ? 'send an email to ' + String(action.emailTo || 'the configured recipients')
               : (action.httpMethod || 'GET') + ' request to ' + (connection?.name || 'a connected service') + (action.httpMethod === 'DELETE' ? ' (deletes remote data)' : '')
