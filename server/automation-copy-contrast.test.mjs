@@ -30,3 +30,30 @@ test('automation integration and workflow guidance use readable black-on-light c
   assert.match(styles, /\.wa-plain-guide-steps p[\s\S]*?font-size:12px/)
   assert.match(styles, /\.wa-ai-example-prompts>button[\s\S]*?color:#000000 !important/)
 })
+
+
+test('automation integrations show recognizable inline SVG marks in selection, connection and map views', async () => {
+  const [brand, provider, connections, canvas, map, styles] = await Promise.all([
+    source('src/components/SocialBrandIcon.tsx'),
+    source('src/components/AutomationProviderIcon.tsx'),
+    source('src/components/AutomationConnections.tsx'),
+    source('src/components/WorkflowCanvas.tsx'),
+    source('src/components/WorkflowMap.tsx'),
+    source('src/styles/automation-ai.css'),
+  ])
+  for (const name of ['github','discord','slack','google','hubspot','airtable','linear']) {
+    assert.match(brand, new RegExp(name + ':\\s*\\''))
+  }
+  assert.match(connections, /<AutomationProviderIcon provider=\{provider\.id\} \/>/)
+  assert.match(connections, /baseUrl=\{connection\.base_url\} name=\{connection\.name\}/)
+  assert.match(connections, /wa-api-service-select/)
+  assert.match(provider, /function resolveAutomationProvider/)
+  assert.match(provider, /api\.github\.com/)
+  assert.match(provider, /discord/)
+  assert.match(provider, /hubspot/)
+  assert.match(canvas, /AutomationProviderIcon provider="slack"/)
+  assert.match(canvas, /AutomationProviderIcon provider="google"/)
+  assert.match(canvas, /selectedApiConnection\?\.base_url/)
+  assert.match(map, /nodeIcon\(node, apiConnections\)/)
+  assert.match(styles, /\.automation-provider-icon svg/)
+})
