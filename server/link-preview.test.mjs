@@ -61,3 +61,14 @@ test('text URL extraction is unique, capped and ignores non-web schemes', () => 
     ['https://example.com/page', 'http://example.org/test'],
   )
 })
+
+
+test('Open Graph metadata supports single-quoted HTML attributes', () => {
+  const data = parseOpenGraph("<meta property='og:title' content='A single-quoted title'><meta property='og:image' content='/cover.png'>", new URL('https://example.org/'))
+  assert.equal(data.title, 'A single-quoted title')
+  assert.equal(data.image, 'https://example.org/cover.png')
+})
+
+test('private and unusual schemes are rejected in extracted message URLs', () => {
+  assert.deepEqual(extractUrlsFromText('Try http://127.0.0.1/admin and file:///tmp/private plus https://example.com/safe.'), ['https://example.com/safe'])
+})

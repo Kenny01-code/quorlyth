@@ -92,3 +92,45 @@ test('Evidence review retains dark surfaces and white copy inside ivory workspac
   assert.ok(styles.includes('color:#F2ECE4!important'))
   assert.ok(styles.includes('color:#E4D9CD!important'))
 })
+
+
+test('shared link preview renders while composing and after messages or evidence are posted', async () => {
+  const [messages, discussion, ideaCard, ideaPage, workspace, evidence, preview, server, localServer] = await Promise.all([
+    source('src/screens/Messages.tsx'),
+    source('src/components/DiscussionThread.tsx'),
+    source('src/components/IdeaCard.tsx'),
+    source('src/screens/IdeaPage.tsx'),
+    source('src/screens/StandaloneWorkspaces.tsx'),
+    source('src/components/EvidencePreview.tsx'),
+    source('src/components/LinkPreview.tsx'),
+    source('server/link-preview.mjs'),
+    source('server/dev-server.mjs'),
+  ])
+  assert.match(messages, /<LinkPreviewList text=\\{draft\\} compact \\/>/)
+  assert.match(messages, /<LinkPreviewList text=\\{messageText\\(m\\)\\} compact \\/>/)
+  assert.match(discussion, /<LinkPreviewList text=\\{comment\\.text\\} compact \\/>/)
+  assert.match(ideaCard, /<LinkPreviewList text=\\{body\\} compact \\/>/)
+  assert.match(ideaPage, /<LinkPreviewList text=\\{text\\} compact \\/>/)
+  assert.match(workspace, /<LinkPreviewList text=\\{commentText\\} compact \\/>/)
+  assert.match(workspace, /<LinkPreviewCard url=\\{artifactUrl\\} compact=\\{false\\} \\/>/)
+  assert.match(evidence, /<LinkPreviewCard url=\\{parsed\\.href\\} compact=\\{compact\\} \\/>/)
+  assert.match(preview, /fetch\\('\\/api\\/link-preview\\?url='/)
+  assert.match(preview, /rel=\"noopener noreferrer nofollow\"/)
+  assert.match(server, /Private or restricted network addresses cannot be previewed/)
+  assert.match(server, /MAX_REDIRECTS/)
+  assert.match(localServer, /\\/api\\/link-preview/)
+})
+
+test('Growth trend visuals use a green signup series and an expandable accessible chart', async () => {
+  const [screen, styles] = await Promise.all([
+    source('src/screens/Growth.tsx'),
+    source('src/styles/growth.css'),
+  ])
+  assert.match(screen, /setTrendExpanded\\(true\\)/)
+  assert.match(screen, /role=\"dialog\" aria-modal=\"true\" aria-label=\"Expanded growth trends\"/)
+  assert.match(screen, /renderTrendChart\\(true\\)/)
+  assert.match(screen, /event\\.key === 'Escape'/)
+  assert.match(styles, /\\.growth-trend-line\\.is-signups\\{stroke:#39D98A!important/)
+  assert.match(styles, /\\.growth-trend-point\\.is-signups\\{fill:#39D98A!important/)
+  assert.match(styles, /\\.growth-chart-modal\\{/)
+})
