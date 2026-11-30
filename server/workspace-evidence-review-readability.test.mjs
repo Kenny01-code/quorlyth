@@ -131,3 +131,13 @@ test('requesting changes requires useful feedback and approving requires every c
   assert.match(screen, /status === 'changes_requested' && note\.length < 4/)
   assert.ok(screen.includes('status, reviewNote: note, reviewChecklist, reviewedAt: now'))
 })
+
+
+test('evidence register uses opaque review surfaces and readable foregrounds', async () => {
+  const styles = await source('src/styles/standalone-workspaces.css')
+  assert.match(styles, /Reviewer contrast: solid obsidian cards/)
+  assert.match(styles, /#root \.sw-evidence-register \.sw-artifact \{[\s\S]*?background:#171615!important/)
+  assert.match(styles, /\.sw-ai-evidence-review__summary[\s\S]*?color:#FFF9F2!important;[\s\S]*?background:#302E2C!important/)
+  assert.match(styles, /\.sw-ai-evidence-review__group--gaps \{background:#292725!important/)
+  assert.match(styles, /\.sw-source-confirmation \{[\s\S]*?color:#F0E8DE!important;[\s\S]*?background:#292725!important/)
+})
