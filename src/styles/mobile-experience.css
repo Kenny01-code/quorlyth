@@ -1,0 +1,241 @@
+/* Quorlyth responsive experience: compact mobile layouts and less GPU-heavy surfaces. */
+html,
+body,
+#root {
+  min-width: 320px;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+#root,
+#main,
+#main > section.on,
+#main > section.on > * {
+  min-width: 0;
+}
+
+#main {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#main :is(img, video, canvas) {
+  max-width: 100%;
+}
+
+@media (max-width: 760px) {
+  body { font-size: 14px; }
+
+  main#main {
+    width: 100%;
+    padding: clamp(20px, 4.8vw, 29px) clamp(12px, 3.4vw, 17px) calc(86px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* A single compact header: active destination keeps its label, the rest stay icon-led. */
+  #nav {
+    display: flex !important;
+    width: calc(100% - 16px) !important;
+    max-width: calc(100% - 16px) !important;
+    min-height: 44px;
+    margin: 8px auto 0 !important;
+    padding: 4px !important;
+    gap: 2px !important;
+    top: max(6px, env(safe-area-inset-top, 0px)) !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+  }
+
+  #nav .lgb {
+    display: inline-flex !important;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    justify-content: center;
+    align-items: center;
+    padding: 5px !important;
+  }
+
+  #nav b.nav-wordmark { display: none !important; }
+  #nav .navwrap { flex: 1 1 0 !important; width: 0; min-width: 0 !important; }
+  #nav .navmain {
+    display: flex !important;
+    width: 100%;
+    min-width: 0;
+    gap: 2px !important;
+    padding: 0 2px;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  #nav .navmain::-webkit-scrollbar { display: none !important; }
+  #nav .navmain .nav-item {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    min-width: 35px;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    gap: 5px !important;
+    padding: 8px !important;
+    border-radius: 11px !important;
+    font-size: 11px !important;
+    line-height: 1.1;
+    scroll-snap-align: center;
+  }
+  #nav .navmain .nav-item > svg {
+    display: block !important;
+    width: 16px !important;
+    height: 16px !important;
+  }
+  #nav .navmain .nav-item:not(.on) > span { display: none !important; }
+  #nav .navmain .nav-item.on > span {
+    display: inline !important;
+    max-width: 78px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px !important;
+  }
+
+  #nav .navend {
+    flex: 0 0 auto !important;
+    gap: 1px !important;
+    margin-left: 1px !important;
+    padding-left: 3px !important;
+  }
+  #nav .navend .bl,
+  #nav .navend .srch,
+  #nav .navend .navav {
+    display: inline-flex !important;
+    min-width: 34px;
+    min-height: 34px;
+    justify-content: center;
+    align-items: center;
+    padding: 6px !important;
+    margin: 0 !important;
+  }
+  #nav .navend .srch { min-width: 34px !important; gap: 0 !important; }
+  #nav .navend .srch span,
+  #nav .navend .srch kbd { display: none !important; }
+  #nav .navend .navav .av { width: 25px; height: 25px; }
+
+  #main > section.on { width: 100%; max-width: 100%; }
+  #main :is(.head, .profile-section-heading) {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  #main :is(.head > :first-child, .profile-section-heading > :first-child) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #main h1 {
+    font-size: clamp(30px, 8vw, 40px) !important;
+    line-height: 1.06 !important;
+    letter-spacing: -.045em !important;
+  }
+  #main h2 {
+    font-size: clamp(23px, 6vw, 30px) !important;
+    line-height: 1.12 !important;
+    letter-spacing: -.035em !important;
+  }
+  #main h3 {
+    font-size: clamp(15px, 4vw, 18px) !important;
+    line-height: 1.2 !important;
+  }
+  #main p {
+    font-size: 13px;
+    line-height: 1.58;
+  }
+  #main :is(.dim, .muted, .hint, .helper, .caption) {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  #main :is(.pad, .glass.pad) { padding: 16px !important; }
+  #main :is(.idea, .post, .profile-impact-card, .public-community-card) { padding: 15px !important; }
+  #main :is(.chip, .badge, .tag, .role-badge, .community-member-badge, .ql-status-chip, .ql-priority-chip, .ql-meta-chip) {
+    min-height: 22px;
+    padding: 4px 8px;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  #main :is(.btn, button.chip, .community-filter-tab) {
+    min-height: 39px;
+    padding: 9px 12px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  #main .acts { gap: 7px; flex-wrap: wrap; }
+  #main .acts > * { min-width: 0; max-width: 100%; }
+  #main :is(.grid, .g2, .g3, .g4, .g5, .g32, .q, .i2) {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #main .stat3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 7px;
+  }
+  #main .stat3 > div { min-width: 0; padding: 10px 6px; }
+  #main .stat3 .num { font-size: clamp(19px, 5vw, 23px); }
+
+  #main :is(input, textarea, select) {
+    max-width: 100%;
+    font-size: 16px !important;
+  }
+  #main :is(.table-wrap, .dbw, .chart-viewport, .ql-table-scroll) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  /* Lower compositing cost without flattening every component's visual identity. */
+  #main :is(.glass, .card, .panel, .sheet, .popover, .dropdown) {
+    -webkit-backdrop-filter: blur(7px) saturate(115%);
+    backdrop-filter: blur(7px) saturate(115%);
+  }
+
+  .demo-banner {
+    width: calc(100% - 20px);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .demo-banner > div { flex-wrap: wrap; }
+
+  /* The assistant becomes a native-feeling full-screen conversation on phones. */
+  #ast .astp.bot {
+    position: fixed;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  #ast .astp.bot .ast-h { min-height: 54px; padding: 9px 11px; }
+  #ast .astp.bot .ast-log { padding: 10px 10px; }
+}
+
+@media (max-width: 390px) {
+  #nav .navmain .nav-item.on > span { display: none !important; }
+  #nav .navmain .nav-item { min-width: 33px; padding: 7px !important; }
+  #main :is(.pad, .glass.pad) { padding: 13px !important; }
+  #main h1 { font-size: clamp(28px, 8.2vw, 34px) !important; }
+  #main h2 { font-size: clamp(22px, 6vw, 27px) !important; }
+  #main .stat3 { gap: 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root *, #root *::before, #root *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
