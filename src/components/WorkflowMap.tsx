@@ -25,19 +25,30 @@ function graphLayout(workflow: WorkflowDefinition) {
   return { nodes: positioned, edges, height: size.height, width: size.width, hasCondition: Boolean(condition), hasFalseRoute }
 }
 
-function nodeText(node: WorkflowNode) {
+function nodeText(node: WorkflowNode, apiConnections: AutomationApiConnection[]) {
   if (node.type === 'trigger') return { kind: 'TRIGGER', title: TRIGGER_INFO[node.trigger]?.title || node.trigger, detail: TRIGGER_INFO[node.trigger]?.description || '' }
   if (node.type === 'condition') return {
     kind: 'DECISION ROUTER',
     title: (CONDITION_FIELD_INFO[node.field] || 'Event text') + ' ' + (CONDITION_OPERATOR_INFO[node.operator] || node.operator),
     detail: node.value || 'Condition has not been configured.',
   }
+  const action = node.action
+  const connection = action.type === 'http_request' ? apiConnections.find(item => item.id === action.connectionId) : undefined
+  const apiDetail = action.type === 'http_request'
+    ? action.nativeAction === 'slack_message' ? 'Send a message to the connected Slack workspace.'
+      : action.nativeAction === 'gmail_email' ? 'Send an email through the connected Google account.'
+        : connection ? 'Send a ' + (action.httpMethod || 'GET') + ' request to ' + connection.name + '.'
+          : 'Connect an API account to configure this request.'
+    : ''
   return {
     kind: 'ACTION',
-    title: node.action.title || ACTION_INFO[node.action.type]?.title || 'Action',
-    detail: node.action.type === 'notify' ? node.action.message || 'Save an in-app notification.'
-      : node.action.type === 'create_task' ? node.action.taskTitle || 'Create a workspace task'
-        : node.action.url || 'Send a secured HTTPS webhook.',
+    title: action.title || ACTION_INFO[action.type]?.title || 'Action',
+    detail: action.type === 'notify' ? action.message || 'Save an in-app notification.'
+      : action.type === 'create_task' ? action.taskTitle || 'Create a workspace task'
+        : action.type === 'http_request' ? apiDetail
+          : action.type === 'send_team_message' ? action.message || 'Notify active project members.'
+            : action.type === 'publish_social' ? action.text || 'Prepare a post for a connected social account.'
+              : action.url || 'Send a secured HTTPS webhook.',
   }
 }
 
@@ -96,7 +107,7 @@ export function WorkflowMap({ workflows, runs, apiConnections = [] }: { workflow
                     })}
                   </svg>
                   {graph.nodes.map(node => {
-                    const info = nodeText(node)
+                    const info = nodeText(node, apiConnections)
                     const status = stepById.get(node.id)
                     return <div
                       key={node.id}
