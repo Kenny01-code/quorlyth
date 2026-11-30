@@ -25,6 +25,11 @@ export interface WorkflowAction {
   httpMethod?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   httpPath?: string
   httpBody?: string
+  nativeAction?: 'slack_message' | 'gmail_email'
+  nativeChannel?: string
+  emailTo?: string
+  emailSubject?: string
+  emailBody?: string
   recipientIds?: string[]
 }
 
