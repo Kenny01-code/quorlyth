@@ -171,6 +171,54 @@ async function loadConnection(admin: ReturnType<typeof createClient>, userId: st
     id: string; name: string; base_url: string; auth_header_name: string; auth_prefix: string; decrypted_secret: string;
   };
 }
+async function refreshOAuthAccessToken(admin: ReturnType<typeof createClient>, userId: string, connectionId: string, currentToken: string) {
+  const { data, error } = await admin.rpc("get_social_automation_refresh_details", {
+    p_user_id: userId,
+    p_connection_id: connectionId,
+  });
+  if (error) throw new Error("Could not check this connected account's token expiry.");
+  const detail = Array.isArray(data) ? data[0] : data;
+  if (!detail) return currentToken;
+  const expiresAt = detail.token_expires_at ? new Date(detail.token_expires_at).getTime() : 0;
+  if (!expiresAt || expiresAt > Date.now() + 120000) return currentToken;
+  const refreshToken = String(detail.refresh_token || "");
+  if (!refreshToken) throw new Error("This " + String(detail.provider) + " account has expired. Reconnect it before using it in a workflow.");
+  const clientId = String(detail.client_id || "");
+  const clientSecret = String(detail.client_secret || "");
+  if (!clientId || !clientSecret) throw new Error("The " + String(detail.provider) + " app is no longer configured. Ask the platform owner to check Settings.");
+
+  const endpoint = detail.provider === "google" ? "https://oauth2.googleapis.com/token"
+    : detail.provider === "slack" ? "https://slack.com/api/oauth.v2.access"
+      : detail.provider === "github" ? "https://github.com/login/oauth/access_token"
+        : "";
+  if (!endpoint) throw new Error("This provider does not have an automated token refresh flow.");
+  const body = new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken, client_id: clientId, client_secret: clientSecret });
+  const response = await fetch(endpoint, {
+    method: "POST",
+    redirect: "error",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", ...(detail.provider === "github" ? { Accept: "application/json" } : {}) },
+    body,
+  });
+  const refreshed = await response.json().catch(() => ({})) as Json;
+  if (!response.ok || !refreshed.access_token || refreshed.ok === false) {
+    throw new Error("The " + String(detail.provider) + " account could not be refreshed. Reconnect it in Automations.");
+  }
+  const expiresAtNext = refreshed.expires_in ? new Date(Date.now() + Number(refreshed.expires_in) * 1000).toISOString() : null;
+  const refreshExpiresAt = refreshed.refresh_token_expires_in
+    ? new Date(Date.now() + Number(refreshed.refresh_token_expires_in) * 1000).toISOString()
+    : detail.refresh_token_expires_at || null;
+  const { error: saveError } = await admin.rpc("save_social_automation_refreshed_tokens", {
+    p_user_id: userId,
+    p_connection_id: connectionId,
+    p_access_token: refreshed.access_token,
+    p_refresh_token: refreshed.refresh_token || refreshToken,
+    p_token_expires_at: expiresAtNext,
+    p_refresh_token_expires_at: refreshExpiresAt,
+  });
+  if (saveError) throw new Error("The refreshed provider token could not be saved securely.");
+  return String(refreshed.access_token);
+}
+
 async function sendApiRequest(admin: ReturnType<typeof createClient>, userId: string, input: Json) {
   const connection = await loadConnection(admin, userId, clean(input.connectionId, 80));
   await assertPublicDnsResolution(new URL(connection.base_url).hostname);
@@ -179,7 +227,7 @@ async function sendApiRequest(admin: ReturnType<typeof createClient>, userId: st
   const endpoint = clean(input.path || "/", 1500);
   const url = resolveRequestUrl(connection.base_url, endpoint);
   const headerName = safeHeaderName(connection.auth_header_name || "Authorization");
-  const secret = String(connection.decrypted_secret || "");
+  const secret = await refreshOAuthAccessToken(admin,userId,connection.id,String(connection.decrypted_secret || ""));
   const prefix = String(connection.auth_prefix || "");
   if (/[\r\n]/.test(secret) || /[\r\n]/.test(prefix)) throw new Error("The saved API credential contains invalid header characters.");
 
