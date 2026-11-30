@@ -70,6 +70,10 @@ export function normalizePreviewUrl(input) {
   if (!hostname || hostname === 'localhost' || hostname.endsWith('.localhost') || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
     throw fail(400, 'Private and local network addresses cannot be previewed.')
   }
+  const literalAddress = hostname.replace(/^\\[|\\]$/g, '')
+  if (isIP(literalAddress) && !isPublicIp(literalAddress)) {
+    throw fail(400, 'Private or restricted network addresses cannot be previewed.')
+  }
   url.hash = ''
   return url
 }
