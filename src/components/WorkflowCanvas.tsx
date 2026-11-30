@@ -494,8 +494,8 @@ export function WorkflowCanvas({
             </>}
             {selected.action.type === 'send_team_message' && <>
               <label className="wfc-field"><span>Project</span><select required value={selected.action.projectId || ''} onChange={event => updateAction(selected.id, { projectId: event.target.value })}><option value="">Choose a project…</option>{projects.map(project => <option value={project.id} key={project.id}>{project.title}</option>)}</select></label>
-              <label className="wfc-field"><span>Message to send</span><textarea value={selected.action.message || ''} onChange={event => updateAction(selected.id, { message: event.target.value })} maxLength={320} rows={4} placeholder="Hi team, {{event.title}} needs your attention." /></label>
-              <p className="wfc-description">Sends an in-app message to active members of this project. The team receives a notification, and Quorlyth records the delivery in this workflow's run history.</p>
+              <label className="wfc-field"><span>Announcement to send</span><textarea value={selected.action.message || ''} onChange={event => updateAction(selected.id, { message: event.target.value })} maxLength={320} rows={4} placeholder="Hi team, {{event.title}} needs your attention." /></label>
+              <p className="wfc-description">Sends an in-app notification to active members of this project. It appears in their Quorlyth notifications, not as a post in the live group-chat transcript.</p>
             </>}
 
             {selected.action.type === 'publish_social' && <>
