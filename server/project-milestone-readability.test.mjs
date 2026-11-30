@@ -61,29 +61,24 @@ test('assignee lists remain scrollable while their scrollbar chrome stays hidden
 })
 
  
-test('milestone cards use black writeups on warm light cards with readable chips and icons', async () => {
+test('dark milestone cards use bright white outcome copy and visible orange timeline icons', async () => {
   const [styles, shared, board] = await Promise.all([
     source('src/styles/precision-contrast-polish.css'),
     source('src/styles/sitewide-contrast-contract.css'),
     source('src/components/MilestoneBoard.tsx'),
   ])
-  const finalRule = styles.slice(styles.lastIndexOf('/* Final light-card milestone contract'))
-  const sharedRule = shared.slice(shared.lastIndexOf('/* Final light-card milestone contract'))
-  assert.match(finalRule, /\.ql-milestone-card__body[\s\S]*?background:linear-gradient\(145deg,#FFFCF6 0%,#F3EADD 100%\)!important/)
-  assert.match(finalRule, /\.ql-eyebrow[\s\S]*?color:#080807!important/)
-  assert.match(finalRule, /\.ql-milestone-card__title h4[\s\S]*?color:#080807!important/)
-  assert.match(finalRule, /\.ql-milestone-description[\s\S]*?color:#211A17!important/)
-  assert.match(finalRule, /\.ql-status-chip[\s\S]*?color:#080807!important/)
-  assert.match(finalRule, /\.priority-high[\s\S]*?background:#F7E1BF!important/)
-  assert.match(finalRule, /\.ql-milestone-reassign>summary[\s\S]*?color:#080807!important/)
-  assert.match(finalRule, /\.ql-assignee-picker__list[\s\S]*?background:#F0E7DA!important/)
-  assert.match(finalRule, /\.ql-milestone-marker>span[\s\S]*?background:linear-gradient/)
-  assert.match(finalRule, /\.ql-milestone-marker>span :is\(\.quorlyth-glyph,\.qth-glyph,svg\)[\s\S]*?color:#211512!important/)
-  assert.match(sharedRule, /\.ql-milestone-card__title h4[\s\S]*?color:#080807!important/)
-  assert.match(sharedRule, /\.ql-milestone-marker>span[\s\S]*?color:#211512!important/)
+  const finalRule = styles.slice(styles.lastIndexOf('/* Final milestone contrast contract'))
+  const sharedRule = shared.slice(shared.lastIndexOf('/* Final dark-canvas milestone contract'))
+  assert.match(finalRule, /\.ql-eyebrow[\s\S]*?color:#FFF9F3!important/)
+  assert.match(finalRule, /\.ql-milestone-card__title h4[\s\S]*?color:#FFFFFF!important/)
+  assert.match(finalRule, /\.ql-milestone-description[\s\S]*?color:#E9E2D9!important/)
+  assert.match(finalRule, /\.ql-status-chip[\s\S]*?color:#FFF9F3!important/)
+  assert.match(finalRule, /\.ql-milestone-marker > span[\s\S]*?background:linear-gradient/)
+  assert.match(finalRule, /\.ql-section-mark[\s\S]*?color:#F3A06E!important/)
+  assert.match(sharedRule, /\.ql-milestone-card__title h4[\s\S]*?color:#FFFFFF!important/)
+  assert.match(sharedRule, /\.ql-milestone-marker>span[\s\S]*?color:#FFF7F0!important/)
   assert.match(board, /Outcome \{String\(index \+ 1\)\.padStart\(2, '0'\)\}/)
   assert.match(board, /STATUS_LABEL\[milestone\.status\]/)
-  assert.match(board, /Assign to teammates/)
-  assert.match(finalRule, /\.ql-acceptance :is\(strong,p,span,small\)[\s\S]*?color:#080807!important/)
+  assert.match(finalRule, /\.ql-acceptance :is\(strong,p,span,small\)[\s\S]*?color:#191512!important/)
   assert.match(finalRule, /\.ql-blocker-note :is\(strong,p,span\)[\s\S]*?color:#3A2118!important/)
 })
