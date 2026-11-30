@@ -1072,7 +1072,7 @@ function AutomationWorkspace() {
             latestRun={latestRun}
             onChange={next => setEditing({ ...next, updatedAt: Date.now() })}
           />
-          <WorkflowMap workflows={[editing]} runs={allRuns.filter(run => run.workflowId === editing.id)} />
+          <WorkflowMap workflows={[editing]} runs={allRuns.filter(run => run.workflowId === editing.id)} apiConnections={apiConnections} />
           {error && <p className="wa-error" role="alert">{error}</p>}
           <div className="wa-bottom-actions">
             <button className="btn" type="button" onClick={() => { setEditing(null); setError('') }}>Cancel</button>
