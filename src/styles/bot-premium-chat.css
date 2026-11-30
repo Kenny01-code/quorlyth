@@ -996,59 +996,70 @@
 }
 
 
-/* Live Talk gets its own visible Three.js stage. The orb is the active voice surface,
-   not a hidden widget or a second floating dock. */
+/* Live Talk: show only the centered voice orb on the existing Bot canvas. */
 #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .qbot-live-orb-stage {
-  display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;gap:clamp(16px,3vw,30px);
-  min-width:0;min-height:158px;width:min(100%,900px);margin:0 auto 2px;padding:5px 20px 10px;
-  border:1px solid rgba(217,119,54,.18);border-radius:20px;
-  background:radial-gradient(ellipse 45% 100% at 28% 50%,rgba(190,83,47,.16),transparent 75%),
-    linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.006));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 48px -42px rgba(0,0,0,.95);
-  overflow:hidden;
+  display:flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:0;
+  min-height:166px;
+  width:100%;
+  margin:0 auto 2px;
+  padding:0;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible;
 }
-#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .qbot-live-orb-stage.is-immersive {min-height:214px}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .qbot-live-orb-stage.is-immersive {
+  min-height:220px;
+}
 #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual {
-  position:relative;isolation:isolate;flex:0 0 auto;width:176px;height:150px;overflow:visible;
+  position:relative;
+  isolation:isolate;
+  display:block;
+  flex:0 0 auto;
+  width:176px;
+  height:150px;
+  overflow:visible;
   filter:drop-shadow(0 18px 24px rgba(139,59,31,.22));
 }
-#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage.is-immersive .qbot-live-orb-visual {width:224px;height:192px}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage.is-immersive .qbot-live-orb-visual {
+  width:224px;
+  height:192px;
+}
 #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual canvas {
-  position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
-  max-width:none!important;max-height:none!important;opacity:1!important;z-index:2;
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  opacity:1!important;
+  z-index:2;
 }
 #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual .qbot-orb-fallback {
-  position:absolute;inset:22%;z-index:1;border-radius:50%;
+  position:absolute;
+  inset:22%;
+  z-index:1;
+  border-radius:50%;
   background:radial-gradient(circle at 32% 24%,#FFF0E5 0%,#E89469 16%,#BD5C36 42%,#7D321F 74%,#2A130D 100%);
   box-shadow:inset -12px -16px 30px rgba(37,13,7,.72),inset 7px 8px 18px rgba(255,229,204,.52),0 0 35px rgba(209,100,58,.18);
   animation:qbotOrbFallbackBreathe 3.2s ease-in-out infinite;
 }
 #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual .qbot-orb-retry {
-  position:absolute;inset:22%;z-index:3;border:0;border-radius:50%;background:transparent;cursor:pointer;
-}
-#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-copy {
-  display:grid;align-content:center;justify-items:start;gap:5px;max-width:350px;min-width:0;
-}
-#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-eyebrow {
-  color:#E49A70!important;font-size:9px;font-weight:850;letter-spacing:.19em;
-}
-#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-copy strong {
-  color:#FFF7F0!important;font-size:17px;font-weight:650;letter-spacing:-.025em;
-}
-#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-copy>span:not(.qbot-live-orb-eyebrow) {
-  color:#F1B18B!important;font-size:12px;font-weight:620;
-}
-#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-copy small {
-  max-width:320px;color:#BAA99B!important;font-size:10px;line-height:1.5;
-}
-#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage[data-state="listening"] .qbot-live-orb-eyebrow::before,
-#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage[data-state="speaking"] .qbot-live-orb-eyebrow::before {
-  display:inline-block;width:6px;height:6px;margin:0 7px 1px 0;border-radius:50%;content:"";
-  background:#E98A54;box-shadow:0 0 0 4px rgba(233,138,84,.12),0 0 14px rgba(233,138,84,.45);
-  animation:qbotLiveSignal 1.4s ease-in-out infinite;
+  position:absolute;
+  inset:22%;
+  z-index:3;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  cursor:pointer;
 }
 @keyframes qbotOrbFallbackBreathe {0%,100%{transform:scale(.96)}50%{transform:scale(1.035)}}
-@keyframes qbotLiveSignal {0%,100%{opacity:.58;transform:scale(.86)}50%{opacity:1;transform:scale(1.16)}}
 
 /* Real image/video thumbnails and document tiles sit above the message field,
    inside the same bordered composer. */
@@ -1097,20 +1108,15 @@
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .qbot-live-orb-stage {min-height:120px;gap:7px;padding:2px 8px 6px}
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual {width:126px;height:112px}
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage.is-immersive .qbot-live-orb-visual {width:144px;height:126px}
-  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-copy {max-width:190px;gap:4px}
-  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-copy strong {font-size:14px}
-  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-copy small {font-size:9px}
 }
 @media(max-width:480px) {
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .qbot-live-orb-stage {min-height:110px;gap:2px;padding:0 4px 5px}
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual {width:104px;height:96px}
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage.is-immersive .qbot-live-orb-visual {width:118px;height:106px}
-  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-copy small {display:none}
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-pending-attachment {flex-basis:min(100%,230px)}
 }
 @media(prefers-reduced-motion:reduce) {
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual .qbot-orb-fallback,
-  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage[data-state] .qbot-live-orb-eyebrow::before {animation:none!important}
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage,
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-pending-attachment {transition:none!important}
 }
