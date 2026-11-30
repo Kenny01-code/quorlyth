@@ -540,7 +540,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
       log.current.scrollTo({ top: log.current.scrollHeight, behavior: 'auto' })
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [cur?.msgs.length, latestMessageText, busy, live?.user, live?.bot])
+  }, [cur?.msgs.length, latestMessageText, busy])
   useEffect(() => {
     if (openRequest <= 0) return
     setOpen(true)
@@ -4384,17 +4384,9 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                                     : pendingAction.type === 'startStandaloneTask'
                                       ? 'This starts the task but does not mark it complete. A completed status requires evidence approval through the existing workflow.'
                                       : 'Review every field above. Nothing has been saved yet. QuorlythBot will recheck your signed-in permissions before applying the action.'}</p></div><div className="acts" style={{ marginTop: 14 }}><button className="btn p" disabled={busy} onClick={() => { void confirmPendingAction() }}>{pendingAction.type === 'batchActions' ? 'Apply all ' + pendingAction.actions.length + ' changes' : pendingAction.type === 'publishSocial' ? 'Publish now' : 'Confirm action'}</button><button className="btn" disabled={busy} onClick={() => setPendingAction(null)}>Cancel</button></div></div>}
-                {live?.user && <div className="ast-log qbot-live-log"><div className="am mu qbot-live-user">{live.user}</div></div>}
-                {live?.bot && <div className="ast-log qbot-live-log"><div className="am ma qbot-live-bot"><div className="mt">{live.bot.slice(-1200)}</div></div></div>}
               </div>
-              {live && <div className={cn('qbot-live-orb-stage', stage === 'big' && 'is-immersive')} data-state={live.state} role="status" aria-live="polite">
+              {live && <div className={cn('qbot-live-orb-stage', stage === 'big' && 'is-immersive')} data-state={live.state} role="status" aria-label="Live Talk active">
                 <div className="qbot-live-orb-visual"><Orb ref={robot} theme="burnished" active defer={false} calm={false} drag={false} /></div>
-                <div className="qbot-live-orb-copy">
-                  <span className="qbot-live-orb-eyebrow">QUORLYTH LIVE</span>
-                  <strong>QuorlythBot</strong>
-                  <span>{live.state === 'connecting' ? 'Connecting to your voice session…' : live.state === 'listening' ? 'Listening to you' : live.state === 'thinking' ? 'Thinking through your message' : live.state === 'speaking' ? 'Speaking with you' : 'Live Talk'}</span>
-                  <small>The voice orb responds as the conversation moves between listening, thinking and speaking.</small>
-                </div>
               </div>}
               {view === 'chat' && (
                 <div className={cn('bc', 'qbot-home-composer')}>
