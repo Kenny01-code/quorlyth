@@ -16,12 +16,15 @@ import {
   MAX_WORKFLOW_ACTIONS,
   MAX_WORKFLOW_WEBHOOKS,
   MAX_WORKFLOW_PUBLISH_ACTIONS,
+  MAX_WORKFLOW_HTTP_REQUESTS,
+  MAX_WORKFLOW_TEAM_MESSAGES,
   newWorkflowId,
   workflowGraphFor,
   workflowWithGraph,
 } from '../lib/automation'
 import { QuorlythGlyph } from './QuorlythGlyph'
 import type { SocialConnection } from '../lib/socialAccounts'
+import type { AutomationApiConnection } from '../lib/automationConnections'
 import { PositionedWorkflowNode, positionWorkflowNodes, workflowCanvasSize, workflowEdgePath, workflowNodeSize } from '../lib/workflowLayout'
 import '../styles/workflow-canvas.css'
 
@@ -40,6 +43,8 @@ function newAction(type: WorkflowActionType): WorkflowAction {
     acceptanceCriteria: '',
   }
   if (type === 'webhook') return { id, type, title: ACTION_INFO.webhook.title, url: '' }
+  if (type === 'http_request') return { id, type, title: ACTION_INFO.http_request.title, connectionId: '', httpMethod: 'GET', httpPath: '/' }
+  if (type === 'send_team_message') return { id, type, title: ACTION_INFO.send_team_message.title, projectId: '', message: 'Update: {{event.title}}', recipientIds: [] }
   return { id, type, title: ACTION_INFO.publish_social.title, connectionId: '', text: '', link: '', mediaUrl: '', boardId: '' }
 }
 
@@ -67,19 +72,21 @@ function statusClass(status?: RunStatus) {
 function NodeSymbol({ node }: { node: WorkflowNode }) {
   if (node.type === 'trigger') return <QuorlythGlyph name="start" size={18} />
   if (node.type === 'condition') return <QuorlythGlyph name="sliders" size={18} />
-  return <QuorlythGlyph name={node.action.type === 'create_task' ? 'workspace' : node.action.type === 'webhook' || node.action.type === 'publish_social' ? 'send' : 'bell'} size={18} />
+  return <QuorlythGlyph name={node.action.type === 'create_task' ? 'workspace' : node.action.type === 'http_request' ? 'globe' : node.action.type === 'send_team_message' ? 'message-circle' : node.action.type === 'webhook' || node.action.type === 'publish_social' ? 'send' : 'bell'} size={18} />
 }
 
 export function WorkflowCanvas({
   workflow,
   projects,
   socialConnections = [],
+  apiConnections = [],
   latestRun,
   onChange,
 }: {
   workflow: WorkflowDefinition
   projects: ProjectOption[]
   socialConnections?: SocialConnection[]
+  apiConnections?: AutomationApiConnection[]
   latestRun?: WorkflowRun | null
   onChange: (workflow: WorkflowDefinition) => void
 }) {
@@ -97,6 +104,9 @@ export function WorkflowCanvas({
   const actionCount = nodes.filter(node => node.type === 'action').length
   const webhookCount = nodes.filter(node => node.type === 'action' && node.action.type === 'webhook').length
   const publishCount = nodes.filter(node => node.type === 'action' && node.action.type === 'publish_social').length
+  const httpCount = nodes.filter(node => node.type === 'action' && node.action.type === 'http_request').length
+  const teamMessageCount = nodes.filter(node => node.type === 'action' && node.action.type === 'send_team_message').length
+  const selectedApiConnection = selected?.type === 'action' && selected.action.type === 'http_request' ? apiConnections.find(connection => connection.id === selected.action.connectionId) : undefined
   const selectedSocialConnection = selected?.type === 'action' && selected.action.type === 'publish_social' ? socialConnections.find(connection => connection.connection_id === selected.action.connectionId) : undefined
   const hasCondition = Boolean(condition)
   const { width: canvasWidth, height: canvasHeight } = workflowCanvasSize(nodes)
@@ -174,7 +184,7 @@ export function WorkflowCanvas({
 
   function addAction(branch: 'true' | 'false' | 'next', type: WorkflowActionType) {
     const startNode = condition || trigger
-    if (!startNode || actionCount >= MAX_WORKFLOW_ACTIONS || (type === 'webhook' && webhookCount >= MAX_WORKFLOW_WEBHOOKS)) return
+    if (!startNode || actionCount >= MAX_WORKFLOW_ACTIONS || (type === 'webhook' && webhookCount >= MAX_WORKFLOW_WEBHOOKS) || (type === 'http_request' && httpCount >= MAX_WORKFLOW_HTTP_REQUESTS) || (type === 'send_team_message' && teamMessageCount >= MAX_WORKFLOW_TEAM_MESSAGES)) return
     const chain = branchActions(nodes, graph.edges, branch)
     const action = newAction(type)
     const node: WorkflowNode = { id: action.id, type: 'action', action, position: { x: hasCondition ? 790 : 570, y: hasCondition ? (branch === 'false' ? 430 : 65) + (chain.length * 175) : 220 + (chain.length * 175) } }
@@ -337,7 +347,7 @@ export function WorkflowCanvas({
         <div className="wfc-active-switch"><span>{workflow.status === 'active' ? 'Active' : 'Draft'}</span><input type="checkbox" checked={workflow.status === 'active'} onChange={event => onChange({ ...workflow, status: event.target.checked ? 'active' : 'draft' })} /><i /></div>
       </div>
 
-      <p className="wfc-step-capacity-note">Up to 128 action steps are supported. Keep each connected branch clear so the team can review exactly what will happen.</p>
+      <p className="wfc-step-capacity-note">Up to 128 action steps are supported. Connect services once, then choose them here. Quorlyth keeps credentials private.</p>
 
       <div className="wfc-workspace">
         <section className={'wfc-canvas-column' + (isExpanded ? ' is-expanded' : '')}>
@@ -474,6 +484,20 @@ export function WorkflowCanvas({
               <label className="wfc-field"><span>Definition of done</span><textarea value={selected.action.acceptanceCriteria || ''} onChange={event => updateAction(selected.id, { acceptanceCriteria: event.target.value })} rows={2} maxLength={1000} /></label>
             </>}
             {selected.action.type === 'webhook' && <label className="wfc-field"><span>HTTPS endpoint</span><input type="url" value={selected.action.url || ''} onChange={event => updateAction(selected.id, { url: event.target.value })} placeholder="https://your-service.com/webhooks/quorlyth" /><small>Only an HTTPS POST is sent. No account secrets or API keys are included.</small></label>}
+            {selected.action.type === 'http_request' && <>
+              <label className="wfc-field"><span>Connected account</span><select required value={selected.action.connectionId || ''} onChange={event => updateAction(selected.id, { connectionId: event.target.value })}><option value="">Choose a saved connection…</option>{apiConnections.map(connection => <option value={connection.id} key={connection.id}>{connection.name}</option>)}</select></label>
+              {!apiConnections.length && <p className="wfc-description">First use “Add API connection” above to securely connect the service you want to use.</p>}
+              <label className="wfc-field"><span>What should Quorlyth do?</span><select value={selected.action.httpMethod || 'GET'} onChange={event => updateAction(selected.id, { httpMethod: event.target.value as WorkflowAction['httpMethod'] })}><option value="GET">Get information (GET)</option><option value="POST">Send new information (POST)</option><option value="PUT">Replace information (PUT)</option><option value="PATCH">Update information (PATCH)</option><option value="DELETE">Delete information (DELETE)</option></select></label>
+              <label className="wfc-field"><span>API path</span><input value={selected.action.httpPath || '/'} onChange={event => updateAction(selected.id, { httpPath: event.target.value })} maxLength={1500} placeholder="/v1/contacts" /><small>Use a path from the connected service's API guide. It will only call the service you connected.</small></label>
+              {['POST','PUT','PATCH'].includes(selected.action.httpMethod || '') && <label className="wfc-field"><span>Information to send (JSON)</span><textarea value={selected.action.httpBody || ''} onChange={event => updateAction(selected.id, { httpBody: event.target.value })} rows={5} maxLength={64000} placeholder={'{\n  "message": "{{event.title}}"\n}'} /><small>Use event placeholders to personalise the information.</small></label>}
+              <div className="wfc-info-block"><QuorlythGlyph name="lock" size={16}/><div><strong>Private connection</strong><p>The saved API key is only used by Quorlyth's server. It is never shown in this workflow.</p></div></div>
+            </>}
+            {selected.action.type === 'send_team_message' && <>
+              <label className="wfc-field"><span>Project</span><select required value={selected.action.projectId || ''} onChange={event => updateAction(selected.id, { projectId: event.target.value })}><option value="">Choose a project…</option>{projects.map(project => <option value={project.id} key={project.id}>{project.title}</option>)}</select></label>
+              <label className="wfc-field"><span>Message to send</span><textarea value={selected.action.message || ''} onChange={event => updateAction(selected.id, { message: event.target.value })} maxLength={320} rows={4} placeholder="Hi team, {{event.title}} needs your attention." /></label>
+              <p className="wfc-description">Sends an in-app message to active members of this project. The team receives a notification, and Quorlyth records the delivery in this workflow's run history.</p>
+            </>}
+
             {selected.action.type === 'publish_social' && <>
               <label className="wfc-field"><span>Connected publishing account</span><select required value={selected.action.connectionId || ''} onChange={event => {
                 const connection = socialConnections.find(item => item.connection_id === event.target.value)
