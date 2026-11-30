@@ -167,26 +167,29 @@ test('community cover styles provide eight burnt-copper Three.js scenes with sav
   assert.ok(css.includes('prefers-reduced-motion: reduce'))
 })
 
-test('QuorlythBot keeps Live Talk distinct and reports connection state on every assistant page', async () => {
-  const [bot, css] = await Promise.all([
+test('QuorlythBot keeps Live Talk in the composer and uses the app-level transient offline notice', async () => {
+  const [bot, css, main, offline, offlineCss] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/styles/bot-premium-chat.css'),
+    source('src/main.tsx'),
+    source('src/components/OfflineStatus.tsx'),
+    source('src/styles/offline-status.css'),
   ])
 
-  assert.match(bot, /networkOnline, setNetworkOnline/)
-  assert.match(bot, /addEventListener\('online', syncNetwork\)/)
-  assert.match(bot, /addEventListener\('offline', syncNetwork\)/)
-  assert.match(bot, /qbot-network-indicator/)
+  assert.match(bot, /const voiceOrbVisible = view === 'chat' && bs\.robot/)
+  assert.match(bot, /qbot-voice-orb-under-composer/)
   assert.match(bot, /aria-label=\{live \? 'End Live Talk' : 'Start Live Talk'\}/)
   assert.match(bot, /Icon name=\{live \? 'mic' : 'audio-lines'\}/)
-  assert.match(css, /\.qbot-compose-mic:is\(:hover,:focus-visible\)/)
-  assert.match(css, /\.qbot-compose-live:is\(:hover,:focus-visible,.rec\)/)
+  assert.doesNotMatch(bot, /qbot-network-indicator|qbot-reference-tabs|qbot-share-pill/)
+  assert.match(css, /\.qbot-compose-live/)
   assert.match(css, /\.qbot-compose-send:is\(:hover,:focus-visible\):not\(:disabled\)/)
-  assert.match(css, /\.qbot-network-indicator\.is-offline/)
-  assert.match(css, /grid-template-columns: 36px minmax\(0,1fr\) 36px 36px 40px/)
-  assert.match(css, /background: #090a0c !important/)
-  assert.doesNotMatch(css, /#fffefa|#f7f3ec|#f2ece3|#eae1d7/)
-  assert.match(css, /qbot-conversation:not\(\.qbot-chat-surface\):not\(\.qbot-robot-studio-shell\)/)
+  assert.match(css, /qbot-voice-orb-under-composer/)
+  assert.doesNotMatch(css, /qbot-network-indicator|qbot-reference-tabs|qbot-share-pill/)
+  assert.match(main, /<OfflineStatus \/>/)
+  assert.match(offline, /setTimeout\(\(\) => setLeaving\(true\), visibleFor\)/)
+  assert.match(offline, /visibleFor = next === 'offline' \? 3600 : 1800/)
+  assert.match(offlineCss, /linear-gradient\(138deg, rgba\(111, 48, 28/)
+  assert.match(offlineCss, /\.is-leaving/)
 })
 
 test('burnt-orange Three.js cover adds sculptural depth without removing performance guards', async () => {
