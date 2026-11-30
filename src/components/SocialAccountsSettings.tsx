@@ -235,7 +235,7 @@ export function SocialAccountsSettings() {
       <div>
         <p className="ql-eyebrow">PUBLISHING CONNECTIONS</p>
         <h3>Connected social accounts</h3>
-        <p className="dim">Connect a channel once, then publish approved drafts from Quorlyth without copying captions between apps.</p>
+        <p className="dim">Connect your app once, then reuse its approved access in workflows. The provider asks you to approve access; Quorlyth never asks for your account password.</p>
       </div>
       <button type="button" className="btn" onClick={() => { setLoading(true); void refresh() }} disabled={loading || !!busy}>
         <Icon name="rotate" size={14} /> Refresh
@@ -252,7 +252,7 @@ export function SocialAccountsSettings() {
       </div>
       {loading ? <p className="dim">Loading your connected accounts…</p>
         : connections.length ? connections.map(connection => <article className="q-social-connection" key={connection.connection_id}>
-          <span className="q-social-provider-mark"><SocialBrandIcon name={connection.provider === 'meta' ? 'facebook' : connection.provider} /></span>
+          <span className="q-social-provider-mark">{['google','slack','github'].includes(connection.provider) ? <Icon name={connection.provider === 'google' ? 'globe' : connection.provider === 'slack' ? 'message' : 'code'} size={18} /> : <SocialBrandIcon name={connection.provider === 'meta' ? 'facebook' : connection.provider} />}</span>
           <div className="q-social-connection-copy">
             <strong>{providerLabel(connection.provider)}</strong>
             <span>{connection.account_name || connection.username || 'Connected account'}</span>
@@ -268,7 +268,7 @@ export function SocialAccountsSettings() {
 
     <div className="q-social-provider-setup">
       <div className="q-social-section-heading">
-        <strong>Connect a channel</strong>
+        <strong>Connect an app</strong>
         <span className="dim">OAuth 2.0</span>
       </div>
       {PROVIDERS.map(provider => {
