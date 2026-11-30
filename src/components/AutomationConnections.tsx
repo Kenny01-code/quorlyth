@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import { useApp } from '../data/AppProvider'
 import { automationConnectionRequest, loadAutomationApiConnections, type AutomationApiConnection } from '../lib/automationConnections'
 import { loadSocialAccounts, socialAccountsRequest } from '../lib/socialAccounts'
+import { AutomationProviderIcon } from './AutomationProviderIcon'
 
 export function AutomationConnections({ onChange }: { onChange?: (connections: AutomationApiConnection[]) => void }) {
   const app = useApp()
@@ -222,7 +223,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
           const saved = connections.filter(connection => connection.source === 'oauth' && connection.provider === provider.id)
           const connecting = busy === 'oauth:' + provider.id
           return <article className="wa-api-oauth-card" key={provider.id}>
-            <div><strong>{provider.label}</strong><small>{provider.detail}</small>{saved.length > 0 && <small className="wa-api-oauth-account-count">{saved.length} account{saved.length === 1 ? '' : 's'} connected</small>}</div>
+            <div className="wa-api-provider-card-head"><span className="wa-api-provider-mark"><AutomationProviderIcon provider={provider.id} /></span><div className="wa-api-provider-card-copy"><strong>{provider.label}</strong><small>{provider.detail}</small>{saved.length > 0 && <small className="wa-api-oauth-account-count">{saved.length} account{saved.length === 1 ? '' : 's'} connected</small>}</div></div>
             <button type="button" className="btn p" disabled={!!busy || !oauthConfigured[provider.id]} title={!oauthConfigured[provider.id] ? 'The platform owner must configure this provider app once.' : 'Continue to the provider to approve access.'} onClick={() => void connectOAuth(provider.id)}>{connecting ? 'Opening…' : oauthConfigured[provider.id] ? saved.length ? 'Add another account' : 'Connect' : 'Setup needed'}</button>
           </article>
         })}
@@ -233,7 +234,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
 
     {connections.length ? <div className="wa-api-connection-list">
       {connections.map(connection => <article className="wa-api-connection" key={connection.id}>
-        <span className="wa-api-connection-icon">API</span>
+        <span className="wa-api-connection-icon"><AutomationProviderIcon provider={connection.provider} baseUrl={connection.base_url} name={connection.name} /></span>
         <div className="wa-api-connection-copy">
           <strong>{connection.name}</strong>
           <small>{connection.base_url}</small>
@@ -251,7 +252,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
         <strong>Choose the service you want to connect</strong>
         <p>Quorlyth fills in the standard API address and sign-in format for common services. You only provide the key issued by that service.</p>
       </div>
-      <label><span>Service</span><select value={serviceChoice} onChange={event => chooseService(event.target.value)} required><option value="">Choose a service…</option><option value="whatsapp">WhatsApp Business (Meta Cloud API)</option><option value="slack">Slack</option><option value="discord">Discord bot</option><option value="github">GitHub</option><option value="hubspot">HubSpot</option><option value="airtable">Airtable</option><option value="linear">Linear</option><option value="custom">Another API service</option></select></label>
+      <label><span>Service</span><div className="wa-api-service-select"><AutomationProviderIcon provider={serviceChoice} baseUrl={baseUrl} name={name} /><select value={serviceChoice} onChange={event => chooseService(event.target.value)} required><option value="">Choose a service…</option><option value="whatsapp">WhatsApp Business (Meta Cloud API)</option><option value="slack">Slack</option><option value="discord">Discord bot</option><option value="github">GitHub</option><option value="hubspot">HubSpot</option><option value="airtable">Airtable</option><option value="linear">Linear</option><option value="custom">Another API service</option></select></div></label>
       <label><span>What should we call this connection?</span><input value={name} onChange={event => setName(event.target.value)} maxLength={80} placeholder="e.g. WhatsApp Business, CRM, Helpdesk" readOnly={!!serviceChoice && serviceChoice !== "custom"} required /></label>
       <label><span>API address</span><input type="url" value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="https://api.example.com" readOnly={!!serviceChoice && serviceChoice !== "custom"} required /><small>Use the public HTTPS address supplied by the service.</small></label>
       <div className="wa-api-auth-row">
