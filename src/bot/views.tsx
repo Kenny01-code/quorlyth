@@ -217,13 +217,13 @@ export function BotViews(p: P) {
 
   if (p.view === 'skills') return (
     <><h3 className="bvt">Skills</h3><p className="mut" style={{ margin: '6px 0 18px' }}>Things I can do for your space. Pick one, or type / in any chat.</p>
-      <div className="bgrid">{SKILLS.filter(k => a.owner || !k.own).map(k => <button key={k.id} className="bsk" onClick={() => p.skill(k.id)}><span className="bski"><Icon name={k.icon} size={22} /></span><b>{k.n}</b><span className="dim">{k.d}</span></button>)}</div></>
+      <div className="bgrid">{SKILLS.filter(k => a.owner || !k.own).map(k => <button key={k.id} className="bsk qbot-skill-card" onClick={() => p.skill(k.id)}><span className="bski"><Icon name={k.icon} size={22} /></span><b>{k.n}</b><span className="dim">{k.d}</span></button>)}</div></>
   )
 
   if (p.view === 'projects') return (
     <><h3 className="bvt">Projects</h3><p className="mut" style={{ margin: '6px 0 18px' }}>A project holds standing instructions and a community, so every chat in it starts informed.</p>
       {bd.projects.length ? bd.projects.map(x => (
-        <div key={x.id} className="glass pad" style={{ marginBottom: 12, padding: 18 }}>
+        <div key={x.id} className="glass pad qbot-project-card" style={{ marginBottom: 12, padding: 18 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0 }}><h3 style={{ fontSize: 16 }}>{x.name}</h3><p className="dim">{a.data.communities.find(c => c.id === x.cid)?.name || 'No community linked'}</p></div>
             <div className="acts" style={{ margin: 0, gap: 6 }}>
@@ -235,7 +235,7 @@ export function BotViews(p: P) {
           {x.ins && <p className="mut" style={{ marginTop: 10, whiteSpace: 'pre-wrap', fontSize: 13 }}>{x.ins.slice(0, 200)}</p>}
         </div>
       )) : <p className="mut" style={{ marginBottom: 18 }}>No projects yet.</p>}
-      <div className="glass pad" style={{ padding: 18 }}>
+      <div className="glass pad qbot-project-form" style={{ padding: 18 }}>
         <h3 style={{ fontSize: 16 }}>{pf.id ? 'Edit project' : 'New project'}</h3>
         <label className="field"><span>Name</span><input value={pf.name} maxLength={50} onChange={e => setPf({ ...pf, name: e.target.value })} placeholder="For example, Launch week" /></label>
         <label className="field"><span>Instructions</span><textarea value={pf.ins} maxLength={800} onChange={e => setPf({ ...pf, ins: e.target.value })} placeholder="How should I help in this project?" /></label>

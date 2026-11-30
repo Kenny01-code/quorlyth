@@ -3,6 +3,7 @@ import '../styles/bot-room-theme.css'
 import '../styles/robot-studio.css'
 import '../styles/bot-operating-system.css'
 import '../styles/bot-premium-chat.css'
+import '../styles/bot-ivory-contract.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -631,7 +632,6 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     }
 
     const greeting = createBotGreeting({
-      name: a.me?.name?.trim().split(' ')[0],
       firstTime,
       lastOpenedAt,
       now,
@@ -2436,9 +2436,6 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
   const slash = input.startsWith('/') && !input.includes(' ') ? SKILLS.filter(s => (a.owner || !s.own || (communityOwner && s.id === 'analytics')) && (s.id.startsWith(input.slice(1).toLowerCase()) || s.n.toLowerCase().includes(input.slice(1).toLowerCase()))).slice(0, 6) : []
   const msgs = cur?.msgs || []
   const sideShown = side
-  const greetingName = a.me ? a.nm(a.me.id).trim().split(/\s+/)[0] : 'there'
-  const currentHour = new Date().getHours()
-  const greetingTime = currentHour < 12 ? 'Morning' : currentHour < 18 ? 'Afternoon' : 'Evening'
 
   function handleDirectNavigation(text: string): boolean {
     const s = text.trim()
@@ -4206,7 +4203,6 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                 window.addEventListener('pointerup', end)
                 window.addEventListener('pointercancel', end)
               }}>
-                <button ref={sidebarToggleRef} type="button" className="bib" aria-label={sideShown ? 'Collapse sidebar' : 'Open sidebar'} title={sideShown ? 'Collapse sidebar' : 'Open sidebar'} aria-expanded={sideShown} aria-controls="qbot-sidebar" onClick={e => { e.stopPropagation(); setSide(value => !value) }}><Icon name="menu" size={18} /></button>
                 <div className="bht">
                   {view === 'chat' ? <div className="qbot-header-stack">
                     <div className="qbot-core-brand">
@@ -4220,6 +4216,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                 <div className="bha">
                   {!fullPage && <button className="bib" aria-label="Hide QuorlythBot. Press Ctrl+J to reopen." title="Hide QuorlythBot · press Ctrl+J to reopen" onClick={() => { setMinimized(true); setSide(false); setOpen(false) }}><Icon name="minimize" size={18} /></button>}
                   {!fullPage && <button className="bib" aria-label="Resize" title="Expand" onClick={() => { const next = mode === 'compact' ? 'large' : mode === 'large' ? 'full' : 'compact'; setSize(null); setPosition(null); setMode(next) }}><Icon name={mode === 'full' ? 'shrink' : 'expand'} size={18} /></button>}
+                  <button ref={sidebarToggleRef} type="button" className="bib" aria-label={sideShown ? 'Collapse sidebar' : 'Open sidebar'} title={sideShown ? 'Collapse sidebar' : 'Open sidebar'} aria-expanded={sideShown} aria-controls="qbot-sidebar" onClick={e => { e.stopPropagation(); setSide(value => !value) }}><Icon name="menu" size={18} /></button>
                   <button className="bib" aria-label={fullPage ? 'Return to Quorlyth' : 'Close'} title={fullPage ? 'Return to previous page' : 'Close QuorlythBot'} onClick={() => { setMinimized(false); stopLive(); stopVoice(); setOpen(false); if (fullPage) onClose?.() }}><Icon name="decline" size={18} /></button>
                 </div>
               </header>
@@ -4244,7 +4241,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                   !msgs.length ? (
                     <div className="bhero qbot-welcome">
                       <div className="qbot-welcome-mark"><Logo size={31} /></div>
-                      <h3>{greetingTime}, {greetingName}</h3>
+                      <h3>Hello.</h3>
                     </div>
                   ) : (
                     <div className="ast-log" aria-live="polite">
