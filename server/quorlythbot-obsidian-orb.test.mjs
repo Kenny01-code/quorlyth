@@ -62,7 +62,7 @@ test('the existing Three.js orb is a warm copper liquid-glass sphere with no orb
   assert.ok(themes.includes("n: 'Copper Pearl'"))
   assert.ok(!themes.includes('#285BD8'))
   assert.ok(!themes.includes('#91B7FF'))
-}
+})
 
 test('voice UI exposes the pearl orb and keeps the chat composer mounted during live talk', async () => {
   const [bot, views, config] = await Promise.all([
@@ -82,19 +82,20 @@ test('voice UI exposes the pearl orb and keeps the chat composer mounted during 
 })
 
 
-test('the New chat sidebar action is a refined monochrome pearl-glass control', async () => {
-  const [bot, glass] = await Promise.all([
+test('the New chat sidebar action uses compact monochrome styling with orange interaction accents', async () => {
+  const [bot, operatingSystem] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
-    source('src/styles/bot-obsidian-glass.css'),
+    source('src/styles/bot-operating-system.css'),
   ])
 
   assert.match(bot, /qbot-sidebar-primary-action/)
   assert.match(bot, /qbot-sidebar-primary-icon/)
   assert.doesNotMatch(bot, /Start a fresh conversation|qbot-sidebar-primary-arrow/)
-  assert.match(glass, /\.bs-n > \.qbot-sidebar-primary-action/)
-  assert.match(glass, /grid-template-columns:38px minmax\(0,1fr\) 22px/)
-  assert.match(glass, /linear-gradient\(145deg,#fff 0%,#f3f4f7 48%,#dfe3eb 100%\)/)
-  assert.match(glass, /qbot-sidebar-primary-icon[\s\S]*?background:linear-gradient\(145deg,#26282d,#08090b 76%\)/)
+  assert.match(operatingSystem, /\.qbot-sidebar-primary-action/)
+  assert.match(operatingSystem, /qbot-sidebar-primary-action :is\(b,span,svg\)/)
+  assert.match(operatingSystem, /background: #202020 !important/)
+  assert.match(operatingSystem, /color: #f1efea !important/)
+  assert.doesNotMatch(operatingSystem, /#8450eb|#73e8ff|#285BD8|#91B7FF/)
 })
 
 test('the voice orb is mounted once beneath the composer only while voice is active', async () => {
