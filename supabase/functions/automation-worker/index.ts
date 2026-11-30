@@ -137,9 +137,9 @@ function conditionMatches(node: AnyRecord, event: AnyRecord) {
 function assertSafeApiBase(raw: string) {
   let target: URL;
   try { target = new URL(raw); } catch { throw new Error("The saved API connection has an invalid address."); }
-  const host = target.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  const host = target.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (target.protocol !== "https:" || target.username || target.password || !host.includes(".")
-    || host.includes(":") || /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(host)
+    || host.includes(":") || /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)
     || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")
     || host.endsWith(".internal") || host.endsWith(".test") || host === "metadata.google.internal"
     || target.search || target.hash) {
@@ -211,7 +211,7 @@ async function runConnectedApiRequest(
   }
   const secret = String(row.decrypted_secret);
   const prefix = String(row.auth_prefix || "");
-  if (!secret || /[\\r\\n]/.test(secret) || /[\\r\\n]/.test(prefix)) throw new Error("The saved API credential contains invalid header characters.");
+  if (!secret || /[\r\n]/.test(secret) || /[\\r\\n]/.test(prefix)) throw new Error("The saved API credential contains invalid header characters.");
 
   const values: Record<string, string> = {
     "event.type": String(event.trigger_type || ""),
@@ -224,7 +224,7 @@ async function runConnectedApiRequest(
     "event.entityType": String(event.payload?.entityType || ""),
     "workflow.name": String(workflow.name || "Automation"),
   };
-  const interpolateValue = (value: unknown) => String(value ?? "").replace(/\\{\\{\\s*([a-zA-Z.]+)\\s*\\}\\}/g, (whole, key: string) => values[key] ?? whole).trim();
+  const interpolateValue = (value: unknown) => String(value ?? "").replace(/\{\{\s*([a-zA-Z.]+)\s*\}\}/g, (whole, key: string) => values[key] ?? whole).trim();
   const bodyText = interpolateValue(action.httpBody);
   let body: string | undefined;
   if (bodyText && ["POST","PUT","PATCH"].includes(method)) {
