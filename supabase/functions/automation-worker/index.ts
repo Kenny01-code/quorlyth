@@ -211,7 +211,7 @@ async function runConnectedApiRequest(
   }
   const secret = String(row.decrypted_secret);
   const prefix = String(row.auth_prefix || "");
-  if (!secret || /[\r\n]/.test(secret) || /[\\r\\n]/.test(prefix)) throw new Error("The saved API credential contains invalid header characters.");
+  if (!secret || /[\r\n]/.test(secret) || /[\r\n]/.test(prefix)) throw new Error("The saved API credential contains invalid header characters.");
 
   const values: Record<string, string> = {
     "event.type": String(event.trigger_type || ""),
