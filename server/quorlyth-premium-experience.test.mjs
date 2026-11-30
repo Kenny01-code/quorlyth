@@ -20,33 +20,33 @@ test('QuorlythBot uses one assistant identity and keeps Smart mode out of the in
   assert.match(bot, /void bd\.saveSettings\(\{ model: 'quick' \}\)/)
 })
 
-test('the Bot composer keeps Live Talk visible, evenly spaced and independent on hover', async () => {
+test('QuorlythBot uses a compact composer and one orange voice orb', async () => {
   const [bot, css] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/styles/bot-premium-chat.css'),
   ])
-
   assert.match(bot, /className=\{cn\('btn', 'qbot-compose-live'/)
-  assert.match(css, /grid-template-columns: 42px minmax\(0,1fr\) 42px 42px 46px/)
+  assert.match(css, /grid-template-columns: 40px minmax\(0,1fr\) 40px 40px 44px/)
   assert.match(css, /\.qbot-compose-live[\s\S]*?display: inline-grid !important;/)
   assert.match(css, /qbot-compose-live:is\(:hover,:focus-visible,.rec\)/)
   assert.match(css, /qbot-compose-mic[\s\S]*?transform: none !important;/)
   assert.match(css, /qbot-compose-send:is\(:hover,:focus-visible\):not\(:disabled\)/)
   assert.match(css, /@media \(max-width: 390px\)/)
+  assert.match(css, /qbot-voice-orb-under-composer/)
+  assert.doesNotMatch(css, /qbot-reference-tabs|qbot-network-indicator|qbot-share-pill/)
 })
 
-test('QuorlythBot chat, composer and every workspace stay on the original dark palette', async () => {
+test('QuorlythBot chat, composer and workspaces use black, white and burnt orange only', async () => {
   const css = await source('src/styles/bot-premium-chat.css')
-
-  assert.match(css, /qbot-chat-surface[\s\S]*?linear-gradient\(180deg, #0b0c0e 0%, #090a0c 100%\)/)
-  assert.match(css, /qbot-assistant-message[\s\S]*?background:[\s\S]*?#111316/)
-  assert.match(css, /qbot-home-composer[\s\S]*?background: #090a0c !important/)
+  assert.match(css, /qbot-chat-surface[\s\S]*?background: #080808 !important/)
+  assert.match(css, /qbot-assistant-message[\s\S]*?background: transparent !important/)
+  assert.match(css, /qbot-home-composer[\s\S]*?background: #080808 !important/)
   assert.match(css, /qbot-conversation:not\(\.qbot-chat-surface\):not\(\.qbot-robot-studio-shell\)/)
   assert.match(css, /qbot-robot-studio-shell[\s\S]*?background: #08090b/)
   assert.match(css, /\.mact button[\s\S]*?flex: 0 0 auto !important/)
   assert.match(css, /white-space: nowrap !important/)
-  assert.match(css, /\.qbot-reference-tabs[\s\S]*?position: relative !important/)
-  assert.doesNotMatch(css, /#f7f3ec|#f1ebe1|#fffefa|#f3ede5|#f2ece3|#eae1d7/)
+  assert.doesNotMatch(css, /qbot-reference-tabs|qbot-network-indicator|qbot-share-pill/)
+  assert.doesNotMatch(css, /#91B7FF|#285BD8|#63e8ff|#9957ff/)
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
 })
 
@@ -223,15 +223,15 @@ test('sign-in actions explain network failures without exposing raw browser fetc
 })
 
 
-test('QuorlythBot full-page chat has one dark composer surface, full-width assistant messages and a collision-free header', async () => {
+test('QuorlythBot full-page chat keeps a compact composer and clean collision-free header', async () => {
   const css = await source('src/styles/bot-premium-chat.css')
-  assert.match(css, /qbot-fullpage\.qbot-reference-layout\.qbot-has-messages > \.bm > \.bc\.qbot-home-composer[\s\S]*?background: #08090b !important/)
-  assert.match(css, /qbot-fullpage\.qbot-reference-layout\.qbot-has-messages > \.bm > \.bc\.qbot-home-composer::before[\s\S]*?display: none !important/)
-  assert.match(css, /qbot-reference-composer-home::before[\s\S]*?display: none !important/)
+  assert.match(css, /qbot-fullpage\.qbot-reference-layout\.qbot-has-messages > \.bm > \.bc\.qbot-home-composer[\s\S]*?background: #080808 !important/)
   assert.match(css, /qbot-conversation > \.ast-log > \.am\.ma[\s\S]*?width: 100% !important/)
   assert.match(css, /qbot-assistant-message \.mact button[\s\S]*?white-space: nowrap !important/)
-  assert.match(css, /grid-template-areas: "menu title tabs status actions"/)
-  assert.match(css, /grid-template-areas:[\s\S]*?"menu title status actions"/)
+  assert.match(css, /\.bh \{[\s\S]*?display: flex !important/)
+  assert.match(css, /grid-template-columns: 40px minmax\(0,1fr\) 40px 40px 44px/)
+  assert.match(css, /qbot-voice-orb-under-composer/)
+  assert.doesNotMatch(css, /qbot-reference-tabs|qbot-network-indicator|qbot-share-pill/)
   assert.match(css, /@media \(max-width: 390px\)/)
 })
 
