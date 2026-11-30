@@ -116,3 +116,33 @@ test('Google, Slack and GitHub use provider OAuth and encrypted automation crede
   assert.match(worker, /refreshOAuthAccessToken/)
   assert.match(worker, /oauth2\.googleapis\.com\/token/)
 })
+
+
+test('native Slack and Gmail message nodes use connected OAuth accounts and friendly message fields', async () => {
+  const [canvas, automation, library, worker, edge] = await Promise.all([
+    source('src/components/WorkflowCanvas.tsx'),
+    source('src/screens/Automations.tsx'),
+    source('src/lib/automation.ts'),
+    source('supabase/functions/automation-worker/index.ts'),
+    source('supabase/functions/automation-connections/index.ts'),
+  ])
+
+  assert.match(canvas, /Send a Slack message/)
+  assert.match(canvas, /Send an email with Gmail/)
+  assert.match(canvas, /Channel name/)
+  assert.match(canvas, /Email subject/)
+  assert.match(canvas, /Email message/)
+  assert.match(canvas, /apiConnections\.filter\(connection => connection\.provider === 'slack'/)
+  assert.match(canvas, /apiConnections\.filter\(connection => connection\.provider === 'google'/)
+  assert.match(automation, /nativeAction: action\.nativeAction/)
+  assert.match(automation, /nativeChannel: fillEvent/)
+  assert.match(automation, /emailTo: fillEvent/)
+  assert.match(library, /nativeAction\?: 'slack_message' \| 'gmail_email'/)
+  assert.match(worker, /conversations\.list/)
+  assert.match(worker, /chat\.postMessage/)
+  assert.match(worker, /gmail\.googleapis\.com\/gmail\/v1\/users\/me\/messages\/send/)
+  assert.match(worker, /recipients\.length > 20/)
+  assert.match(edge, /conversations\.list/)
+  assert.match(edge, /chat\.postMessage/)
+  assert.match(edge, /gmail\.googleapis\.com\/gmail\/v1\/users\/me\/messages\/send/)
+})
