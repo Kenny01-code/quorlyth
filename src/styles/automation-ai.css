@@ -539,3 +539,32 @@
     font-size:12px;
   }
 }
+
+
+/* Inline, recognizable provider marks for saved apps and workflow construction. */
+.automation-provider-icon {display:inline-grid;place-items:center;flex:0 0 auto;width:22px;height:22px;color:#F1ECE5}
+.automation-provider-icon svg {display:block;width:100%;height:100%;fill:currentColor}
+.automation-provider-icon--github {color:#F5F5F5}
+.automation-provider-icon--discord {color:#8B9CFF}
+.automation-provider-icon--slack {color:#E9A1C0}
+.automation-provider-icon--google {color:#78A7FA}
+.automation-provider-icon--hubspot {color:#FF936B}
+.automation-provider-icon--airtable {color:#E8AD55}
+.automation-provider-icon--linear {color:#B8A6FF}
+.automation-provider-icon--whatsapp {color:#52D18A}
+.wa-api-provider-card-head {display:flex!important;align-items:center;gap:10px;min-width:0}
+.wa-api-provider-mark {display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid rgba(240,234,217,.13);border-radius:11px;background:rgba(255,255,255,.045)}
+.wa-api-provider-mark .automation-provider-icon {width:21px;height:21px}
+.wa-api-provider-card-copy {display:grid;gap:4px;min-width:0}
+.wa-api-service-select {display:flex;align-items:center;gap:10px;min-width:0}
+.wa-api-service-select > .automation-provider-icon {display:grid;flex:0 0 36px;width:36px;height:36px;place-items:center;border:1px solid rgba(240,234,217,.14);border-radius:10px;background:rgba(255,255,255,.045)}
+.wa-api-service-select > select {flex:1 1 auto;min-width:0}
+.wa-api-connection-icon .automation-provider-icon {width:21px;height:21px}
+.wfc-field-provider {display:inline-flex;align-items:center;gap:8px;min-height:24px}
+.wfc-field-provider .automation-provider-icon {width:18px;height:18px}
+.wa-map-graph-main .automation-provider-icon {width:18px;height:18px}
+@media(max-width:620px) {
+  .wa-api-provider-card-head {align-items:flex-start}
+  .wa-api-service-select {gap:7px}
+  .wa-api-service-select > .automation-provider-icon {flex-basis:32px;width:32px;height:32px}
+}
