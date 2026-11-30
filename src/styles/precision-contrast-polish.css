@@ -706,3 +706,39 @@
 #root .ql-milestone-board .ql-assignee-picker__list .ql-assignee-option > span small {
   opacity: .65 !important;
 }
+
+
+/* Final milestone contrast contract for dark project workspace surfaces. */
+#root .ql-milestone-board .ql-milestone-card__body :is(.ql-eyebrow,h4,.ql-milestone-description,.ql-muted,.ql-milestone-reassign) {
+  color:#F0EAD9!important; -webkit-text-fill-color:#F0EAD9!important; opacity:1!important;
+}
+#root .ql-milestone-board .ql-milestone-card__body :is(.ql-status-chip,.ql-priority-chip,.ql-meta-chip,.ql-assignee-chip) {
+  color:#191512!important; -webkit-text-fill-color:#191512!important; background:#F5EEE3!important;
+  border:1px solid rgba(25,21,18,.2)!important; font-weight:700!important; opacity:1!important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-status-chip.status-in_progress {
+  color:#29160E!important; -webkit-text-fill-color:#29160E!important; background:#F8DCCB!important; border-color:#C65F35!important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-status-chip.status-done {
+  color:#18301F!important; -webkit-text-fill-color:#18301F!important; background:#DCEBDD!important; border-color:#77967A!important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-meta-chip.is-alert {
+  color:#4B2112!important; -webkit-text-fill-color:#4B2112!important; background:#FBE2D7!important; border-color:#B84D27!important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-milestone-reassign > summary {
+  color:#191512!important; -webkit-text-fill-color:#191512!important; background:#F5EEE3!important;
+  border:1px solid rgba(25,21,18,.24)!important; font-weight:700!important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-acceptance {
+  color:#191512!important; background:#FFFCF6!important; border-color:rgba(25,21,18,.2)!important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-acceptance :is(strong,p,span,small) {
+  color:#191512!important; -webkit-text-fill-color:#191512!important; opacity:1!important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-acceptance > .quorlyth-glyph {color:#6A3B27!important}
+#root .ql-milestone-board .ql-milestone-card__body .ql-blocker-note {
+  color:#3A2118!important; background:#FBE9DF!important; border-color:rgba(151,57,28,.3)!important;
+}
+#root .ql-milestone-board .ql-milestone-card__body .ql-blocker-note :is(strong,p,span) {
+  color:#3A2118!important; -webkit-text-fill-color:#3A2118!important; opacity:1!important;
+}
