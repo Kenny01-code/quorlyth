@@ -90,7 +90,7 @@ test('Bot attachment previews live inside the composer above the text field', as
   assert.match(css, /grid-template-rows:auto minmax\(48px,auto\)!important/)
 })
 
-test('Live Talk mounts the burnished Three.js orb and exposes its voice state', async () => {
+test('Live Talk renders only the centered orb while preserving voice-state animation', async () => {
   const [bot, orb, renderer, css] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/bot/Orb.tsx'),
@@ -100,11 +100,17 @@ test('Live Talk mounts the burnished Three.js orb and exposes its voice state', 
   assert.match(bot, /import \{ Orb \} from '\.\/Orb'/)
   assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
   assert.match(bot, /<Orb ref=\{robot\} theme="burnished" active defer=\{false\} calm=\{false\} drag=\{false\} \/>/)
+  assert.match(bot, /data-state=\{live\.state\}/)
+  assert.match(bot, /aria-label="Live Talk active"/)
+  assert.doesNotMatch(bot, /qbot-live-orb-copy|QUORLYTH LIVE|Listening to you|The voice orb responds/)
+  assert.doesNotMatch(bot, /qbot-live-log|qbot-live-user|qbot-live-bot/)
   assert.match(orb, /import\('\.\/orb3d'\)/)
   assert.match(renderer, /const shell = new Mesh/)
   assert.match(renderer, /clearcoatRoughness: 0\.022/)
   assert.match(renderer, /mode === 'speaking'/)
   assert.match(css, /\.qbot-live-orb-stage/)
   assert.match(css, /qbot-live-orb-visual canvas/)
-  assert.match(css, /qbot-live-orb-copy/)
+  assert.match(css, /justify-content:center!important/)
+  assert.match(css, /background:transparent!important/)
+  assert.doesNotMatch(css, /qbot-live-orb-copy|qbot-live-orb-eyebrow|qbotLiveSignal/)
 })
