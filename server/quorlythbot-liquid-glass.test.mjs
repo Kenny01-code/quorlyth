@@ -4,44 +4,53 @@ import { readFile } from 'node:fs/promises'
 
 const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 
-test('QuorlythBot chat uses its own liquid-glass frame and layered composer', async () => {
-  const [bot, glass] = await Promise.all([
+test('QuorlythBot uses one compact black-white-orange chat surface and an orb under the composer', async () => {
+  const [bot, chat] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
-    source('src/styles/bot-liquid-glass.css'),
+    source('src/styles/bot-premium-chat.css'),
   ])
 
-  assert.ok(bot.indexOf("import '../styles/bot-liquid-glass.css'") > bot.indexOf("import '../styles/bot-room-theme.css'"))
   assert.ok(bot.includes("view === 'chat' && 'qbot-chat-surface'"))
+  assert.ok(bot.includes("className={cn('qbot-voice-orb-under-composer'"))
+  assert.ok(bot.includes("theme = 'burnished'") || bot.includes("const theme = 'burnished'"))
+  assert.ok(bot.includes("import '../styles/bot-premium-chat.css'"))
+  assert.doesNotMatch(bot, /import ['"].*bot-(?:liquid-glass|obsidian-glass|redesign)\.css['"]/)
 
-  assert.ok(glass.includes('.qbot-conversation.qbot-chat-surface'))
-  assert.ok(glass.includes('.ast-in > textarea'))
-  assert.ok(glass.includes('grid-template-rows: minmax(58px, auto) 44px'))
-  assert.ok(glass.includes('backdrop-filter: blur(32px) saturate(165%)'))
-  assert.ok(glass.includes('.ast-in > .btn:nth-of-type(3)'))
-  assert.ok(glass.includes('grid-column: 4'))
+  assert.ok(chat.includes('.qbot-conversation.qbot-chat-surface'))
+  assert.ok(chat.includes('.ast-in.qbot-reference-composer-home'))
+  assert.ok(chat.includes('grid-template-rows: minmax(48px,auto) 40px'))
+  assert.ok(chat.includes('.qbot-voice-orb-under-composer'))
+  assert.ok(chat.includes('background: #080808 !important'))
+  assert.ok(chat.includes('--qbot-orange: #d97736'))
+  assert.ok(!chat.includes('qbot-composer-toolbar'))
+  assert.ok(!chat.includes('qbot-reference-tabs'))
+  assert.ok(!chat.includes('qbot-network-indicator'))
+  assert.ok(!chat.includes('qbot-share-pill'))
 })
 
-test('the entire QuorlythBot frontend shares one rounded liquid-glass material', async () => {
-  const glass = await source('src/styles/bot-liquid-glass.css')
+test('the active Bot style stack has one chat skin and dedicated layout styles without competing redesign imports', async () => {
+  const [bot, base, room, operatingSystem, chat] = await Promise.all([
+    source('src/bot/QuorlythBot.tsx'),
+    source('src/styles/bot.css'),
+    source('src/styles/bot-room-theme.css'),
+    source('src/styles/bot-operating-system.css'),
+    source('src/styles/bot-premium-chat.css'),
+  ])
 
-  // The sidebar gets an independent rounded inset panel, not a hard divider wall.
-  assert.ok(glass.includes('.bs {'))
-  assert.ok(glass.includes('margin: 10px 0 10px 10px !important'))
-  assert.ok(glass.includes('border-radius: 25px !important'))
-  assert.ok(glass.includes('.bs::before'))
-  assert.ok(glass.includes('.bs .bs-l'))
-  assert.ok(glass.includes('.bs .bs-f'))
+  for (const stylesheet of [
+    "import '../styles/bot.css'",
+    "import '../styles/bot-room-theme.css'",
+    "import '../styles/bot-operating-system.css'",
+    "import '../styles/bot-premium-chat.css'",
+  ]) assert.ok(bot.includes(stylesheet))
 
-  // Every non-chat view receives the same glass room; nested cards retain their own shape.
-  assert.ok(glass.includes('.qbot-conversation:not(.qbot-chat-surface)'))
-  assert.ok(glass.includes('.qbot-conversation .glass'))
-  assert.ok(glass.includes(':is(.bsk, .bvc)'))
-  assert.ok(glass.includes('.qbot-conversation :is(input, textarea, select)'))
-  assert.ok(glass.includes('.cmx'))
+  for (const retired of ['bot-liquid-glass.css', 'bot-obsidian-glass.css', 'bot-redesign.css']) {
+    assert.ok(!bot.includes(retired), `The retired competing skin ${retired} must not be loaded.`)
+  }
 
-  // Preserve component geometry and avoid hiding/replacing the existing tiles or robot stage.
-  assert.ok(!/\.bsk\s*\{[^}]*display:\s*none/is.test(glass))
-  assert.ok(!/\.bvc\s*\{[^}]*display:\s*none/is.test(glass))
-  assert.ok(!/\.bstage\s*\{[^}]*display:\s*none/is.test(glass))
-  assert.ok(!/\.ast-stage\s*\{[^}]*display:\s*none/is.test(glass))
+  assert.ok(base.includes('#bot'))
+  assert.ok(room.includes('#bot'))
+  assert.ok(operatingSystem.includes('qbot-reference-layout'))
+  assert.ok(chat.includes('qbot-chat-surface'))
+  assert.ok(chat.includes('qbot-voice-orb-under-composer'))
 })
