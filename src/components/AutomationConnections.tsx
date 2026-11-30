@@ -12,7 +12,8 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
   const [notice, setNotice] = useState('')
   const [name, setName] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
-  const [authMode, setAuthMode] = useState<'bearer' | 'api-key'>('bearer')
+  const [authMode, setAuthMode] = useState<'bearer' | 'api-key' | 'custom'>('bearer')
+  const [serviceChoice, setServiceChoice] = useState('')
   const [headerName, setHeaderName] = useState('X-API-Key')
   const [secret, setSecret] = useState('')
   const [authPrefix, setAuthPrefix] = useState('')
@@ -36,13 +37,44 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
 
   useEffect(() => { void refresh() }, [app.backend, app.me?.id])
 
-  function chooseAuthMode(value: 'bearer' | 'api-key') {
+  function chooseService(value: string) {
+    setServiceChoice(value)
+    const presets: Record<string, { name: string; baseUrl: string; header: string; prefix: string; mode: 'bearer' | 'api-key' | 'custom' }> = {
+      whatsapp: { name: 'WhatsApp Business', baseUrl: 'https://graph.facebook.com', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
+      slack: { name: 'Slack', baseUrl: 'https://slack.com/api', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
+      discord: { name: 'Discord Bot', baseUrl: 'https://discord.com/api/v10', header: 'Authorization', prefix: 'Bot ', mode: 'custom' },
+      github: { name: 'GitHub', baseUrl: 'https://api.github.com', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
+      hubspot: { name: 'HubSpot', baseUrl: 'https://api.hubapi.com', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
+      airtable: { name: 'Airtable', baseUrl: 'https://api.airtable.com', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
+      linear: { name: 'Linear', baseUrl: 'https://api.linear.app', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
+    }
+    if (value === 'custom') {
+      setName('')
+      setBaseUrl('')
+      setAuthMode('bearer')
+      setHeaderName('Authorization')
+      setAuthPrefix('Bearer ')
+      return
+    }
+    const preset = presets[value]
+    if (!preset) return
+    setName(preset.name)
+    setBaseUrl(preset.baseUrl)
+    setAuthMode(preset.mode)
+    setHeaderName(preset.header)
+    setAuthPrefix(preset.prefix)
+  }
+
+  function chooseAuthMode(value: 'bearer' | 'api-key' | 'custom') {
     setAuthMode(value)
     if (value === 'bearer') {
       setHeaderName('Authorization')
       setAuthPrefix('Bearer ')
-    } else {
+    } else if (value === 'api-key') {
       setHeaderName('X-API-Key')
+      setAuthPrefix('')
+    } else {
+      setHeaderName('Authorization')
       setAuthPrefix('')
     }
   }
@@ -62,7 +94,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
         name: name.trim(),
         baseUrl: baseUrl.trim(),
         authHeaderName: authMode === 'bearer' ? 'Authorization' : headerName.trim(),
-        authPrefix: authMode === 'bearer' ? 'Bearer ' : '',
+        authPrefix: authPrefix,
         secret: secret.trim(),
       })
       setName('')
@@ -154,15 +186,17 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
 
     {showForm && <form className="wa-api-connect-form" onSubmit={event => void saveConnection(event)}>
       <div>
-        <strong>Add a service connection</strong>
-        <p>Use this for an app that provides an API key or token. For services with a Quorlyth sign-in connection, use the dedicated Connect button in Connected social accounts.</p>
+        <strong>Choose the service you want to connect</strong>
+        <p>Quorlyth fills in the standard API address and sign-in format for common services. You only provide the key issued by that service.</p>
       </div>
+      <label><span>Service</span><select value={serviceChoice} onChange={event => chooseService(event.target.value)} required><option value="">Choose a service…</option><option value="whatsapp">WhatsApp Business (Meta Cloud API)</option><option value="slack">Slack</option><option value="discord">Discord bot</option><option value="github">GitHub</option><option value="hubspot">HubSpot</option><option value="airtable">Airtable</option><option value="linear">Linear</option><option value="custom">Another API service</option></select></label>
       <label><span>What should we call this connection?</span><input value={name} onChange={event => setName(event.target.value)} maxLength={80} placeholder="e.g. WhatsApp Business, CRM, Helpdesk" required /></label>
       <label><span>API address</span><input type="url" value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="https://api.example.com" required /><small>Use the public HTTPS address supplied by the service.</small></label>
       <div className="wa-api-auth-row">
-        <label><span>How does this service authenticate?</span><select value={authMode} onChange={event => chooseAuthMode(event.target.value as 'bearer' | 'api-key')}><option value="bearer">Bearer token</option><option value="api-key">API key in a header</option></select></label>
-        {authMode === 'api-key' && <label><span>Header name</span><input value={headerName} onChange={event => setHeaderName(event.target.value)} maxLength={80} placeholder="X-API-Key" /></label>}
+        <label><span>Authentication format</span><select value={authMode} onChange={event => chooseAuthMode(event.target.value as 'bearer' | 'api-key' | 'custom')}><option value="bearer">Bearer token</option><option value="api-key">API key header</option><option value="custom">Custom token header</option></select></label>
+        {authMode !== 'bearer' && <label><span>Header name</span><input value={headerName} onChange={event => setHeaderName(event.target.value)} maxLength={80} placeholder="X-API-Key" />{authMode === 'custom' && <small>For example, Discord uses Authorization with the prefix Bot.</small>}</label>}
       </div>
+      {authMode === 'custom' && <label><span>Token prefix</span><input value={authPrefix} onChange={event => setAuthPrefix(event.target.value)} maxLength={80} placeholder="Bot " /><small>Leave blank when the service does not use a prefix.</small></label>}
       <label><span>{authMode === 'bearer' ? 'Access token' : 'API key'}</span><input type="password" autoComplete="new-password" value={secret} onChange={event => setSecret(event.target.value)} maxLength={10000} placeholder="Paste the key provided by the service" required /><small>This value is saved encrypted and is never shown again after you connect it.</small></label>
       <div className="wa-api-connect-footer"><button type="button" className="btn" disabled={!!busy} onClick={() => setShowForm(false)}>Cancel</button><button type="submit" className="btn p" disabled={!!busy}>{busy === 'save' ? 'Saving securely…' : 'Save connection'}</button></div>
     </form>}
