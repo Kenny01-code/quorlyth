@@ -512,7 +512,7 @@ function AutomationWorkspace() {
           'event.entityType': String(currentEvent.payload.entityType || ''),
           'workflow.name': flow.name,
         }
-        return String(value || '').replace(/\\{\\{\\s*([a-zA-Z.]+)\\s*\\}\\}/g, (whole, key: string) => values[key] ?? whole).trim()
+        return String(value || '').replace(/\{\{\s*([a-zA-Z.]+)\s*\}\}/g, (whole, key: string) => values[key] ?? whole).trim()
       }
       const performHttpRequest = async (action: WorkflowAction, flow: WorkflowDefinition, currentEvent: WorkflowEventDetail) => {
         const bodyText = fillEvent(action.httpBody || '', flow, currentEvent)
@@ -540,7 +540,7 @@ function AutomationWorkspace() {
           message,
           recipientIds: action.recipientIds || [],
         })
-        return 'Sent the message to ' + result.result.sent + ' project members.'
+        return 'Delivered the project announcement to ' + result.result.sent + ' project members.'
       }
       const run = await executeWorkflowActions(workflow, userId, app.backend.store, event, app.toast, saveProgress, publishSocial, performHttpRequest, sendTeamMessage)
       await saveProgress(run)
@@ -622,7 +622,7 @@ function AutomationWorkspace() {
           'A workflow containing publish_social must remain a draft until the user reviews the post and explicitly activates it. Never publish while drafting.',
           'Instagram and Pinterest require a public HTTPS image URL. Pinterest also requires a board listed for that exact account.',
           'Use http_request only with an exact id from connected_api_services. Never invent a connection. Do not include secrets in the generated workflow.',
-          'Use send_team_message only with an exact project id from available_workspaces. Messages go to active project members and are not public posts.',
+          'Use send_team_message only with an exact project id from available_workspaces. It sends an in-app notification to active project members; it does not post to the live group chat.',
           'POST, PUT, PATCH and DELETE can change external data. Keep the workflow as a draft until the user explicitly reviews and activates it.',
           'External workflow connections without a saved API connection must use an exact public HTTPS webhook URL explicitly supplied by the user.',
           'Never invent an integration connection, authorization state, account, endpoint, webhook URL, recipient or permission.',
