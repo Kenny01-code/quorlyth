@@ -50,3 +50,31 @@
 #root #main .ql-milestone-board .ql-milestone-editor :is(input,textarea,select) {color:#171310!important;-webkit-text-fill-color:#171310!important;background:#FFFFFF!important;border:1px solid rgba(36,25,17,.2)!important;color-scheme:light!important}
 #root #main .ql-milestone-board .ql-milestone-editor :is(input,textarea,select)::placeholder {color:#6B6056!important;-webkit-text-fill-color:#6B6056!important;opacity:1!important}
 #root #main .ql-milestone-board .ql-milestone-editor :is(input,textarea,select):focus-visible {outline:2px solid #F97316!important;outline-offset:2px!important;border-color:#A94723!important}
+
+
+/* Assignment response: clear black copy on a dedicated warm-ivory callout. */
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-assignment-response {
+  color:#171310!important;background:linear-gradient(145deg,#FFFDF8 0%,#F6E8D8 100%)!important;
+  border:1px solid rgba(169,71,35,.28)!important;border-radius:13px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.96),0 10px 24px -19px rgba(80,42,20,.3)!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-assignment-response :is(strong,span) {
+  color:#171310!important;-webkit-text-fill-color:#171310!important;opacity:1!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-assignment-response strong {
+  font-size:12px!important;font-weight:850!important;letter-spacing:-.01em!important;text-shadow:none!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-assignment-response>span {
+  color:#51483F!important;-webkit-text-fill-color:#51483F!important;font-size:11px!important;line-height:1.6!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-assignment-response button {
+  color:#171310!important;-webkit-text-fill-color:#171310!important;background:#FFFCF6!important;
+  border:1px solid rgba(36,25,17,.2)!important;border-radius:10px!important;font-weight:750!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-assignment-response button.ql-primary-action {
+  color:#FFF9F3!important;-webkit-text-fill-color:#FFF9F3!important;
+  background:linear-gradient(145deg,#C65A31,#8C4025)!important;border-color:#A94723!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-assignment-response button:focus-visible {
+  outline:2px solid #F97316!important;outline-offset:3px!important;
+}

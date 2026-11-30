@@ -67,3 +67,28 @@ test('Standalone project workspaces use ivory cards and readable black form cont
   assert.ok(styles.includes('color:#171310!important'))
   assert.ok(styles.includes('color:#A94723!important'))
 })
+
+
+test('Milestone assignment notice uses a clearly visible black headline on ivory', async () => {
+  const styles = await source('src/styles/workspace-ivory-contract.css')
+  assert.ok(styles.includes('.ql-assignment-response'))
+  assert.ok(styles.includes('color:#171310!important'))
+  assert.ok(styles.includes('background:linear-gradient(145deg,#FFFDF8 0%,#F6E8D8 100%)!important'))
+})
+
+test('Evidence review retains dark surfaces and white copy inside ivory workspaces', async () => {
+  const styles = await source('src/styles/standalone-workspace-ivory.css')
+  for (const selector of [
+    '.sw-evidence-register .sw-artifact',
+    '.sw-source-confirmation',
+    '.sw-ai-evidence-review__summary',
+    '.sw-ai-evidence-review__group--actions',
+    '.sw-ai-evidence-review__scope',
+    '.sw-self-review-note',
+    '.sw-guided-review',
+    '.ql-evidence-preview__note',
+  ]) assert.ok(styles.includes(selector), 'missing contrast rule for ' + selector)
+  assert.ok(styles.includes('background:#171615!important'))
+  assert.ok(styles.includes('color:#F2ECE4!important'))
+  assert.ok(styles.includes('color:#E4D9CD!important'))
+})
