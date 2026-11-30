@@ -858,3 +858,55 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* ChatGPT-style chat geometry: transcript scrolls, composer stays at the bottom. */
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm {
+  display:flex!important; flex-direction:column!important; min-width:0!important; min-height:0!important;
+  height:100%!important; overflow:hidden!important; box-sizing:border-box!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .bh {flex:0 0 auto!important}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .qbot-conversation {
+  position:relative!important; inset:auto!important; display:block!important; flex:1 1 0%!important;
+  width:100%!important; height:auto!important; min-height:0!important; max-height:none!important;
+  margin:12px auto 0!important; padding:18px clamp(16px,4vw,32px) 24px!important;
+  overflow-x:hidden!important; overflow-y:auto!important; overscroll-behavior:contain!important;
+  box-sizing:border-box!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-empty-chat > .bm > .qbot-conversation {
+  display:flex!important; align-items:stretch!important; justify-content:center!important;
+  padding:24px clamp(16px,4vw,32px)!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-empty-chat .qbot-welcome {
+  position:relative!important; inset:auto!important; width:min(100%,700px)!important; max-width:700px!important;
+  min-height:0!important; margin:auto!important; padding:0!important; transform:none!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .bc.qbot-home-composer {
+  position:relative!important; inset:auto!important; z-index:20!important; display:block!important;
+  flex:0 0 auto!important; width:100%!important; max-width:none!important; margin:0!important;
+  padding:11px clamp(14px,3vw,28px) 9px!important; border:0!important;
+  border-top:1px solid rgba(255,255,255,.085)!important; border-radius:0!important;
+  background:#080808!important; box-shadow:0 -12px 34px rgba(0,0,0,.22)!important; box-sizing:border-box!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .bc.qbot-home-composer > .ast-in.qbot-reference-composer-home {
+  display:grid!important; grid-template-columns:40px minmax(0,1fr) 40px 40px 44px!important;
+  grid-template-rows:minmax(44px,auto)!important; gap:7px!important; width:min(100%,1040px)!important;
+  margin:0 auto!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .bc.qbot-home-composer > .qbot-disclaimer {
+  width:min(100%,1040px)!important; margin:5px auto 0!important; padding:0 4px 2px!important;
+  color:#a7a198!important; opacity:1!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-voice-orb-under-composer {display:none!important}
+@media(max-width:760px) {
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .bc.qbot-home-composer {padding:9px 10px 8px!important}
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .bc.qbot-home-composer > .ast-in.qbot-reference-composer-home {
+    grid-template-columns:36px minmax(0,1fr) 36px 36px 40px!important; gap:5px!important;
+    grid-template-rows:minmax(44px,auto)!important; min-height:58px!important; padding:7px 8px!important;
+  }
+}
+@media(max-width:390px) {
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .bc.qbot-home-composer > .ast-in.qbot-reference-composer-home {
+    grid-template-columns:32px minmax(0,1fr) 32px 32px 34px!important; gap:3px!important; padding:6px!important;
+  }
+}
