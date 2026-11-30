@@ -4,23 +4,23 @@ import { readFile } from 'node:fs/promises'
 
 const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 
-test('QuorlythBot sidebar toggle and close controls share the far-right header action group', async () => {
+test('QuorlythBot sidebar toggle sits beside Close at the far-right of the header', async () => {
   const [bot, styles] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/styles/bot-premium-chat.css'),
   ])
-  const start = bot.indexOf('<header className="bh"')
-  const header = bot.slice(start, bot.indexOf('</header>', start))
+  const headerStart = bot.indexOf('<header className="bh"')
+  const header = bot.slice(headerStart, bot.indexOf('</header>', headerStart))
+  const title = header.indexOf('className="bht"')
   const actions = header.indexOf('className="bha"')
   const menu = header.indexOf('sidebarToggleRef')
   const close = header.indexOf("aria-label={fullPage ? 'Return to Quorlyth' : 'Close'}")
-  assert.ok(actions >= 0 && menu > actions && close > menu)
-  assert.ok(header.indexOf('className="bht"') < actions)
+  assert.ok(title >= 0 && actions > title && menu > actions && close > menu)
   assert.match(styles, /\.bha \{[^}]*justify-content:flex-end!important[^}]*margin-left:auto!important/)
   assert.match(styles, /\.bha > \.bib/)
 })
 
-test('QuorlythBot greeting stays fixed and never injects a live name or time', async () => {
+test('QuorlythBot greeting is generic and never speaks or displays the signed-in name', async () => {
   const [bot, greeting] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/bot/greetings.ts'),
@@ -32,7 +32,7 @@ test('QuorlythBot greeting stays fixed and never injects a live name or time', a
   assert.doesNotMatch(greeting, /name\?: string|Hey \$\{name\}|Good morning|Good afternoon|Good evening/)
 })
 
-test('Bot Projects, Skills and operating views use ivory cards with black writeups and copper accents', async () => {
+test('Bot Projects, Skills and other operating views use ivory cards and dark writeups', async () => {
   const [views, bot, styles] = await Promise.all([
     source('src/bot/views.tsx'),
     source('src/bot/QuorlythBot.tsx'),
@@ -50,7 +50,7 @@ test('Bot Projects, Skills and operating views use ivory cards with black writeu
   assert.match(styles, /#A94723/)
 })
 
-test('Standalone project workspaces use ivory surfaces and readable dark form controls', async () => {
+test('Standalone project workspaces use ivory cards and readable black form controls', async () => {
   const [screen, styles] = await Promise.all([
     source('src/screens/StandaloneWorkspaces.tsx'),
     source('src/styles/standalone-workspace-ivory.css'),
