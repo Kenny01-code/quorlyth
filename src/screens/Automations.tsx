@@ -56,7 +56,7 @@ type AIWorkflowSpec = {
   description?: string
   trigger?: string
   condition?: { field?: string; operator?: string; value?: string } | null
-  actions?: Array<{ type?: string; title?: string; message?: string; projectId?: string; taskTitle?: string; taskDescription?: string; acceptanceCriteria?: string; url?: string; connectionId?: string; provider?: string; text?: string; link?: string; mediaUrl?: string; boardId?: string; httpMethod?: string; httpPath?: string; httpBody?: string }>
+  actions?: Array<{ type?: string; title?: string; message?: string; projectId?: string; taskTitle?: string; taskDescription?: string; acceptanceCriteria?: string; url?: string; connectionId?: string; provider?: string; text?: string; link?: string; mediaUrl?: string; boardId?: string; httpMethod?: string; httpPath?: string; httpBody?: string; nativeAction?: string; nativeChannel?: string; emailTo?: string; emailSubject?: string; emailBody?: string }>
 }
 type AIField = 'identity' | 'trigger' | 'condition' | 'actions'
 type AIBuildStep = { id: string; label: string; status: 'pending' | 'running' | 'done' | 'failed' }
