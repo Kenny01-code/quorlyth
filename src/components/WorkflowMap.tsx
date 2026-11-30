@@ -10,6 +10,8 @@ import {
   workflowGraphFor,
 } from '../lib/automation'
 import { QuorlythGlyph } from './QuorlythGlyph'
+import { AutomationProviderIcon } from './AutomationProviderIcon'
+import type { AutomationApiConnection } from '../lib/automationConnections'
 import { positionWorkflowNodes, workflowCanvasSize, workflowEdgePath, workflowNodeSize } from '../lib/workflowLayout'
 import '../styles/workflow-map.css'
 
@@ -39,13 +41,19 @@ function nodeText(node: WorkflowNode) {
   }
 }
 
-function nodeIcon(node: WorkflowNode) {
+function nodeIcon(node: WorkflowNode, apiConnections: AutomationApiConnection[]) {
   if (node.type === 'trigger') return <QuorlythGlyph name="start" size={15} />
   if (node.type === 'condition') return <QuorlythGlyph name="sliders" size={15} />
+  if (node.action.type === 'http_request') {
+    if (node.action.nativeAction === 'slack_message') return <AutomationProviderIcon provider="slack" />
+    if (node.action.nativeAction === 'gmail_email') return <AutomationProviderIcon provider="google" />
+    const connection = apiConnections.find(item => item.id === node.action.connectionId)
+    return <AutomationProviderIcon provider={connection?.provider} baseUrl={connection?.base_url} name={connection?.name} />
+  }
   return <QuorlythGlyph name={node.action.type === 'create_task' ? 'workspace' : node.action.type === 'webhook' ? 'send' : 'bell'} size={15} />
 }
 
-export function WorkflowMap({ workflows, runs }: { workflows: WorkflowDefinition[]; runs: RunRecord[] }) {
+export function WorkflowMap({ workflows, runs, apiConnections = [] }: { workflows: WorkflowDefinition[]; runs: RunRecord[]; apiConnections?: AutomationApiConnection[] }) {
   const mapped = useMemo(() => workflows.slice().sort((a, b) => a.name.localeCompare(b.name)).map(workflow => ({
     workflow,
     graph: graphLayout(workflow),
@@ -96,7 +104,7 @@ export function WorkflowMap({ workflows, runs }: { workflows: WorkflowDefinition
                       style={{ left: node.position.x, top: node.position.y, width: workflowNodeSize(node).width, minHeight: workflowNodeSize(node).height }}
                     >
                       <div className="wa-map-graph-top"><span>{info.kind}</span><b>{status?.status ? status.status.toUpperCase() : node.type === 'trigger' ? 'LISTENING' : 'READY'}</b></div>
-                      <div className="wa-map-graph-main"><i>{nodeIcon(node)}</i><div><strong>{info.title}</strong><p>{info.detail}</p></div></div>
+                      <div className="wa-map-graph-main"><i>{nodeIcon(node, apiConnections)}</i><div><strong>{info.title}</strong><p>{info.detail}</p></div></div>
                       {node.type === 'condition' && <div className="wa-map-graph-branches"><span className="true">true</span><span className="false">false</span></div>}
                     </div>
                   })}
