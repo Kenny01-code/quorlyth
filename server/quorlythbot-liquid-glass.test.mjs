@@ -49,7 +49,7 @@ test('the active Bot style stack has one chat skin and dedicated layout styles w
   }
 
   assert.ok(base.includes('#bot'))
-  assert.ok(room.includes('#bot'))
+  assert.ok(room.includes('.astp.bot'))
   assert.ok(operatingSystem.includes('qbot-reference-layout'))
   assert.ok(chat.includes('qbot-chat-surface'))
   assert.ok(chat.includes('qbot-voice-orb-under-composer'))
