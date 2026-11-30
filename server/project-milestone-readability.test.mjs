@@ -59,3 +59,12 @@ test('assignee lists remain scrollable while their scrollbar chrome stays hidden
   assert.match(hiddenScrollbars, /#root \*\s*\{[\s\S]*?scrollbar-width: none/)
   assert.match(hiddenScrollbars, /#root \*::-webkit-scrollbar\s*\{[\s\S]*?display: none/)
 })
+
+ 
+test('dark milestone cards pair light chips with dark labels and keep acceptance panels readable', async () => {
+  const styles = await source('src/styles/precision-contrast-polish.css')
+  assert.match(styles, /Final milestone contrast contract/)
+  assert.match(styles, /\.ql-status-chip,\.ql-priority-chip,\.ql-meta-chip,\.ql-assignee-chip\)[\s\S]*?color:#191512!important;[\s\S]*?background:#F5EEE3!important/)
+  assert.match(styles, /\.ql-acceptance :is\(strong,p,span,small\)[\s\S]*?color:#191512!important/)
+  assert.match(styles, /\.ql-blocker-note :is\(strong,p,span\)[\s\S]*?color:#3A2118!important/)
+})
