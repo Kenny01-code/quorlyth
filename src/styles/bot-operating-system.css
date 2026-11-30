@@ -261,19 +261,6 @@
   font-size:11px;
 }
 #ast #bot.qbot-ultra .bha { display:flex; align-items:center; gap:7px; }
-#ast #bot.qbot-ultra .bha .bib,
-#ast #bot.qbot-ultra .bha .qbot-share-pill {
-  min-width:38px;
-  min-height:38px;
-  border:1px solid rgba(255,255,255,.105) !important;
-  border-radius:10px !important;
-  color:#d9d4cb !important;
-  background:#171717 !important;
-  box-shadow:none !important;
-}
-#ast #bot.qbot-ultra .bha .qbot-share-pill { display:flex; align-items:center; justify-content:center; gap:7px; padding:0 10px; }
-#ast #bot.qbot-ultra .bha .bib:hover,
-#ast #bot.qbot-ultra .bha .qbot-share-pill:hover { background:#222 !important; border-color:rgba(255,255,255,.2) !important; }
 #ast #bot.qbot-ultra .qbot-conversation {
   flex:1 1 0%;
   min-height:0 !important;
@@ -447,16 +434,7 @@
   border-radius:12px !important; color:#d8d3cb !important; background:#202020 !important;
 }
 #ast #bot.qbot-ultra .ast-in > .btn.p { border-color:rgba(232,106,37,.32) !important; color:#fff !important; background:#8d4727 !important; }
-#ast #bot.qbot-ultra .qbot-composer-toolbar { display:flex; flex-wrap:wrap; gap:6px; padding:9px 2px 2px; }
-#ast #bot.qbot-ultra .qbot-composer-tools-label { align-self:center; margin-right:3px; color:#77736d !important; font-size:9px; letter-spacing:.1em; }
-#ast #bot.qbot-ultra .qbot-tool-pill {
-  min-height:29px; display:flex; align-items:center; gap:6px; padding:0 9px;
-  border:1px solid rgba(255,255,255,.09) !important; border-radius:8px !important;
-  color:#c6c1b8 !important; background:#141414 !important; font-size:10px;
-}
-#ast #bot.qbot-ultra .qbot-tool-pill:hover { border-color:rgba(232,106,37,.3) !important; background:#1b1b1b !important; }
 #ast #bot.qbot-ultra .qbot-reference-prompts { display:none !important; }
-#ast #bot.qbot-ultra .qbot-live-voice-dock { width:min(100%,980px); margin:10px auto 0; }
 #ast #bot.qbot-ultra .qbot-action {
   width:min(100%, 820px);
   margin:12px auto;
@@ -872,37 +850,6 @@
   background: #141619 !important;
   box-shadow: none !important;
 }
-#ast #bot.qbot-ultra.qbot-reference-layout .qbot-reference-tabs {
-  position: relative !important;
-  inset: auto !important;
-  z-index: 14;
-  display: inline-flex !important;
-  flex: 0 0 auto !important;
-  align-items: center;
-  gap: 4px;
-  width: auto !important;
-  margin: 0 auto !important;
-  padding: 4px !important;
-  transform: none !important;
-  border: 1px solid rgba(236,221,204,.1) !important;
-  border-radius: 13px;
-  background: #101215 !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .qbot-reference-tabs button {
-  min-height: 27px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  color: #99968f !important;
-  background: transparent !important;
-  font-size: 10px;
-  font-weight: 550;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .qbot-reference-tabs button.is-active {
-  color: #f4f1eb !important;
-  background: #242424 !important;
-  box-shadow: 0 1px 3px rgba(0,0,0,.25);
-}
 #ast #bot.qbot-ultra.qbot-reference-layout .qbot-conversation {
   border: 0 !important;
   border-radius: 0 !important;
@@ -971,69 +918,6 @@
   line-height: 1.12;
   letter-spacing: -.035em;
 }
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-empty-chat .qbot-welcome-copy,
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-empty-chat .qbot-home-actions,
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-empty-chat .qbot-composer-label,
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-empty-chat .qbot-composer-toolbar,
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-empty-chat .qbot-reference-prompts {
-  display: none !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-empty-chat .qbot-home-composer {
-  position: absolute;
-  top: 43.5%;
-  left: 50%;
-  z-index: 5;
-  width: min(900px, calc(100% - 42px));
-  max-width: 100%;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: #090a0c !important;
-  transform: translateX(-50%);
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer:not(.qbot-reference-composer-home) {
-  display: flex !important;
-  align-items: center !important;
-  gap: 7px !important;
-  min-height: 56px;
-  padding: 8px 10px !important;
-  border: 1px solid rgba(217,121,82,.24) !important;
-  border-radius: 17px !important;
-  color: #f1e8de !important;
-  background: linear-gradient(145deg,#191b1e,#101113) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 12px 28px -25px rgba(0,0,0,.9) !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .qbot-composer-plus {
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  flex: 0 0 36px;
-  border: 1px solid rgba(236,221,204,.14) !important;
-  border-radius: 11px;
-  color: #e8d9ca !important;
-  background: rgba(255,255,255,.035) !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer textarea {
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  min-height: 36px !important;
-  max-height: 140px !important;
-  padding: 9px 8px !important;
-  border: 0 !important;
-  outline: 0 !important;
-  color: #f1e9df !important;
-  -webkit-text-fill-color: #f1e9df !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  font-size: 12px !important;
-  line-height: 1.45;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer textarea::placeholder {
-  color: #a69a8e !important;
-  -webkit-text-fill-color: #a69a8e !important;
-}
 #ast #bot.qbot-ultra.qbot-reference-layout .qbot-model-switch {
   min-height: 30px;
   display: inline-flex;
@@ -1048,114 +932,6 @@
   background: transparent !important;
   font-size: 10px;
   white-space: nowrap;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer > .btn {
-  width: 31px !important;
-  min-width: 31px !important;
-  height: 31px !important;
-  min-height: 31px !important;
-  display: grid;
-  place-items: center;
-  flex: 0 0 31px;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 50% !important;
-  color: #65615b !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer > .btn:hover,
-#ast #bot.qbot-ultra.qbot-reference-layout .qbot-composer-plus:hover {
-  color: #ffc09b !important;
-  background: rgba(173,75,43,.16) !important;
-  border-color: rgba(217,121,82,.5) !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer > .btn.p {
-  width: 34px !important;
-  min-width: 34px !important;
-  height: 34px !important;
-  min-height: 34px !important;
-  border-radius: 10px !important;
-  color: #fff !important;
-  background: #171717 !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer > .btn.p:disabled {
-  opacity: .42;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .qbot-disclaimer {
-  margin: 8px 0 0 !important;
-  color: #77736e !important;
-  font-size: 9px !important;
-  line-height: 1.4;
-  text-align: center;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .qbot-empty-chat .qbot-disclaimer {
-  color: #62605b !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer-home {
-  display: grid !important;
-  grid-template-columns: 42px minmax(0,1fr) 42px 42px 46px !important;
-  grid-template-rows: minmax(54px,auto) 42px auto !important;
-  align-items: center !important;
-  gap: 9px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  min-height: 130px !important;
-  padding: 11px 13px !important;
-  border: 1px solid rgba(217,121,82,.27) !important;
-  border-radius: 20px !important;
-  background: linear-gradient(145deg,#191b1e 0%,#101113 76%) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 18px 45px -38px rgba(0,0,0,.95) !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer-home:focus-within {
-  border-color: rgba(232,106,37,.45) !important;
-  box-shadow: 0 0 0 5px rgba(232,106,37,.06), 0 10px 24px rgba(0,0,0,.18) !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer-home textarea {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  align-self: stretch;
-  min-height: 60px !important;
-  max-height: 70px !important;
-  padding: 7px 5px !important;
-  color: #f1efea !important;
-  -webkit-text-fill-color: #f1efea !important;
-  font-size: 12px !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer-home textarea::placeholder {
-  color: #99958f !important;
-  -webkit-text-fill-color: #99958f !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer-home .qbot-composer-plus {
-  grid-column: 1;
-  grid-row: 2;
-  border: 1px solid rgba(255,255,255,.12);
-  color: #d9d5ce !important;
-  background: #242424 !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer-home .qbot-model-switch {
-  grid-column: 3;
-  grid-row: 2;
-  color: #b6b1a8 !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer-home .qbot-compose-mic {
-  grid-column: 3 !important;
-  grid-row: 2 !important;
-  color: #e8d9ca !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer-home .qbot-compose-live {
-  display: inline-grid !important;
-  grid-column: 4 !important;
-  grid-row: 2 !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .ast-in.qbot-reference-composer-home .qbot-compose-send {
-  grid-column: 5 !important;
-  grid-row: 2 !important;
-  color: #fff8f1 !important;
-  background: linear-gradient(145deg,#bd6543,#914127) !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout .qbot-home-composer .qbot-disclaimer {
-  color: #92877c !important;
 }
 
 /* Restore the menu only when the clean empty-chat sidebar has been dismissed. */
@@ -1231,16 +1007,6 @@
 #ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .bha {
   margin-left: auto;
   gap: 4px;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .bha .qbot-share-pill {
-  min-width: 57px !important;
-  min-height: 32px !important;
-  padding: 0 12px !important;
-  border: 1px solid rgba(255,255,255,.12) !important;
-  border-radius: 9px !important;
-  color: #f1ede6 !important;
-  background: #202020 !important;
-  font-size: 10px;
 }
 #ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-conversation {
   display: flex !important;
@@ -1386,93 +1152,6 @@
   background: #151412 !important;
   box-shadow: none !important;
 }
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-home-composer {
-  position: relative !important;
-  right: auto !important;
-  bottom: auto !important;
-  left: auto !important;
-  z-index: 20;
-  flex: 0 0 auto !important;
-  width: min(100%, 1120px) !important;
-  max-width: 1120px !important;
-  margin: 0 auto !important;
-  padding: 10px clamp(12px, 3vw, 26px) 12px !important;
-  border-top: 1px solid rgba(217,121,82,.12) !important;
-  background: #090a0c !important;
-  transform: none !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .ast-in.qbot-reference-composer-home {
-  display: grid !important;
-  grid-template-columns: 42px minmax(0,1fr) 42px 42px 46px !important;
-  grid-template-rows: minmax(54px,auto) 42px auto !important;
-  align-items: center !important;
-  gap: 9px !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  min-height: 130px !important;
-  padding: 11px 13px !important;
-  border: 1px solid rgba(217,121,82,.27) !important;
-  border-radius: 20px !important;
-  background: linear-gradient(145deg,#191b1e 0%,#101113 76%) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 18px 45px -38px rgba(0,0,0,.95) !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .ast-in.qbot-reference-composer-home textarea {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  align-self: stretch;
-  min-height: 60px !important;
-  max-height: 70px !important;
-  padding: 7px 5px !important;
-  color: #f1efea !important;
-  -webkit-text-fill-color: #f1efea !important;
-  background: transparent !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .ast-in.qbot-reference-composer-home textarea::placeholder {
-  color: #99958f !important;
-  -webkit-text-fill-color: #99958f !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .ast-in.qbot-reference-composer-home .qbot-composer-plus {
-  grid-column: 1;
-  grid-row: 2;
-  border: 1px solid rgba(255,255,255,.12);
-  color: #d9d5ce !important;
-  background: #242424 !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .ast-in.qbot-reference-composer-home .qbot-model-switch {
-  grid-column: 3;
-  grid-row: 2;
-  color: #b6b1a8 !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .ast-in.qbot-reference-composer-home .qbot-compose-mic {
-  grid-column: 3 !important;
-  grid-row: 2 !important;
-  color: #e8d9ca !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .ast-in.qbot-reference-composer-home .qbot-compose-live {
-  display: inline-grid !important;
-  grid-column: 4 !important;
-  grid-row: 2 !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .ast-in.qbot-reference-composer-home .qbot-compose-send {
-  grid-column: 5 !important;
-  grid-row: 2 !important;
-  color: #fff8f1 !important;
-  background: linear-gradient(145deg,#bd6543,#914127) !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-disclaimer {
-  margin-top: 7px !important;
-  color: #92877c !important;
-  font-size: 8px !important;
-}
-#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-reference-tabs {
-  position: relative !important;
-  inset: auto !important;
-  display: inline-flex !important;
-  grid-template-columns: none !important;
-  width: auto !important;
-  margin: 0 auto !important;
-  transform: none !important;
-}
 @media (max-width: 760px) {
   #ast #bot.qbot-ultra.qbot-reference-layout .bh {
     display: flex !important;
@@ -1492,24 +1171,11 @@
     min-width: 0 !important;
     max-width: none !important;
   }
-  #ast #bot.qbot-ultra.qbot-reference-layout .qbot-network-indicator {
-    order: 2;
-    flex: 0 0 auto;
-    margin-left: auto !important;
-  }
   #ast #bot.qbot-ultra.qbot-reference-layout .bha {
     order: 3;
     flex: 0 0 auto !important;
     gap: 4px !important;
     margin-left: 0 !important;
-  }
-  #ast #bot.qbot-ultra.qbot-reference-layout .qbot-reference-tabs {
-    order: 4;
-    flex: 0 0 auto !important;
-    margin: 1px auto 0 44px !important;
-  }
-  #ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-reference-tabs {
-    margin: 1px auto 0 44px !important;
   }
   #ast #bot.qbot-ultra.qbot-reference-layout { grid-template-columns: minmax(0,1fr) !important; }
   #ast #bot.qbot-ultra.qbot-reference-layout > .bs {
@@ -1530,23 +1196,9 @@
   #ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-user-message {
     max-width: 94%;
   }
-  #ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-home-composer {
-    bottom: auto !important;
-    width: calc(100% - 18px) !important;
-    max-width: 100% !important;
-    margin-inline: auto !important;
-  }
 }
 @media (max-width: 430px) {
   #ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-model-switch {
     display: none !important;
   }
-  #ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-compose-live {
-    display: inline-grid !important;
-  }
-}
-
-/* Composer quick actions stay available in the full-page dark reference layout. */
-#ast #bot.qbot-ultra.qbot-reference-layout .qbot-composer-toolbar {
-  display: flex !important;
 }
