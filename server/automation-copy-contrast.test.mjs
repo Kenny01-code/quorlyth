@@ -48,7 +48,7 @@ test('automation integrations show recognizable inline SVG marks in selection, c
   assert.match(connections, /baseUrl=\{connection\.base_url\} name=\{connection\.name\}/)
   assert.match(connections, /wa-api-service-select/)
   assert.match(provider, /function resolveAutomationProvider/)
-  assert.match(provider, /github\\|api\\\\\.github\\\\\.com/)
+  assert.ok(provider.includes('if (/github|api\\\\.github\\\\.com/.test(source))')
   assert.match(provider, /discord/)
   assert.match(provider, /hubspot/)
   assert.match(canvas, /AutomationProviderIcon provider="slack"/)
