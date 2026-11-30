@@ -1,5 +1,6 @@
 import '../styles/standalone-workspaces.css'
 import '../styles/standalone-workspace-ivory.css'
+import '../styles/standalone-workspace-ivory.css'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Gate } from '../components/Gate'
