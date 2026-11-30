@@ -86,3 +86,32 @@ test('worker expands workflow placeholders inside API requests', async () => {
   assert.match(worker, /"workflow\.name": String\(workflow\.name/)
   assert.match(worker, /values\[key\] \?\? whole/)
 })
+
+
+test('Google, Slack and GitHub use provider OAuth and encrypted automation credentials', async () => {
+  const [providerMigration, automationMigration, oauthUi, socialEdge, callback, connections, worker] = await Promise.all([
+    source('supabase/migrations/20261130113000_native_oauth_google_slack_github.sql'),
+    source('supabase/migrations/20261130120000_oauth_accounts_available_to_automations.sql'),
+    source('src/components/SocialAccountsSettings.tsx'),
+    source('supabase/functions/social-accounts/index.ts'),
+    source('supabase/functions/social-oauth-callback/index.ts'),
+    source('supabase/functions/automation-connections/index.ts'),
+    source('supabase/functions/automation-worker/index.ts'),
+  ])
+
+  for (const provider of ['google','slack','github']) {
+    assert.ok(providerMigration.includes("'" + provider + "'"))
+    assert.ok(oauthUi.includes("id: '" + provider + "'"))
+    assert.ok(socialEdge.includes(provider + ':'))
+    assert.ok(callback.includes('connect' + provider[0].toUpperCase() + provider.slice(1)))
+  }
+  assert.match(oauthUi, /Platform owner|OAuth App|Google Cloud OAuth app|Slack app/)
+  assert.match(socialEdge, /access_type", "offline/)
+  assert.match(connections, /list_social_connections/)
+  assert.match(automationMigration, /vault\.decrypted_secrets/)
+  assert.match(automationMigration, /social\.provider in \('google','slack','github'\)/)
+  assert.match(worker, /get_social_automation_refresh_details/)
+  assert.match(worker, /save_social_automation_refreshed_tokens/)
+  assert.match(worker, /refreshOAuthAccessToken/)
+  assert.match(worker, /oauth2\.googleapis\.com\/token/)
+})
