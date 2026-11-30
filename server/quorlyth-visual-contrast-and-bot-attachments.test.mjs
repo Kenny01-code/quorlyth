@@ -4,17 +4,26 @@ import { readFile } from 'node:fs/promises'
 
 const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 
-test('Projects page is deliberately light with dark copy and Quorlyth orange accents', async () => {
-  const [screen, styles] = await Promise.all([
-    source('src/screens/Projects.tsx'),
-    source('src/styles/projects-light-theme.css'),
+test('Community Projects retains the shared Work theme instead of a page-wide white override', async () => {
+  const screen = await source('src/screens/Projects.tsx')
+  assert.match(screen, /styles\/standalone-workspaces\.css/)
+  assert.doesNotMatch(screen, /projects-light-theme\.css/)
+  assert.doesNotMatch(screen, /className="projects-page"/)
+})
+
+test('My Projects summary is white and legible while project cards keep their own styling', async () => {
+  const [work, list, styles] = await Promise.all([
+    source('src/screens/Work.tsx'),
+    source('src/screens/StandaloneWorkspaces.tsx'),
+    source('src/styles/my-projects-cards.css'),
   ])
-  assert.match(screen, /className="projects-page"/)
-  assert.match(screen, /projects-light-theme\.css/)
-  assert.match(styles, /background:#FFFEFC!important/)
-  assert.match(styles, /color:#211A17!important/)
-  assert.match(styles, /color:#C2410C!important/)
-  assert.match(styles, /prefers-reduced-motion:reduce/)
+  assert.match(work, /my-projects-cards\.css/)
+  assert.match(list, /className="sw-list-heading"[^]*YOUR PROJECTS/)
+  assert.match(list, /invitedCount\} invitation[^]*waiting/)
+  assert.match(styles, /\.sw-list-heading h3[^]*color:#FFFFFF!important/)
+  assert.match(styles, /\.sw-list-heading \.sw-count[^]*color:#FFFFFF!important/)
+  assert.match(styles, /\.sw-project-card[^]*background:linear-gradient\(145deg,#FFFFFF,#FBF7F1\)!important/)
+  assert.match(styles, /\.sw-project-card :is\(h3,h4,strong,b\)[^]*color:#171310!important/)
 })
 
 test('milestone final contract uses dark writing on its light card and legible orange icons', async () => {
