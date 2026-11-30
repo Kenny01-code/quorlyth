@@ -8,6 +8,9 @@ import { QuorlythGlyph } from '../components/QuorlythGlyph'
 import { SocialBrandIcon } from '../components/SocialBrandIcon'
 import { WorkflowMap } from '../components/WorkflowMap'
 import { WorkflowCanvas } from '../components/WorkflowCanvas'
+import { AutomationConnections } from '../components/AutomationConnections'
+import { automationConnectionRequest } from '../lib/automationConnections'
+import type { AutomationApiConnection } from '../lib/automationConnections'
 import { useApp } from '../data/AppProvider'
 import { streamChat } from '../ai/client'
 import { loadSocialAccounts, socialAccountsRequest } from '../lib/socialAccounts'
@@ -29,6 +32,8 @@ import {
   MAX_WORKFLOW_ACTIONS,
   MAX_WORKFLOW_WEBHOOKS,
   MAX_WORKFLOW_PUBLISH_ACTIONS,
+  MAX_WORKFLOW_HTTP_REQUESTS,
+  MAX_WORKFLOW_TEAM_MESSAGES,
   isSafeWorkflowWebhookUrl,
   executeWorkflowActions,
   newWorkflowId,
@@ -51,7 +56,7 @@ type AIWorkflowSpec = {
   description?: string
   trigger?: string
   condition?: { field?: string; operator?: string; value?: string } | null
-  actions?: Array<{ type?: string; title?: string; message?: string; projectId?: string; taskTitle?: string; taskDescription?: string; acceptanceCriteria?: string; url?: string; connectionId?: string; provider?: string; text?: string; link?: string; mediaUrl?: string; boardId?: string }>
+  actions?: Array<{ type?: string; title?: string; message?: string; projectId?: string; taskTitle?: string; taskDescription?: string; acceptanceCriteria?: string; url?: string; connectionId?: string; provider?: string; text?: string; link?: string; mediaUrl?: string; boardId?: string; httpMethod?: string; httpPath?: string; httpBody?: string }>
 }
 type AIField = 'identity' | 'trigger' | 'condition' | 'actions'
 type AIBuildStep = { id: string; label: string; status: 'pending' | 'running' | 'done' | 'failed' }
@@ -115,6 +120,8 @@ function freshAction(type: WorkflowActionType): WorkflowAction {
     acceptanceCriteria: '',
   }
   if (type === 'webhook') return { id, type, title: ACTION_INFO.webhook.title, url: '' }
+  if (type === 'http_request') return { id, type, title: ACTION_INFO.http_request.title, connectionId: '', httpMethod: 'GET', httpPath: '/' }
+  if (type === 'send_team_message') return { id, type, title: ACTION_INFO.send_team_message.title, projectId: '', message: 'Update: {{event.title}}', recipientIds: [] }
   return { id, type, title: ACTION_INFO.publish_social.title, connectionId: '', text: '', link: '', mediaUrl: '', boardId: '' }
 }
 
@@ -166,7 +173,7 @@ function TriggerGlyph({ trigger }: { trigger: WorkflowTrigger }) {
 }
 
 function ActionGlyph({ type }: { type: WorkflowActionType }) {
-  return <QuorlythGlyph name={type === 'create_task' ? 'workspace' : type === 'webhook' || type === 'publish_social' ? 'send' : 'bell'} size={18} />
+  return <QuorlythGlyph name={type === 'create_task' ? 'workspace' : type === 'http_request' ? 'globe' : type === 'send_team_message' ? 'message-circle' : type === 'webhook' || type === 'publish_social' ? 'send' : 'bell'} size={18} />
 }
 
 function usePrivateWorkflowCollection<T extends { id?: string }>(collection: string) {
@@ -209,6 +216,7 @@ function AutomationWorkspace() {
   const [aiBuildSteps, setAiBuildSteps] = useState<AIBuildStep[]>([])
   const [aiBuildText, setAiBuildText] = useState('')
   const [socialConnections, setSocialConnections] = useState<SocialConnection[]>([])
+  const [apiConnections, setApiConnections] = useState<AutomationApiConnection[]>([])
   const [socialConnectionsReady, setSocialConnectionsReady] = useState(false)
 
   useEffect(() => {
@@ -294,6 +302,20 @@ function AutomationWorkspace() {
     for (const action of editing.actions) {
       if (action.type === 'create_task' && (!action.projectId || !manageableProjects.some(project => project.id === action.projectId))) return setError('Choose a workspace you own or manage for the task action.')
       if (action.type === 'webhook' && !isSafeWorkflowWebhookUrl(action.url || '')) return setError('Webhook actions need a public HTTPS URL. Local, private, IP-address and credential-bearing URLs are not allowed.')
+      if (action.type === 'http_request') {
+        if (!apiConnections.some(connection => connection.id === action.connectionId)) return setError('Choose a connected service for every API request.')
+        const method = String(action.httpMethod || 'GET').toUpperCase()
+        if (!['GET','POST','PUT','PATCH','DELETE'].includes(method)) return setError('Choose a supported API request method.')
+        const path = String(action.httpPath || '/').trim()
+        if (!path.startsWith('/') || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) return setError('Use a path on the connected service, not another website.')
+        if (['POST','PUT','PATCH'].includes(method) && String(action.httpBody || '').trim()) {
+          try { JSON.parse(String(action.httpBody)) } catch { return setError('Check the JSON in your API request body before saving.') }
+        }
+      }
+      if (action.type === 'send_team_message') {
+        if (!action.projectId || !manageableProjects.some(project => project.id === action.projectId)) return setError('Choose a project you own or manage before sending team messages.')
+        if (!String(action.message || '').trim()) return setError('Write the message Quorlyth should send to the project team.')
+      }
       if (action.type === 'publish_social') {
         const connection = publishableSocialConnections.find(item => item.connection_id === action.connectionId)
         if (!connection) return setError('Choose a social account that is still connected to your Quorlyth account.')
@@ -304,6 +326,18 @@ function AutomationWorkspace() {
     }
     if (activate && editing.actions.some(action => action.type === 'publish_social') && !backgroundSocialPublishingEnabled) {
       return setError('Background social publishing is not enabled on this connected backend yet. You can keep this workflow as a draft while the isolated preview backend is prepared.')
+    }
+    if (activate && editing.actions.some(action => action.type === 'http_request' || action.type === 'send_team_message')) {
+      const external = editing.actions.filter(action => action.type === 'http_request')
+      const messages = editing.actions.filter(action => action.type === 'send_team_message')
+      const details = [
+        ...external.map(action => {
+          const connection = apiConnections.find(item => item.id === action.connectionId)
+          return (action.httpMethod || 'GET') + ' request to ' + (connection?.name || 'a connected service') + (action.httpMethod === 'DELETE' ? ' (deletes remote data)' : '')
+        }),
+        ...messages.map(action => 'message active members of ' + (manageableProjects.find(project => project.id === action.projectId)?.title || 'a project')),
+      ]
+      if (!window.confirm('Turn on these automatic actions?\\n\\n' + details.join('\\n') + '\\n\\nQuorlyth will perform these actions whenever the workflow trigger occurs. Make sure the connected services and recipients are correct.')) return
     }
     if (activate && editing.actions.some(action => action.type === 'publish_social')) {
       const targets = editing.actions.filter(action => action.type === 'publish_social').map(action => publishableSocialConnections.find(connection => connection.connection_id === action.connectionId)?.account_name || 'connected account')
@@ -361,6 +395,16 @@ function AutomationWorkspace() {
         setError(message)
         app.toast(message)
         return
+      }
+      for (const action of workflow.actions) {
+        if (action.type === 'http_request' && !apiConnections.some(connection => connection.id === action.connectionId)) {
+          const message = 'A connected service used by this workflow is no longer available. Reconnect it before activation.'
+          setError(message); app.toast(message); return
+        }
+        if (action.type === 'send_team_message' && !manageableProjects.some(project => project.id === action.projectId)) {
+          const message = 'A project used by this workflow is no longer available or you no longer manage it.'
+          setError(message); app.toast(message); return
+        }
       }
       const publishActions = workflow.actions.filter(action => action.type === 'publish_social')
       if (publishActions.length > MAX_WORKFLOW_PUBLISH_ACTIONS) {
@@ -456,7 +500,49 @@ function AutomationWorkspace() {
         })
         return 'Published to ' + (result.accountName || result.provider || 'the connected account') + (result.postUrl ? ': ' + result.postUrl : '.')
       }
-      const run = await executeWorkflowActions(workflow, userId, app.backend.store, event, app.toast, saveProgress, publishSocial)
+      const fillEvent = (value: string, flow: WorkflowDefinition, currentEvent: WorkflowEventDetail) => {
+        const values: Record<string, string> = {
+          'event.type': currentEvent.type,
+          'event.id': String(currentEvent.payload.id || ''),
+          'event.title': String(currentEvent.payload.title || currentEvent.payload.summary || 'Untitled event'),
+          'event.body': String(currentEvent.payload.body || currentEvent.payload.summary || ''),
+          'event.communityId': String(currentEvent.payload.communityId || ''),
+          'event.projectId': String(currentEvent.payload.projectId || ''),
+          'event.taskId': String(currentEvent.payload.taskId || ''),
+          'event.entityType': String(currentEvent.payload.entityType || ''),
+          'workflow.name': flow.name,
+        }
+        return String(value || '').replace(/\\{\\{\\s*([a-zA-Z.]+)\\s*\\}\\}/g, (whole, key: string) => values[key] ?? whole).trim()
+      }
+      const performHttpRequest = async (action: WorkflowAction, flow: WorkflowDefinition, currentEvent: WorkflowEventDetail) => {
+        const bodyText = fillEvent(action.httpBody || '', flow, currentEvent)
+        let body: unknown = undefined
+        if (bodyText) {
+          try { body = JSON.parse(bodyText) } catch { throw new Error('The saved API request body is not valid JSON.') }
+        }
+        const result = await automationConnectionRequest<{ result: { ok: boolean; status: number; statusText: string; connectionName?: string } }>(app.backend, {
+          action: 'request',
+          connectionId: action.connectionId,
+          method: action.httpMethod || 'GET',
+          path: fillEvent(action.httpPath || '/', flow, currentEvent),
+          body,
+        })
+        if (!result.result.ok) throw new Error((result.result.connectionName || 'Connected service') + ' returned HTTP ' + result.result.status + ' ' + result.result.statusText + '.')
+        return (result.result.connectionName || 'Connected service') + ' accepted the request (HTTP ' + result.result.status + ').'
+      }
+      const sendTeamMessage = async (action: WorkflowAction, flow: WorkflowDefinition, currentEvent: WorkflowEventDetail) => {
+        const message = fillEvent(action.message || '', flow, currentEvent)
+        const result = await automationConnectionRequest<{ result: { sent: number; availableRecipients: number } }>(app.backend, {
+          action: 'team-message',
+          projectId: action.projectId,
+          workflowId: flow.id,
+          eventId: String(currentEvent.payload.id || newWorkflowId()),
+          message,
+          recipientIds: action.recipientIds || [],
+        })
+        return 'Sent the message to ' + result.result.sent + ' project members.'
+      }
+      const run = await executeWorkflowActions(workflow, userId, app.backend.store, event, app.toast, saveProgress, publishSocial, performHttpRequest, sendTeamMessage)
       await saveProgress(run)
       await persistWorkflowRun(app.backend.store, collectionPath + '/' + workflow.id, run)
       app.toast(run.status === 'success' ? 'Workflow test finished successfully.' : userFacingMutationError(run.error || 'An action failed', 'run this workflow'))
@@ -484,6 +570,8 @@ function AutomationWorkspace() {
       { id: 'notify', title: ACTION_INFO.notify.title, description: ACTION_INFO.notify.description },
       { id: 'create_task', title: ACTION_INFO.create_task.title, description: ACTION_INFO.create_task.description, required_configuration: 'An exact workspace selected by the user.' },
       { id: 'webhook', title: ACTION_INFO.webhook.title, description: ACTION_INFO.webhook.description, required_configuration: 'An exact public HTTPS endpoint supplied by the user. Never invent URLs.' },
+      ...(apiConnections.length ? [{ id: 'http_request', title: ACTION_INFO.http_request.title, description: ACTION_INFO.http_request.description, required_configuration: 'Use an exact saved connection ID from connected_api_services; select a valid HTTP method, path and JSON request body.' }] : []),
+      ...(manageableProjects.length ? [{ id: 'send_team_message', title: ACTION_INFO.send_team_message.title, description: ACTION_INFO.send_team_message.description, required_configuration: 'Use an exact project ID from available_workspaces and a short message.' }] : []),
     ]
     if (publishableSocialConnections.length) availableActions.push({ id: 'publish_social', title: ACTION_INFO.publish_social.title, description: ACTION_INFO.publish_social.description, required_configuration: 'Use one exact connected account. Instagram and Pinterest also require a public image URL; Pinterest requires a board.' })
     const connectedServiceContext = publishableSocialConnections.map(connection => ({
@@ -494,6 +582,7 @@ function AutomationWorkspace() {
       default_board_id: connection.metadata?.defaultBoardId || '',
       capability: 'May publish through this exact connected account after the workflow owner reviews and activates the workflow.',
     }))
+    const connectedApiContext = apiConnections.map(connection => ({ id: connection.id, name: connection.name, base_url: connection.base_url, capability: 'Saved API credential. Use only with this exact connection. Never request or reveal the saved secret.' }))
     const projectOptions = manageableProjects.map(project => ({ id: project.id, title: project.title }))
     const fieldsToChange = aiFields.map(field => AI_FIELDS.find(item => item.id === field)?.label || field)
     setError('')
@@ -526,19 +615,23 @@ function AutomationWorkspace() {
         supported_triggers: availableTriggers,
         supported_actions: availableActions,
         connected_services: connectedServiceContext,
-        workflow_limits: { max_action_steps: MAX_WORKFLOW_ACTIONS, max_webhook_steps: MAX_WORKFLOW_WEBHOOKS, max_social_publish_steps: MAX_WORKFLOW_PUBLISH_ACTIONS },
+        connected_api_services: connectedApiContext,
+        workflow_limits: { max_action_steps: MAX_WORKFLOW_ACTIONS, max_webhook_steps: MAX_WORKFLOW_WEBHOOKS, max_social_publish_steps: MAX_WORKFLOW_PUBLISH_ACTIONS, max_api_requests: MAX_WORKFLOW_HTTP_REQUESTS, max_team_messages: MAX_WORKFLOW_TEAM_MESSAGES },
         integration_rules: [
           'The publish_social action is allowed only for an exact connected account listed in connected_services. Use its exact connection_id and provider.',
           'A workflow containing publish_social must remain a draft until the user reviews the post and explicitly activates it. Never publish while drafting.',
           'Instagram and Pinterest require a public HTTPS image URL. Pinterest also requires a board listed for that exact account.',
-          'External workflow connections must use the webhook action and an exact public HTTPS endpoint explicitly supplied by the user.',
+          'Use http_request only with an exact id from connected_api_services. Never invent a connection. Do not include secrets in the generated workflow.',
+          'Use send_team_message only with an exact project id from available_workspaces. Messages go to active project members and are not public posts.',
+          'POST, PUT, PATCH and DELETE can change external data. Keep the workflow as a draft until the user explicitly reviews and activates it.',
+          'External workflow connections without a saved API connection must use an exact public HTTPS webhook URL explicitly supplied by the user.',
           'Never invent an integration connection, authorization state, account, endpoint, webhook URL, recipient or permission.',
           'If an external integration is requested but no supported connection or exact webhook endpoint exists, explain the missing setup in the workflow description and do not pretend it is connected.',
         ],
         output_requirements: [
           'Return one JSON object with name, description, trigger, condition, and actions.',
           'condition may be null or {field,operator,value}. Allowed fields: text,title,body,summary,event.type,event.entityType. Allowed operators: contains,equals,not_contains,starts_with.',
-          'actions must contain between one and ' + MAX_WORKFLOW_ACTIONS + ' action objects. Each action type must be notify, create_task, webhook or publish_social when a connected account exists.',
+          'actions must contain between one and ' + MAX_WORKFLOW_ACTIONS + ' action objects. Supported types: notify, create_task, webhook, publish_social, http_request and send_team_message when their required connection or project exists.',
           'Use no more than ' + MAX_WORKFLOW_WEBHOOKS + ' webhook actions and ' + MAX_WORKFLOW_PUBLISH_ACTIONS + ' social publishing actions in one workflow.',
           'For create_task, projectId must be an exact id from available_workspaces and the user must have explicitly chosen it, unless exactly one managed workspace exists. If no exact workspace choice is available, use notify instead.',
           'For webhook, url must be copied exactly from the user request and pass public HTTPS validation. If none is provided, do not fabricate one.',
@@ -608,7 +701,7 @@ function AutomationWorkspace() {
         if (rawActions.filter(raw => raw.type === 'webhook').length > MAX_WORKFLOW_WEBHOOKS) throw new Error('This workflow can use up to ' + MAX_WORKFLOW_WEBHOOKS + ' webhook steps. Use Quorlyth notifications and workspace tasks for the remaining actions.')
         if (rawActions.filter(raw => raw.type === 'publish_social').length > MAX_WORKFLOW_PUBLISH_ACTIONS) throw new Error('This workflow can use up to ' + MAX_WORKFLOW_PUBLISH_ACTIONS + ' social publishing steps.')
         actions = rawActions.map(raw => {
-          if (!['notify', 'create_task', 'webhook', 'publish_social'].includes(String(raw.type || ''))) throw new Error('Quorlyth proposed an unsupported action. Generate the plan again using the available capabilities.')
+          if (!['notify', 'create_task', 'webhook', 'publish_social', 'http_request', 'send_team_message'].includes(String(raw.type || ''))) throw new Error('Quorlyth proposed an unsupported action. Generate the plan again using the available capabilities.')
           const type = raw.type as WorkflowActionType
           const id = newWorkflowId()
           if (type === 'create_task') {
@@ -643,6 +736,22 @@ function AutomationWorkspace() {
             if (['instagram','pinterest'].includes(connection.provider) && !isSafeWorkflowMediaUrl(mediaUrl)) throw new Error('The selected ' + connection.provider + ' account requires a public HTTPS image URL.')
             if (connection.provider === 'pinterest' && !(connection.metadata?.boards || []).some(board => board.id === boardId)) throw new Error('Choose a Pinterest board that belongs to the selected connected account.')
             return { id, type, title: String(raw.title || ACTION_INFO.publish_social.title).trim().slice(0, 100), connectionId: connection.connection_id, provider: connection.provider, text, link, mediaUrl, boardId }
+          }
+          if (type === 'http_request') {
+            const connectionId = String(raw.connectionId || '').trim()
+            if (!apiConnections.some(item => item.id === connectionId)) throw new Error('Choose an exact saved API connection in the Connections section before building an API request.')
+            const method = String(raw.httpMethod || 'GET').toUpperCase()
+            if (!['GET','POST','PUT','PATCH','DELETE'].includes(method)) throw new Error('Quorlyth proposed an unsupported API request method.')
+            const path = String(raw.httpPath || '/').trim()
+            if (!path.startsWith('/') || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) throw new Error('Quorlyth must use a path on the saved API connection.')
+            const httpBody = String(raw.httpBody || '').trim()
+            if (httpBody && ['POST','PUT','PATCH'].includes(method)) { try { JSON.parse(httpBody) } catch { throw new Error('Quorlyth returned an invalid JSON request body. Edit the request or try again.') } }
+            return { id, type, title: String(raw.title || ACTION_INFO.http_request.title).trim().slice(0,100), connectionId, httpMethod: method as WorkflowAction['httpMethod'], httpPath: path, httpBody }
+          }
+          if (type === 'send_team_message') {
+            const projectId = String(raw.projectId || (projectOptions.length === 1 ? projectOptions[0].id : '')).trim()
+            if (!projectOptions.some(project => project.id === projectId)) throw new Error('Choose the exact project to receive this team message.')
+            return { id, type, title: String(raw.title || ACTION_INFO.send_team_message.title).trim().slice(0,100), projectId, message: String(raw.message || '{{workflow.name}}: {{event.title}}').trim().slice(0,320), recipientIds: [] }
           }
           if (type === 'webhook') {
             const url = String(raw.url || '').trim()
@@ -903,6 +1012,7 @@ function AutomationWorkspace() {
             workflow={editing}
             projects={manageableProjects.map(project => ({ id: project.id, title: project.title }))}
             socialConnections={publishableSocialConnections}
+            apiConnections={apiConnections}
             latestRun={latestRun}
             onChange={next => setEditing({ ...next, updatedAt: Date.now() })}
           />
@@ -968,6 +1078,7 @@ function AutomationWorkspace() {
             <em>Connected</em>
           </div>) : <div className="wa-connected-empty">{socialConnectionsReady ? 'No social publishing accounts are connected yet.' : 'Checking your connected accounts…'}</div>}
         </div>
+        <AutomationConnections onChange={setApiConnections} />
         <p className="wa-connected-services-note"><b>Capability boundary:</b> Quorlyth can prepare posts for the exact connected account you select. Background publishing stays disabled until the isolated preview worker is deployed; this protects the shared live backend. Instagram and Pinterest need a public HTTPS image URL, and Pinterest also needs a board.</p>
       </section>
       <section className="wa-ai-architect glass pad" aria-labelledby="wa-ai-architect-title">
