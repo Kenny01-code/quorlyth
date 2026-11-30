@@ -158,3 +158,140 @@
 @keyframes growth-modal-in{from{opacity:0}to{opacity:1}}
 @media(max-width:650px){.growth-section-heading{flex-wrap:wrap}.growth-trend-expand{margin-left:auto}.growth-chart-modal__panel{border-radius:17px}.growth-trend-scroll--expanded{max-height:calc(100dvh - 270px)}.growth-chart-modal__header h3{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.growth-chart-modal{animation:none}.growth-trend-expand{transition:none}}
+
+
+/* Growth trend contrast: black copy, solid series, and gold creator activation funnel. */
+.growth-page > .grid.g2.growth-panels > section:first-child {
+  background: linear-gradient(145deg,#FFFCF6 0%,#F1E8DB 100%) !important;
+  border: 1px solid rgba(23,19,16,.12) !important;
+  box-shadow: 0 12px 32px rgba(23,19,16,.055), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-section-heading .dim,
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-section-heading h3,
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-section-heading .mut {
+  color: #171310 !important;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-controls button {
+  color: #171310 !important;
+  background: #FFFDF8 !important;
+  border: 1px solid rgba(23,19,16,.2) !important;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95);
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-controls button.is-active {
+  color: #171310 !important;
+  background: #E5AD32 !important;
+  border-color: #B88715 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 5px rgba(23,19,16,.1);
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-expand,
+.growth-chart-modal .growth-trend-expand {
+  color: #171310 !important;
+  background: #E5AD32 !important;
+  border: 1px solid #B88715 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 3px 9px rgba(23,19,16,.12);
+  font-weight: 700;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-expand:hover,
+.growth-chart-modal .growth-trend-expand:hover {
+  color: #171310 !important;
+  background: #F0BE4C !important;
+  border-color: #A9780D !important;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-gridline {
+  stroke: rgba(23,19,16,.13) !important;
+  stroke-dasharray: none !important;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-axis-label,
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-x-label {
+  fill: #171310 !important;
+  font-weight: 600;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-line {
+  stroke-width: 3.4 !important;
+  stroke-dasharray: none !important;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-line.is-active-users {
+  stroke: #E66A3C !important;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-line.is-signups {
+  stroke: #39A96B !important;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-point.is-active-users {
+  fill: #E66A3C !important;
+  stroke: #FFFCF6 !important;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-point.is-signups {
+  fill: #39A96B !important;
+  stroke: #FFFCF6 !important;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-legend span {
+  color: #171310 !important;
+  font-weight: 600;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-legend span i.is-active-users {
+  background: #E66A3C !important;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-legend span i.is-signups {
+  background: #39A96B !important;
+}
+.growth-page > .grid.g2.growth-panels > section:first-child .growth-trend-legend small {
+  color: #554A3E !important;
+}
+.growth-page .growth-funnel-track {
+  background: rgba(214,165,47,.16) !important;
+  border: 1px solid rgba(176,128,19,.2);
+}
+.growth-page .growth-funnel-track > i {
+  background: #D6A52F !important;
+  border: 0;
+  box-shadow: 0 0 12px rgba(214,165,47,.22) !important;
+}
+
+/* Keep the expanded chart equally readable instead of reverting to pale copy. */
+.growth-chart-modal__panel {
+  border-color: rgba(176,128,19,.32) !important;
+  background: linear-gradient(145deg,#FFFCF6 0%,#F1E8DB 100%) !important;
+  box-shadow: 0 36px 100px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+.growth-chart-modal__header .dim,
+.growth-chart-modal__header h3,
+.growth-chart-modal__header small,
+.growth-chart-modal .growth-trend-legend span,
+.growth-chart-modal .growth-trend-legend small {
+  color: #171310 !important;
+}
+.growth-chart-modal .growth-trend-gridline {
+  stroke: rgba(23,19,16,.13) !important;
+  stroke-dasharray: none !important;
+}
+.growth-chart-modal .growth-trend-axis-label,
+.growth-chart-modal .growth-trend-x-label {
+  fill: #171310 !important;
+  font-weight: 600;
+}
+.growth-chart-modal .growth-trend-line {
+  stroke-dasharray: none !important;
+}
+.growth-chart-modal .growth-trend-line.is-active-users {
+  stroke: #E66A3C !important;
+}
+.growth-chart-modal .growth-trend-line.is-signups {
+  stroke: #39A96B !important;
+}
+.growth-chart-modal .growth-trend-point.is-active-users {
+  fill: #E66A3C !important;
+  stroke: #FFFCF6 !important;
+}
+.growth-chart-modal .growth-trend-point.is-signups {
+  fill: #39A96B !important;
+  stroke: #FFFCF6 !important;
+}
+.growth-chart-modal .growth-trend-legend span i.is-active-users {
+  background: #E66A3C !important;
+}
+.growth-chart-modal .growth-trend-legend span i.is-signups {
+  background: #39A96B !important;
+}
