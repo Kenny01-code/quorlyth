@@ -32,7 +32,8 @@ test('QuorlythBot uses a compact composer and one orange voice orb', async () =>
   assert.match(css, /qbot-compose-mic[\s\S]*?transform: none !important;/)
   assert.match(css, /qbot-compose-send:is\(:hover,:focus-visible\):not\(:disabled\)/)
   assert.match(css, /@media \(max-width: 390px\)/)
-  assert.match(css, /qbot-voice-orb-under-composer/)
+  assert.match(css, /transcript scrolls, composer stays at the bottom/)
+  assert.match(css, /\.qbot-voice-orb-under-composer \{display:none!important\}/)
   assert.doesNotMatch(css, /qbot-reference-tabs|qbot-network-indicator|qbot-share-pill/)
 })
 
@@ -176,10 +177,9 @@ test('QuorlythBot keeps Live Talk in the composer and uses the app-level transie
     source('src/styles/offline-status.css'),
   ])
 
-  assert.match(bot, /const voiceOrbVisible = view === 'chat' && bs\.robot/)
-  assert.match(bot, /qbot-voice-orb-under-composer/)
+  assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer|<Orb/)
   assert.match(bot, /aria-label=\{live \? 'End Live Talk' : 'Start Live Talk'\}/)
-  assert.match(bot, /Icon name=\{live \? 'mic' : 'audio-lines'\}/)
+  assert.match(bot, /Icon name=\{live \? 'mic' : 'voice'\}/)
   assert.doesNotMatch(bot, /qbot-network-indicator|qbot-reference-tabs|qbot-share-pill/)
   assert.match(css, /\.qbot-compose-live/)
   assert.match(css, /\.qbot-compose-send:is\(:hover,:focus-visible\):not\(:disabled\)/)
