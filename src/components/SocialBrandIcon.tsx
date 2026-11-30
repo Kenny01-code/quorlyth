@@ -48,6 +48,14 @@ export function SocialBrandIcon({ name, className = '' }: {
   const svgClass = ('q-brand-svg q-brand-svg-' + name + ' ' + className).trim()
   const shared = { className: svgClass, viewBox: '0 0 24 24', xmlns: 'http://www.w3.org/2000/svg', 'aria-hidden': true as const, focusable: 'false' as const }
 
+  if (name === 'x' || name === 'github') {
+    return (
+      <svg {...shared}>
+        <path d={PATHS[name]} fill="#080807" />
+      </svg>
+    )
+  }
+
   if (name === 'google') {
     return (
       <svg {...shared}>
