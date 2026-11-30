@@ -1,8 +1,5 @@
 import '../styles/bot.css'
 import '../styles/bot-room-theme.css'
-import '../styles/bot-liquid-glass.css'
-import '../styles/bot-obsidian-glass.css'
-import '../styles/bot-redesign.css'
 import '../styles/robot-studio.css'
 import '../styles/bot-operating-system.css'
 import '../styles/bot-premium-chat.css'
@@ -335,7 +332,6 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
   const [busy, setBusy] = useState(false)
   const [stage, setStage] = useState<'std' | 'big'>('std')
   const [status, setStatus] = useState('Online')
-  const [networkOnline, setNetworkOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine)
   const [thinkingTask, setThinkingTask] = useState('')
   const [activitySteps, setActivitySteps] = useState<BotActivityStep[]>([])
   const recordActivity = (label: string, detail: string, state: BotActivityStep['state'] = 'active') => {
@@ -368,15 +364,10 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
   const initialOpenHandled = useRef(false)
   const initialPromptHandled = useRef(0)
   const ph = usePlaceholder(role, open && view === 'chat' && !input)
-  const primeComposer = (draft: string) => {
-    setInput(draft)
-    window.requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#bot .ast-in textarea')?.focus())
-  }
   const project = bd.projects.find(p => p.id === pj) || null
-  const theme = 'pearl'
-  // Keep the voice orb out of ordinary chat and transcript playback. Live Talk
-  // gets a dedicated dock; the robot preference still controls Voice Studio.
-  const orbVisible = bs.robot && !live && (speechState === 'playing' || voiceStudioSpeaking)
+  const theme = 'burnished'
+  // One Quorlyth-orange orb lives beneath the composer during voice activity.
+  const voiceOrbVisible = view === 'chat' && bs.robot && (!!live || speechState === 'playing' || voiceStudioSpeaking)
   const narrow = mode === 'compact' || viewportNarrow || (mode === 'custom' && !!size && size.w <= 900)
   const wide = !narrow
   const closeSidebar = () => {
@@ -408,16 +399,6 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
   }, [mode])
-
-  useEffect(() => {
-    const syncNetwork = () => setNetworkOnline(navigator.onLine)
-    window.addEventListener('online', syncNetwork)
-    window.addEventListener('offline', syncNetwork)
-    return () => {
-      window.removeEventListener('online', syncNetwork)
-      window.removeEventListener('offline', syncNetwork)
-    }
-  }, [])
 
   useEffect(() => {
     try {
@@ -4101,46 +4082,19 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                 <div className="bht">
                   {view === 'chat' ? <div className="qbot-header-stack">
                     <div className="qbot-core-brand">
-                      <span>QuorlythBot</span><i>ASSISTANT</i>
-                    </div>
-                    <div className="qbot-title-row">
-                      <span className="qbot-chat-title">{cur?.title || (project ? project.name : 'New conversation')}</span>
+                      <span>QuorlythBot</span>
                     </div>
                   </div> : <div className="qbot-title-row">
                     <span className="qbot-chat-title">{view === 'intelligence' ? 'Intelligence' : view === 'work' ? 'Work' : view === 'network' ? 'Network' : view === 'robot-studio' ? 'Robot studio' : cur?.title || (project ? project.name : 'QuorlythBot')}</span>
                     {view === 'robot-studio' && <i className="qrs-header-badge">DESIGN MODE</i>}
                   </div>}
                 </div>
-                <span className={cn('qbot-network-indicator', networkOnline ? 'is-online' : 'is-offline')} role="status" aria-live="polite" aria-label={networkOnline ? 'Internet connection active' : 'No internet connection'}>
-                  <i aria-hidden="true" />
-                  <span>{networkOnline ? 'CONNECTED' : 'OFFLINE'}</span>
-                </span>
-                {fullPage && (view === 'chat' || view === 'work') && <nav className="qbot-reference-tabs" aria-label="QuorlythBot mode">
-                  <button type="button" className={cn(view === 'chat' && 'is-active')} aria-pressed={view === 'chat'} onClick={() => setView('chat')}>Chat</button>
-                  <button type="button" className={cn(view === 'work' && 'is-active')} aria-pressed={view === 'work'} onClick={() => setView('work')}>Work</button>
-                </nav>}
                 <div className="bha">
-                  {view === 'chat' && <button className="qbot-share-pill" aria-label="Share" title="Share conversation" onClick={() => { if (!msgs.length) return a.toast('No messages to share'); const text = msgs.map(m => (m.r === 'u' ? 'You: ' : 'Quorlyth: ') + m.t).join('\n\n'); navigator.clipboard.writeText(text).then(() => a.toast('Chat transcript copied')) }}><Icon name="share" size={13} /><span>Share</span></button>}
-                  {view === 'chat' && <button className={cn('bib', bs.voice && 'on')} aria-label="Voice" title="Voice" onClick={() => bd.saveSettings({ voice: !bs.voice })}><Icon name="voice" size={18} /></button>}
                   {!fullPage && <button className="bib" aria-label="Hide QuorlythBot. Press Ctrl+J to reopen." title="Hide QuorlythBot · press Ctrl+J to reopen" onClick={() => { setMinimized(true); setSide(false); setOpen(false) }}><Icon name="minimize" size={18} /></button>}
                   {!fullPage && <button className="bib" aria-label="Resize" title="Expand" onClick={() => { const next = mode === 'compact' ? 'large' : mode === 'large' ? 'full' : 'compact'; setSize(null); setPosition(null); setMode(next) }}><Icon name={mode === 'full' ? 'shrink' : 'expand'} size={18} /></button>}
                   <button className="bib" aria-label={fullPage ? 'Return to Quorlyth' : 'Close'} title={fullPage ? 'Return to previous page' : 'Close QuorlythBot'} onClick={() => { setMinimized(false); stopLive(); stopVoice(); setOpen(false); if (fullPage) onClose?.() }}><Icon name="decline" size={18} /></button>
                 </div>
               </header>
-              {orbVisible && (
-                <div className={cn('bstage bot-orb-dock qbot-live-orb-stage', stage)} role="group" aria-label={live ? 'Live Talk voice visualizer' : 'QuorlythBot speaking visualizer'}>
-                  <span className="qbot-orb-stage-halo" aria-hidden="true" />
-                  <Orb
-                    ref={robot}
-                    theme={theme}
-                    calm={bs.calm}
-                    active={!minimized && open && orbVisible}
-                    onReady={() => {
-                      if (speechState === 'playing' || voiceStudioSpeaking) robot.current?.talk(true)
-                    }}
-                  />
-                </div>
-              )}
               <div
                 className={cn('qbot-conversation', view === 'chat' && 'qbot-chat-surface', view === 'robot-studio' && 'qbot-robot-studio-shell')}
                 ref={log}
@@ -4309,31 +4263,6 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                 {live?.user && <div className="ast-log qbot-live-log"><div className="am mu qbot-live-user">{live.user}</div></div>}
                 {live?.bot && <div className="ast-log qbot-live-log"><div className="am ma qbot-live-bot"><div className="mt">{live.bot.slice(-1200)}</div></div></div>}
               </div>
-              {view === 'chat' && !!live && (
-                <div className={cn('qbot-live-voice-dock', live.state)} role="group" aria-label="Live Talk controls">
-                  <div className="qbot-live-orb-wrap" aria-hidden="true">
-                    <span className="qbot-live-orb-glow" />
-                    <Orb
-                      ref={robot}
-                      theme={theme}
-                      calm={bs.calm}
-                      active={!minimized && open}
-                      onReady={() => {
-                        if (live?.state === 'speaking') robot.current?.talk(true)
-                        else if (live?.state === 'listening' || live?.state === 'connecting') robot.current?.listen(true)
-                        else if (live?.state === 'thinking') robot.current?.think(true)
-                      }}
-                    />
-                  </div>
-                  <div className="qbot-live-voice-copy" role="status" aria-live="polite">
-                    <strong>{live.state === 'speaking' ? 'QuorlythBot is speaking' : live.state === 'thinking' ? 'Thinking' : live.state === 'connecting' ? 'Connecting' : 'Listening'}</strong>
-                    <span>{live.state === 'speaking' ? 'You can interrupt whenever you like' : live.state === 'thinking' ? 'Putting together a reply' : live.state === 'connecting' ? 'Preparing your voice session' : 'Talk naturally. I’m here.'}</span>
-                  </div>
-                  <button className="qbot-live-end" type="button" onClick={stopLive} aria-label="End Live Talk">
-                    <Icon name="stop" size={15} /><span>End</span>
-                  </button>
-                </div>
-              )}
               {view === 'chat' && (
                 <div className={cn('bc', 'qbot-home-composer')}>
                   {slash.length > 0 && <div className="bsl">{slash.map((s, i) => <button key={s.id} className={cn('bsi', i === slashSel && 'on')} onClick={() => { setInput(''); if (s.id === 'find' || s.id === 'improve') setInput('/' + s.id + ' '); else skill(s.id) }}><Icon name={s.icon} size={16} /><b>/{s.id}</b><span className="dim">{s.d}</span></button>)}</div>}
@@ -4347,15 +4276,31 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                     <button className={cn('btn', 'qbot-compose-mic', recordingNote && 'rec')} aria-label={recordingNote ? 'Stop voice note' : 'Record voice note'} title={recordingNote ? 'Recording - click to stop and send' : 'Record a voice note'} onClick={dictate}><Icon name="mic" size={16} /></button>
                     <button className={cn('btn', 'qbot-compose-live', live && 'rec')} aria-label={live ? 'End Live Talk' : 'Start Live Talk'} title={live ? 'End Live Talk' : 'Start Live Talk'} onClick={startLive}><Icon name={live ? 'mic' : 'audio-lines'} size={16} /></button>
                     <button className="btn p qbot-compose-send" aria-label="Send" title={busy ? 'QuorlythBot is responding' : 'Send message'} disabled={busy || !input.trim()} onClick={() => send()}><Icon name="arrow-up" size={17} /></button>
-                    <div className="qbot-composer-toolbar" aria-label="Quick prompt tools">
-                      <span className="qbot-composer-tools-label">TRY</span>
-                      <button type="button" className="qbot-tool-pill" onClick={() => primeComposer('Review my business context and current Quorlyth signals. Separate verified facts from assumptions and suggest the highest-value next actions.')}><Icon name="insight" size={14} /><span>Business review</span></button>
-                      <button type="button" className="qbot-tool-pill" onClick={() => primeComposer('Find useful collaboration and networking opportunities in my accessible Quorlyth communities and projects.')}><Icon name="users" size={14} /><span>Find opportunities</span></button>
-                      <button type="button" className="qbot-tool-pill" onClick={() => primeComposer('Build a practical plan for my next business or product goal using the current records I am authorised to access.')}><Icon name="workflow" size={14} /><span>Build a plan</span></button>
-                      <button type="button" className="qbot-tool-pill qbot-tool-more" aria-label="More tools" title="More skills" onClick={() => setView('skills')}><Icon name="plus" size={14} /><span>All tools</span></button>
-                    </div>
                   </div>
                   <p className="dim qbot-disclaimer">QuorlythBot can make mistakes. Check important details.</p>
+                </div>
+              )}
+              {voiceOrbVisible && (
+                <div className={cn('qbot-voice-orb-under-composer', live && 'is-live')} role="group" aria-label={live ? 'Live Talk controls' : 'QuorlythBot voice playback'}>
+                  <div className="qbot-live-orb-wrap" aria-hidden="true">
+                    <span className="qbot-live-orb-glow" />
+                    <Orb
+                      ref={robot}
+                      theme={theme}
+                      calm={bs.calm}
+                      active={!minimized && open && voiceOrbVisible}
+                      onReady={() => {
+                        if (live?.state === 'speaking' || speechState === 'playing' || voiceStudioSpeaking) robot.current?.talk(true)
+                        else if (live?.state === 'listening' || live?.state === 'connecting') robot.current?.listen(true)
+                        else if (live?.state === 'thinking' || busy) robot.current?.think(true)
+                      }}
+                    />
+                  </div>
+                  <div className="qbot-live-voice-copy" role="status" aria-live="polite">
+                    <strong>{live ? live.state === 'speaking' ? 'QuorlythBot is speaking' : live.state === 'thinking' ? 'Thinking' : live.state === 'connecting' ? 'Connecting' : 'Listening' : 'QuorlythBot is speaking'}</strong>
+                    <span>{live ? live.state === 'speaking' ? 'You can interrupt whenever you like' : live.state === 'thinking' ? 'Putting together a reply' : live.state === 'connecting' ? 'Preparing your voice session' : 'Talk naturally. I’m here.' : 'Voice playback is active'}</span>
+                  </div>
+                  {live && <button className="qbot-live-end" type="button" onClick={stopLive} aria-label="End Live Talk"><Icon name="stop" size={15} /><span>End</span></button>}
                 </div>
               )}
             </section>
