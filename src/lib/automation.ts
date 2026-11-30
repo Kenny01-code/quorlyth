@@ -123,7 +123,7 @@ export const ACTION_INFO: Record<WorkflowActionType, { title: string; descriptio
   webhook: { title: 'Send a webhook', description: 'POST an event payload to a public HTTPS endpoint you configure. Webhook delivery is restricted and retried by the server worker.' },
   publish_social: { title: 'Publish to a connected social account', description: 'Create a public post through an authorised account after you review and activate the workflow.' },
   http_request: { title: 'Send a request to a connected app', description: 'Call a service API using an encrypted connection. Your key never appears in the workflow.' },
-  send_team_message: { title: 'Message project members', description: 'Send an in-app message to everyone in a project or only the people you choose.' },
+  send_team_message: { title: 'Send a project announcement', description: 'Send an in-app notification to active members of a project. This does not post to the live group chat.' },
 }
 
 /** Client-side guard; the server worker independently validates every webhook before delivery. */
@@ -267,7 +267,7 @@ export function validateWorkflowGraph(workflow: WorkflowDefinition): string | nu
   if (actions.filter(node => node.action.type === 'webhook').length > MAX_WORKFLOW_WEBHOOKS) return 'A workflow can contain up to ' + MAX_WORKFLOW_WEBHOOKS + ' webhook steps. Use native Quorlyth actions for the remaining steps.'
   if (actions.filter(node => node.action.type === 'publish_social').length > MAX_WORKFLOW_PUBLISH_ACTIONS) return 'A workflow can contain up to ' + MAX_WORKFLOW_PUBLISH_ACTIONS + ' social publishing steps.'
   if (actions.filter(node => node.action.type === 'http_request').length > MAX_WORKFLOW_HTTP_REQUESTS) return 'A workflow can contain up to ' + MAX_WORKFLOW_HTTP_REQUESTS + ' connected-app requests.'
-  if (actions.filter(node => node.action.type === 'send_team_message').length > MAX_WORKFLOW_TEAM_MESSAGES) return 'A workflow can contain up to ' + MAX_WORKFLOW_TEAM_MESSAGES + ' team-message steps.'
+  if (actions.filter(node => node.action.type === 'send_team_message').length > MAX_WORKFLOW_TEAM_MESSAGES) return 'A workflow can contain up to ' + MAX_WORKFLOW_TEAM_MESSAGES + ' project-announcement steps.'
   if (conditions.length && !conditions[0].value.trim()) return 'Give the decision node a condition to evaluate.'
 
   const byId = new Map(nodes.map(node => [node.id, node]))
@@ -553,7 +553,7 @@ export async function executeWorkflowActions(
       } else if (action.type === 'send_team_message') {
         if (!onSendTeamMessage) throw new Error('Team messaging requires a live Quorlyth account.')
         const detail = await onSendTeamMessage(action, workflow, event)
-        await mark(node, 'success', detail || 'The project message was sent.')
+        await mark(node, 'success', detail || 'The project announcement was sent.')
       }
     } catch (error) {
       failed = true
