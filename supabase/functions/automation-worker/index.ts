@@ -260,6 +260,72 @@ async function readLimitedResponse(response: Response, limit = 65536) {
   return new TextDecoder().decode(joined);
 }
 
+async function refreshOAuthAccessToken(ownerId: string, connectionId: string, currentToken: string) {
+  const { data, error } = await db.rpc("get_social_automation_refresh_details", {
+    p_user_id: ownerId,
+    p_connection_id: connectionId,
+  });
+  if (error) throw new Error("Quorlyth could not check whether this connected account needs refreshing.");
+  const detail = Array.isArray(data) ? data[0] : data;
+  if (!detail) return currentToken;
+  const expiresAt = detail.token_expires_at ? new Date(detail.token_expires_at).getTime() : 0;
+  if (!expiresAt || expiresAt > Date.now() + 120000) return currentToken;
+  const refreshToken = String(detail.refresh_token || "");
+  if (!refreshToken) throw new Error("This " + String(detail.provider) + " account has expired. Reconnect it in Automations before running this workflow.");
+  const clientId = String(detail.client_id || "");
+  const clientSecret = String(detail.client_secret || "");
+  if (!clientId || !clientSecret) throw new Error("The " + String(detail.provider) + " OAuth app is no longer configured. Ask the platform owner to check Settings.");
+
+  const body = new URLSearchParams({
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+    client_id: clientId,
+    client_secret: clientSecret,
+  });
+  const endpoint = detail.provider === "google" ? "https://oauth2.googleapis.com/token"
+    : detail.provider === "slack" ? "https://slack.com/api/oauth.v2.access"
+      : detail.provider === "github" ? "https://github.com/login/oauth/access_token"
+        : "";
+  if (!endpoint) throw new Error("This connected provider does not have an automation refresh flow.");
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      redirect: "error",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        ...(detail.provider === "github" ? { Accept: "application/json" } : {}),
+      },
+      body,
+    });
+    const refreshed = await response.json().catch(() => ({})) as AnyRecord;
+    if (!response.ok || !refreshed.access_token || refreshed.ok === false) {
+      throw new Error("The " + String(detail.provider) + " account could not be refreshed. Reconnect it in Automations.");
+    }
+    const tokenExpiry = refreshed.expires_in
+      ? new Date(Date.now() + Number(refreshed.expires_in) * 1000).toISOString()
+      : null;
+    const refreshExpiry = refreshed.refresh_token_expires_in
+      ? new Date(Date.now() + Number(refreshed.refresh_token_expires_in) * 1000).toISOString()
+      : detail.refresh_token_expires_at || null;
+    const { error: saveError } = await db.rpc("save_social_automation_refreshed_tokens", {
+      p_user_id: ownerId,
+      p_connection_id: connectionId,
+      p_access_token: refreshed.access_token,
+      p_refresh_token: refreshed.refresh_token || refreshToken,
+      p_token_expires_at: tokenExpiry,
+      p_refresh_token_expires_at: refreshExpiry,
+    });
+    if (saveError) throw new Error("The refreshed provider token could not be saved securely.");
+    return String(refreshed.access_token);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function runConnectedApiRequest(
   ownerId: string,
   workflow: AnyRecord,
@@ -285,7 +351,7 @@ async function runConnectedApiRequest(
     || ["host","content-length","cookie","set-cookie","connection","transfer-encoding","proxy-authorization","upgrade"].includes(headerName.toLowerCase())) {
     throw new Error("The saved API connection has an invalid authentication header.");
   }
-  const secret = String(row.decrypted_secret);
+  const secret = await refreshOAuthAccessToken(ownerId,connectionId,String(row.decrypted_secret));
   const prefix = String(row.auth_prefix || "");
   if (!secret || /[\r\n]/.test(secret) || /[\r\n]/.test(prefix)) throw new Error("The saved API credential contains invalid header characters.");
 
