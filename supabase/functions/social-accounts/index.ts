@@ -25,7 +25,7 @@ function reply(req: Request, status: number, body: Json) {
   });
 }
 const clean = (value: unknown, max = 500) => typeof value === "string" ? value.trim().slice(0, max) : "";
-const allowedProviders = new Set(["x", "linkedin", "meta", "pinterest"]);
+const allowedProviders = new Set(["x", "linkedin", "meta", "pinterest", "google", "slack", "github"]);
 
 function tokenExpiry(seconds: unknown) {
   const value = Number(seconds);
@@ -104,11 +104,43 @@ async function refreshIfNeeded(admin: ReturnType<typeof createClient>, userId: s
       headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: basicAuth(config.clientId, config.clientSecret) },
       body,
     });
+  } else if (row.provider === "google") {
+    const body = new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: row.refresh_token,
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+    });
+    response = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body,
+    });
+  } else if (row.provider === "slack") {
+    const body = new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: row.refresh_token,
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+    });
+    response = await fetch("https://slack.com/api/oauth.v2.access", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body,
+    });
+  } else if (row.provider === "github") {
+    const body = new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: row.refresh_token,
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+    });
+    response = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      body,
+    });
   } else {
     throw new Error("This " + row.provider + " account needs to be reconnected. Its provider does not support this saved token's refresh flow.");
   }
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok || !payload.access_token) {
+  if (!response.ok || !payload.access_token || payload.ok === false) {
     throw new Error("The " + row.provider + " refresh token is no longer valid. Reconnect the account in Settings.");
   }
   const updated = {
@@ -282,7 +314,7 @@ Deno.serve(async (req: Request) => {
       const { data: rows, error } = await admin.rpc("list_social_connections", { p_user_id: user.id });
       if (error) throw new Error("Could not load your connected social accounts.");
       const providerConfigured: Record<string, boolean> = {};
-      for (const provider of ["x", "linkedin", "meta", "pinterest"]) {
+      for (const provider of ["x", "linkedin", "meta", "pinterest", "google", "slack", "github"]) {
         const { data: config, error: configError } = await admin.rpc("get_social_oauth_provider_config", { p_provider: provider });
         const cfg = Array.isArray(config) ? config[0] : config;
         providerConfigured[provider] = !configError && Boolean(cfg?.client_id && cfg?.client_secret);
@@ -338,12 +370,18 @@ Deno.serve(async (req: Request) => {
         linkedin: "openid profile email w_member_social",
         meta: "pages_show_list pages_read_engagement pages_manage_posts instagram_basic instagram_content_publish",
         pinterest: "boards:read boards:write pins:read pins:write user_accounts:read",
+        google: "openid email profile https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file",
+        slack: "chat:write chat:write.public channels:read groups:read users:read",
+        github: "read:user user:email repo",
       };
       const urls: Record<string, string> = {
         x: "https://twitter.com/i/oauth2/authorize",
         linkedin: "https://www.linkedin.com/oauth/v2/authorization",
         meta: "https://www.facebook.com/v26.0/dialog/oauth",
         pinterest: "https://www.pinterest.com/oauth/",
+        google: "https://accounts.google.com/o/oauth2/v2/auth",
+        slack: "https://slack.com/oauth/v2/authorize",
+        github: "https://github.com/login/oauth/authorize",
       };
       const authUrl = new URL(urls[provider]);
       authUrl.searchParams.set("client_id", config.client_id);
@@ -354,6 +392,11 @@ Deno.serve(async (req: Request) => {
       if (provider === "x") {
         authUrl.searchParams.set("code_challenge", challenge || "");
         authUrl.searchParams.set("code_challenge_method", "S256");
+      }
+      if (provider === "google") {
+        authUrl.searchParams.set("access_type", "offline");
+        authUrl.searchParams.set("prompt", "consent");
+        authUrl.searchParams.set("include_granted_scopes", "true");
       }
       return reply(req, 200, { ok: true, authUrl: authUrl.toString() });
     }
