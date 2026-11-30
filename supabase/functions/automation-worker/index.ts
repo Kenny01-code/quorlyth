@@ -395,7 +395,7 @@ async function sendNativeConnectedMessage(
     }
     if (action.nativeAction === "gmail_email") {
       if (detail.provider !== "google") throw new Error("Choose a connected Google account for this email.");
-      const recipients = String(action.emailTo || "").split(/[;,\n]+/).map((value: string) => value.trim()).filter(Boolean);
+      const recipients = interpolate(action.emailTo || "", workflow, event).split(/[;,\\n]+/).map((value: string) => value.trim()).filter(Boolean);
       if (!recipients.length || recipients.length > 20 || recipients.some((value: string) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))) {
         throw new Error("Add between 1 and 20 valid email addresses.");
       }
@@ -403,7 +403,8 @@ async function sendNativeConnectedMessage(
       const messageBody = interpolate(action.emailBody || "{{event.body}}", workflow, event).slice(0, 20000);
       if (!subject || !messageBody) throw new Error("Add an email subject and message.");
       const mime = [
-        "To: " + recipients.join(", "),
+        "To: undisclosed-recipients:;",
+        "Bcc: " + recipients.join(", "),
         "Subject: " + subject.replace(/[\r\n]/g, ""),
         "MIME-Version: 1.0",
         "Content-Type: text/plain; charset=UTF-8",
