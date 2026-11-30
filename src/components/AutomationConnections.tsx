@@ -52,7 +52,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
     setServiceChoice(value)
     const presets: Record<string, { name: string; baseUrl: string; header: string; prefix: string; mode: 'bearer' | 'api-key' | 'custom' }> = {
       whatsapp: { name: 'WhatsApp Business', baseUrl: 'https://graph.facebook.com', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
-      slack: { name: 'Slack', baseUrl: 'https://slack.com/api', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
+      slack: { name: 'Slack', baseUrl: 'https://slack.com', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
       discord: { name: 'Discord Bot', baseUrl: 'https://discord.com/api/v10', header: 'Authorization', prefix: 'Bot ', mode: 'custom' },
       github: { name: 'GitHub', baseUrl: 'https://api.github.com', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
       hubspot: { name: 'HubSpot', baseUrl: 'https://api.hubapi.com', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
@@ -128,7 +128,8 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
     try {
       const host = new URL(connection.base_url).hostname.toLowerCase()
       const testPath = host === 'slack.com' ? '/api.test'
-        : host === 'discord.com' ? '/users/@me'
+        : host === 'www.googleapis.com' ? '/oauth2/v3/userinfo'
+          : host === 'discord.com' ? '/users/@me'
           : host === 'api.github.com' ? '/user'
             : host === 'api.linear.app' ? '/viewer'
               : host === 'api.airtable.com' ? '/v0/meta/whoami'
@@ -138,15 +139,15 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
         setNotice(connection.name + ' is saved securely. WhatsApp Business needs a phone number ID and an approved API operation to test; add those in your workflow action.')
         return
       }
-      const response = await automationConnectionRequest<{ result: { status: number; statusText: string } }>(app.backend, {
+      const response = await automationConnectionRequest<{ result: { status: number; statusText: string; output?: { ok?: boolean; error?: string } } }>(app.backend, {
         action: 'request',
         connectionId: connection.id,
         method: 'GET',
         path: testPath,
       })
       const status = response.result.status
-      if (status === 401 || status === 403) {
-        setError(connection.name + ' responded with HTTP ' + status + '. Check the saved key or its permissions.')
+      if (status === 401 || status === 403 || response.result.output?.ok === false) {
+        setError(connection.name + ' could not confirm access (HTTP ' + status + '). Check the saved account permissions.')
       } else {
         setNotice(connection.name + ' reached its API address (HTTP ' + status + '). You can now use it in a workflow.')
       }
@@ -210,7 +211,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
     <div className="wa-api-oauth-section">
       <div className="wa-api-oauth-heading">
         <strong>Connect with your account</strong>
-        <p>Choose a service and sign in on its own website. Quorlyth never asks for your Google, Slack or GitHub password.</p>
+        <p>Choose a service, sign in on its own website and approve the access. Quorlyth never asks for your provider password.</p>
       </div>
       <div className="wa-api-oauth-list">
         {([
@@ -218,13 +219,11 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
           { id: 'slack' as const, label: 'Slack', detail: 'Send messages through a connected workspace' },
           { id: 'github' as const, label: 'GitHub', detail: 'Use repositories and account data in workflows' },
         ]).map(provider => {
-          const saved = connections.find(connection => connection.source === 'oauth' && connection.provider === provider.id)
+          const saved = connections.filter(connection => connection.source === 'oauth' && connection.provider === provider.id)
           const connecting = busy === 'oauth:' + provider.id
           return <article className="wa-api-oauth-card" key={provider.id}>
-            <div><strong>{provider.label}</strong><small>{provider.detail}</small></div>
-            {saved
-              ? <span className="wa-api-oauth-connected">Connected</span>
-              : <button type="button" className="btn p" disabled={!!busy || !oauthConfigured[provider.id]} title={!oauthConfigured[provider.id] ? 'The platform owner must configure this provider app once.' : 'Continue to the provider to approve access.'} onClick={() => void connectOAuth(provider.id)}>{connecting ? 'Opening…' : oauthConfigured[provider.id] ? 'Connect' : 'Setup needed'}</button>}
+            <div><strong>{provider.label}</strong><small>{provider.detail}</small>{saved.length > 0 && <small className="wa-api-oauth-account-count">{saved.length} account{saved.length === 1 ? '' : 's'} connected</small>}</div>
+            <button type="button" className="btn p" disabled={!!busy || !oauthConfigured[provider.id]} title={!oauthConfigured[provider.id] ? 'The platform owner must configure this provider app once.' : 'Continue to the provider to approve access.'} onClick={() => void connectOAuth(provider.id)}>{connecting ? 'Opening…' : oauthConfigured[provider.id] ? saved.length ? 'Add another account' : 'Connect' : 'Setup needed'}</button>
           </article>
         })}
       </div>
@@ -265,8 +264,8 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
     </form>}
 
     <div className="wa-api-native-note">
-      <div><strong>Other native account connections</strong><p>X, LinkedIn, Facebook Pages, Instagram and Pinterest are also supported through their provider sign-in flow.</p></div>
-      <button type="button" className="btn" onClick={() => window.location.assign('/settings?tab=social')}>Manage social accounts</button>
+      <div><strong>Other native account connections</strong><p>X, LinkedIn, Facebook Pages, Instagram and Pinterest are also supported through their provider sign-in flow. One-time app setup is managed by the Quorlyth platform owner.</p></div>
+      <button type="button" className="btn" onClick={() => window.location.assign('/settings?tab=social')}>Manage app connections</button>
     </div>
   </section>
 }
