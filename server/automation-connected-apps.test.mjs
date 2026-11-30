@@ -103,7 +103,8 @@ test('Google, Slack and GitHub use provider OAuth and encrypted automation crede
     assert.ok(providerMigration.includes("'" + provider + "'"))
     assert.ok(oauthUi.includes("id: '" + provider + "'"))
     assert.ok(socialEdge.includes(provider + ':'))
-    assert.ok(callback.includes('connect' + provider[0].toUpperCase() + provider.slice(1)))
+    const handlerName = provider === 'github' ? 'connectGitHub' : 'connect' + provider[0].toUpperCase() + provider.slice(1)
+    assert.ok(callback.includes(handlerName))
   }
   assert.match(oauthUi, /Platform owner|OAuth App|Google Cloud OAuth app|Slack app/)
   assert.match(socialEdge, /access_type", "offline/)
