@@ -4,53 +4,49 @@ import { readFile } from 'node:fs/promises'
 
 const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 
-test('QuorlythBot uses the site-matched obsidian pearl glass frame', async () => {
-  const [bot, glass] = await Promise.all([
+test('QuorlythBot uses one compact black-white-burnt-orange conversation surface', async () => {
+  const [bot, chat, themes] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
-    source('src/styles/bot-obsidian-glass.css'),
+    source('src/styles/bot-premium-chat.css'),
+    source('src/bot/robot-themes.ts'),
   ])
 
-  assert.ok(bot.includes("import '../styles/bot-obsidian-glass.css'"))
-  assert.ok(bot.includes("const theme = 'pearl'"))
-  assert.ok(bot.includes("const accent = THEMES.pearl"))
-  assert.match(bot, /const orbVisible = bs\.robot && \(\!\!live \|\| speechState === 'playing' \|\| voiceStudioSpeaking\)/)
-  assert.match(bot, /\{orbVisible && \([\s\S]*?className=\{cn\('bstage bot-orb-dock qbot-live-orb-stage'/)
-  assert.match(bot, /active=\{!minimized && open && orbVisible\}/)
-  assert.match(bot, /aria-label=\{live \? 'Live Talk voice visualizer' : 'QuorlythBot speaking visualizer'\}/)
-  assert.match(bot, /onVoicePlaybackChange=\{setVoiceStudioSpeaking\}/)
-  assert.doesNotMatch(bot, /robotReadyRef|pendingRobotPoseRef/)
-  assert.match(bot, /view === 'chat' && \(/)
-  assert.doesNotMatch(bot, /<Robot(?:\s|>)/)
-  assert.doesNotMatch(bot, /className="blive"/)
-  assert.doesNotMatch(bot, /Stop listening|Click Stop listening to end/)
-  assert.doesNotMatch(bot, /connecting: 'Connecting', listening: 'Listening'/)
-  assert.match(bot, /live\?\.user/)
-  assert.match(bot, /live\?\.bot/)
+  assert.ok(bot.includes("const theme = 'burnished'"))
+  assert.match(bot, /const voiceOrbVisible = view === 'chat' && bs\.robot/)
+  assert.ok(bot.includes("className={cn('qbot-voice-orb-under-composer'"))
+  assert.ok(!bot.includes("import '../styles/bot-obsidian-glass.css'"))
+  assert.ok(!bot.includes("import '../styles/bot-liquid-glass.css'"))
+  assert.ok(!bot.includes("import '../styles/bot-redesign.css'"))
+  assert.doesNotMatch(bot, /qbot-reference-tabs|qbot-network-indicator|qbot-share-pill/)
 
-  assert.match(glass, /--qbot-ink: #fbfbfd/)
-  assert.match(glass, /linear-gradient\(150deg, rgba\(26, 27, 30/)
-  assert.match(glass, /\.bstage\.bot-orb-dock\s*\{[\s\S]*?order: 3/)
-  assert.match(glass, /\.ast-in\s*\{[\s\S]*?backdrop-filter: blur\(38px\) saturate\(150%\)/)
-  assert.match(glass, /@media \(prefers-reduced-motion: reduce\)/)
+  assert.ok(chat.includes('--qbot-bg: #070707'))
+  assert.ok(chat.includes('--qbot-ink: #f7f7f7'))
+  assert.ok(chat.includes('--qbot-orange: #d97736'))
+  assert.ok(chat.includes('.qbot-voice-orb-under-composer'))
+  assert.ok(!chat.includes('qbot-reference-tabs'))
+  assert.ok(!chat.includes('qbot-network-indicator'))
+  assert.ok(!chat.includes('qbot-share-pill'))
+  assert.ok(themes.includes("n: 'Burnished Ember'"))
 })
 
-test('the existing Three.js orb is a single cobalt-and-pearl sphere without orbit rings', async () => {
+test('the existing Three.js orb is a warm copper liquid-glass sphere with no orbit rings', async () => {
   const [orb, component, themes] = await Promise.all([
     source('src/bot/orb3d.ts'),
     source('src/bot/Orb.tsx'),
     source('src/bot/robot-themes.ts'),
   ])
 
-  assert.match(orb, /new SphereGeometry\(1, 176, 144\)/)
+  assert.match(orb, /new SphereGeometry\(1, geometryWidthSegments, geometryHeightSegments\)/)
+  assert.match(orb, /const geometryWidthSegments = lowPowerDevice \? 112 : 176/)
   assert.match(orb, /camera.position.set\(0, 0, 3\.72\)/)
   assert.match(orb, /roughness: 0\.042/)
   assert.match(orb, /clearcoatRoughness: 0\.022/)
   assert.match(orb, /edgeSoftbox/)
   assert.match(orb, /uniform vec3 uPearl/)
-  assert.match(orb, /uniform vec3 uCobalt/)
+  assert.match(orb, /uniform vec3 uAmber/)
   assert.match(orb, /uniform vec3 uIce/)
-  assert.match(orb, /uniform vec3 uWhite/)
-  assert.match(orb, /blueMask = smoothstep/)
+  assert.match(orb, /warmMask = smoothstep/)
+  assert.match(orb, /Copper and ember currents/)
   assert.match(orb, /mode === 'listening'/)
   assert.match(orb, /mode === 'speaking'/)
   assert.match(orb, /const response = 1 - Math\.exp\(-dt \* 7\.2\)/)
@@ -58,14 +54,15 @@ test('the existing Three.js orb is a single cobalt-and-pearl sphere without orbi
     assert.doesNotMatch(orb, new RegExp(legacy))
   }
 
-  assert.match(component, /theme = 'pearl'/)
+  assert.match(component, /theme = 'burnished'/)
   assert.match(component, /pendingApiCallsRef/)
   assert.match(component, /onReadyRef\.current\?\.\(\)/)
   assert.match(component, /qbot-orb-fallback/)
   assert.doesNotMatch(component, /Load the orb|ast-ld/)
-  assert.match(themes, /pearl:\s*\{/)
-  assert.match(themes, /n: 'Cobalt Pearl'/)
-})
+  assert.ok(themes.includes("n: 'Copper Pearl'"))
+  assert.ok(!themes.includes('#285BD8'))
+  assert.ok(!themes.includes('#91B7FF'))
+}
 
 test('voice UI exposes the pearl orb and keeps the chat composer mounted during live talk', async () => {
   const [bot, views, config] = await Promise.all([
@@ -100,20 +97,22 @@ test('the New chat sidebar action is a refined monochrome pearl-glass control', 
   assert.match(glass, /qbot-sidebar-primary-icon[\s\S]*?background:linear-gradient\(145deg,#26282d,#08090b 76%\)/)
 })
 
-test('the Live Talk orb is larger, brighter, and never mounted in ordinary chat', async () => {
-  const [bot, glass] = await Promise.all([
+test('the voice orb is mounted once beneath the composer only while voice is active', async () => {
+  const [bot, chat] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
-    source('src/styles/bot-obsidian-glass.css'),
+    source('src/styles/bot-premium-chat.css'),
   ])
 
-  const orbStage = bot.indexOf("className={cn('bstage bot-orb-dock qbot-live-orb-stage'")
+  const orbStage = bot.indexOf("className={cn('qbot-voice-orb-under-composer'")
   assert.ok(orbStage > 0)
-  assert.ok(bot.lastIndexOf('{orbVisible && (', orbStage) >= 0, 'Orb stage must be mounted only while voice output is active.')
-  assert.match(bot, /voiceStudioSpeaking/)
-  assert.match(glass, /height:clamp\(204px,25vh,248px\) !important/)
-  assert.match(glass, /qbot-orb-stage-halo/)
-  assert.match(glass, /drop-shadow\(0 0 42px rgba\(225,235,255,.09\)\)/)
-  assert.match(glass, /width:clamp\(142px,18vh,178px\)/)
+  assert.ok(bot.lastIndexOf('{voiceOrbVisible && (', orbStage) >= 0)
+  assert.match(bot, /const voiceOrbVisible = view === 'chat' && bs\.robot && \(\!\!live/)
+  assert.match(bot, /theme=\{theme\}/)
+  assert.doesNotMatch(bot, /qbot-live-voice-dock|bot-orb-dock qbot-live-orb-stage/)
+  assert.match(chat, /qbot-voice-orb-under-composer/)
+  assert.match(chat, /width: 104px/)
+  assert.match(chat, /rgba\(217,119,54/)
+  assert.doesNotMatch(chat, /rgba\(225,235,255/)
 })
 
 test('QuorlythBot writeups, code, tables and inline icons use monochrome glass styling', async () => {
@@ -140,49 +139,40 @@ test('voice studio previews and voice matching also activate and release the par
   assert.match(views, /Voice preview finished\./)
 })
 
-test('the first dark reference interface remains consistent through empty chat, messages and Work', async () => {
-  const [bot, operatingSystem] = await Promise.all([
+test('the compact ChatGPT-style Bot keeps Work in the sidebar without a top switch', async () => {
+  const [bot, operatingSystem, premium] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/styles/bot-operating-system.css'),
+    source('src/styles/bot-premium-chat.css'),
   ])
 
   assert.ok(bot.includes("fullPage && 'qbot-reference-layout'"))
   assert.ok(bot.includes("fullPage && view === 'chat' && !msgs.length && 'qbot-empty-chat'"))
   assert.ok(bot.includes("fullPage && view === 'chat' && !!msgs.length && 'qbot-has-messages'"))
-  assert.ok(bot.includes("fullPage && (view === 'chat' || view === 'work')"))
   assert.ok(bot.includes("className={cn('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home')}"))
-  assert.ok(!bot.includes("!msgs.length && 'qbot-reference-composer-home'"))
+  assert.ok(bot.includes("['work', 'briefcase-business', 'Work']"))
+  assert.ok(bot.includes("['intelligence', 'insight', 'Intelligence']"))
+  assert.ok(!bot.includes("qbot-reference-tabs"))
+  assert.ok(!bot.includes("qbot-network-indicator"))
+  assert.ok(!bot.includes("qbot-share-pill"))
+  assert.ok(!bot.includes("qbot-model-switch"))
+  assert.ok(!bot.includes("qbot-core-selector"))
+  assert.ok(bot.includes("qbot-compose-live"))
+  assert.ok(bot.includes("qbot-disclaimer"))
+
   for (const region of ['bs-t', 'bs-n', 'bs-l', 'bs-f']) assert.ok(bot.includes('className="' + region + '"'))
   assert.ok(bot.includes("className={cn('bs-s', searchOpen && 'is-open')}"))
-  assert.ok(bot.includes('qbot-sidebar-primary-action'))
-  assert.ok(!bot.includes('qbot-model-switch'))
-  assert.ok(!bot.includes('qbot-core-selector'))
-  assert.ok(bot.includes('qbot-core-brand'))
-  assert.ok(bot.includes('qbot-compose-live'))
-  assert.ok(bot.includes('qbot-disclaimer'))
 
   assert.ok(operatingSystem.includes('grid-template-columns: minmax(0, 1fr) !important;'))
   assert.ok(operatingSystem.includes('qbot-has-messages .ast-in.qbot-reference-composer-home'))
-  assert.ok(operatingSystem.includes('qbot-has-messages .qbot-reference-tabs'))
+  assert.ok(!operatingSystem.includes('qbot-reference-tabs'))
   assert.ok(!operatingSystem.includes('#f1f0ee'))
-  assert.match(operatingSystem, /\.ast-in\.qbot-reference-composer-home[\s\S]*?background: linear-gradient\(145deg,#191b1e 0%,#101113 76%\) !important/)
-  assert.doesNotMatch(operatingSystem, /\.ast-in\.qbot-reference-composer\s*\{[\s\S]{0,260}background: #fff !important/)
-  assert.match(operatingSystem, /qbot-compose-live[\s\S]*?display: inline-grid !important/)
-  assert.match(operatingSystem, /qbot-compose-mic[\s\S]*?grid-column: 3 !important/)
-  assert.match(operatingSystem, /qbot-home-composer[\s\S]*?width: min\(100%, 1120px\) !important/)
-
-  const premium = await source('src/styles/bot-premium-chat.css')
-  assert.match(premium, /qbot-compose-live[\s\S]*?display: inline-grid !important/)
-  assert.match(premium, /grid-template-columns: 42px minmax\(0,1fr\) 42px 42px 46px/)
-  assert.match(premium, /qbot-chat-surface[\s\S]*?linear-gradient\(180deg, #0b0c0e 0%, #090a0c 100%\)/)
-  assert.match(premium, /qbot-home-composer[\s\S]*?background: #090a0c !important/)
-  assert.match(premium, /qbot-conversation:not\(\.qbot-chat-surface\):not\(\.qbot-robot-studio-shell\)/)
-  assert.match(premium, /qbot-robot-studio-shell[\s\S]*?background: #08090b/)
-  assert.match(premium, /\.mact button[\s\S]*?flex: 0 0 auto !important/)
-  assert.match(premium, /qbot-reference-tabs[\s\S]*?position: relative !important/)
-  assert.doesNotMatch(premium, /#f7f3ec|#fffefa|#f2ece3|#eae1d7/)
-  assert.match(premium, /@media \(max-width: 390px\)/)
-  assert.match(premium, /@media \(prefers-reduced-motion: reduce\)/)
+  assert.ok(premium.includes('grid-template-columns: 40px minmax(0,1fr) 40px 40px 44px'))
+  assert.ok(premium.includes('background: #080808 !important'))
+  assert.ok(premium.includes('qbot-voice-orb-under-composer'))
+  assert.ok(!premium.includes('qbot-reference-tabs'))
+  assert.ok(!premium.includes('qbot-network-indicator'))
+  assert.ok(!premium.includes('qbot-share-pill'))
 })
 
 test('full-page Bot sidebar collapses cleanly, restores focus, and closes from backdrop or Escape', async () => {
