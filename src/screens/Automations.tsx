@@ -173,7 +173,7 @@ function TriggerGlyph({ trigger }: { trigger: WorkflowTrigger }) {
 }
 
 function ActionGlyph({ type }: { type: WorkflowActionType }) {
-  return <QuorlythGlyph name={type === 'create_task' ? 'workspace' : type === 'http_request' ? 'globe' : type === 'send_team_message' ? 'message-circle' : type === 'webhook' || type === 'publish_social' ? 'send' : 'bell'} size={18} />
+  return <QuorlythGlyph name={type === 'create_task' ? 'workspace' : type === 'http_request' ? 'link' : type === 'send_team_message' ? 'message' : type === 'webhook' || type === 'publish_social' ? 'send' : 'bell'} size={18} />
 }
 
 function usePrivateWorkflowCollection<T extends { id?: string }>(collection: string) {
