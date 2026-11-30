@@ -316,7 +316,6 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
   const speechMessageKeyRef = useRef('')
   const [speechMessageKey, setSpeechMessageKey] = useState('')
   const [speechState, setSpeechState] = useState<'idle' | 'loading' | 'playing' | 'paused'>('idle')
-  const [voiceStudioSpeaking, setVoiceStudioSpeaking] = useState(false)
   const [thinkingPhase, setThinkingPhase] = useState<'off' | 'thinking' | 'leaving'>('off')
   const thinkingExitTimer = useRef<number | null>(null)
   const [open, setOpen] = useState(initialOpen)
@@ -4153,7 +4152,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                   )
                 ) : (view === 'intelligence' || view === 'work' || view === 'network')
                   ? <BotOperatingViews view={view} bd={bd} onAsk={prompt => { setView('chat'); window.requestAnimationFrame(() => { void send(prompt) }) }} onNavigate={path => nav(path)} />
-                  : <BotViews view={view} bd={bd} role={role} skill={id => skill(id)} setPj={setPj} pj={pj} theme={theme} robot={robot} startLive={startLive} stage={stage} setStage={setStage} mode={mode} setMode={setMode as any} onVoicePlaybackChange={setVoiceStudioSpeaking} />}
+                  : <BotViews view={view} bd={bd} role={role} skill={id => skill(id)} setPj={setPj} pj={pj} theme={theme} robot={robot} startLive={startLive} stage={stage} setStage={setStage} mode={mode} setMode={setMode as any} />}
                 {view === 'chat' && pendingAction && <div className="glass qbot-action" role="group" aria-label="Confirm QuorlythBot action"><div><span className="dim">ACTION PREVIEW</span><h3>{({
                   community: 'Create community',
                   idea: 'Submit idea',
