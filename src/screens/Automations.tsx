@@ -303,13 +303,25 @@ function AutomationWorkspace() {
       if (action.type === 'create_task' && (!action.projectId || !manageableProjects.some(project => project.id === action.projectId))) return setError('Choose a workspace you own or manage for the task action.')
       if (action.type === 'webhook' && !isSafeWorkflowWebhookUrl(action.url || '')) return setError('Webhook actions need a public HTTPS URL. Local, private, IP-address and credential-bearing URLs are not allowed.')
       if (action.type === 'http_request') {
-        if (!apiConnections.some(connection => connection.id === action.connectionId)) return setError('Choose a connected service for every API request.')
-        const method = String(action.httpMethod || 'GET').toUpperCase()
-        if (!['GET','POST','PUT','PATCH','DELETE'].includes(method)) return setError('Choose a supported API request method.')
-        const path = String(action.httpPath || '/').trim()
-        if (!path.startsWith('/') || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) return setError('Use a path on the connected service, not another website.')
-        if (['POST','PUT','PATCH'].includes(method) && String(action.httpBody || '').trim()) {
-          try { JSON.parse(String(action.httpBody)) } catch { return setError('Check the JSON in your API request body before saving.') }
+        const connection = apiConnections.find(item => item.id === action.connectionId)
+        if (!connection) return setError('Choose a connected service for this action.')
+        if (action.nativeAction === 'slack_message') {
+          if (connection.provider !== 'slack' || connection.source !== 'oauth') return setError('Choose a connected Slack workspace for this message.')
+          if (!String(action.nativeChannel || '').trim() || !String(action.message || '').trim()) return setError('Choose a Slack channel and write the message.')
+        } else if (action.nativeAction === 'gmail_email') {
+          if (connection.provider !== 'google' || connection.source !== 'oauth') return setError('Choose a connected Google account for this email.')
+          const recipients = String(action.emailTo || '').split(/[;,\n]+/).map(value => value.trim()).filter(Boolean)
+          if (!recipients.length || recipients.length > 20 || recipients.some(value => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))) return setError('Add between 1 and 20 valid email addresses.')
+          if (!String(action.emailSubject || '').trim() || !String(action.emailBody || '').trim()) return setError('Add an email subject and message.')
+        } else {
+          if (connection.source === 'oauth') return setError('Choose a native message action for this authorised account, or use a saved API-key connection for a custom request.')
+          const method = String(action.httpMethod || 'GET').toUpperCase()
+          if (!['GET','POST','PUT','PATCH','DELETE'].includes(method)) return setError('Choose a supported API request method.')
+          const path = String(action.httpPath || '/').trim()
+          if (!path.startsWith('/') || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) return setError('Use a path on the connected service, not another website.')
+          if (['POST','PUT','PATCH'].includes(method) && String(action.httpBody || '').trim()) {
+            try { JSON.parse(String(action.httpBody)) } catch { return setError('Check the JSON in your API request body before saving.') }
+          }
         }
       }
       if (action.type === 'send_team_message') {
@@ -333,7 +345,11 @@ function AutomationWorkspace() {
       const details = [
         ...external.map(action => {
           const connection = apiConnections.find(item => item.id === action.connectionId)
-          return (action.httpMethod || 'GET') + ' request to ' + (connection?.name || 'a connected service') + (action.httpMethod === 'DELETE' ? ' (deletes remote data)' : '')
+          return action.nativeAction === 'slack_message'
+            ? 'send a Slack message to ' + String(action.nativeChannel || 'a channel')
+            : action.nativeAction === 'gmail_email'
+              ? 'send an email to ' + String(action.emailTo || 'the configured recipients')
+              : (action.httpMethod || 'GET') + ' request to ' + (connection?.name || 'a connected service') + (action.httpMethod === 'DELETE' ? ' (deletes remote data)' : '')
         }),
         ...messages.map(action => 'message active members of ' + (manageableProjects.find(project => project.id === action.projectId)?.title || 'a project')),
       ]
@@ -515,20 +531,33 @@ function AutomationWorkspace() {
         return String(value || '').replace(/\{\{\s*([a-zA-Z.]+)\s*\}\}/g, (whole, key: string) => values[key] ?? whole).trim()
       }
       const performHttpRequest = async (action: WorkflowAction, flow: WorkflowDefinition, currentEvent: WorkflowEventDetail) => {
-        const bodyText = fillEvent(action.httpBody || '', flow, currentEvent)
-        let body: unknown = undefined
-        if (bodyText) {
-          try { body = JSON.parse(bodyText) } catch { throw new Error('The saved API request body is not valid JSON.') }
-        }
         const result = await automationConnectionRequest<{ result: { ok: boolean; status: number; statusText: string; connectionName?: string } }>(app.backend, {
           action: 'request',
           connectionId: action.connectionId,
-          method: action.httpMethod || 'GET',
-          path: fillEvent(action.httpPath || '/', flow, currentEvent),
-          body,
+          ...(action.nativeAction ? {
+            nativeAction: action.nativeAction,
+            nativeChannel: fillEvent(action.nativeChannel || '', flow, currentEvent),
+            message: fillEvent(action.message || '', flow, currentEvent),
+            emailTo: fillEvent(action.emailTo || '', flow, currentEvent),
+            emailSubject: fillEvent(action.emailSubject || '', flow, currentEvent),
+            emailBody: fillEvent(action.emailBody || '', flow, currentEvent),
+          } : {}),
+          ...(!action.nativeAction ? {
+            method: action.httpMethod || 'GET',
+            path: fillEvent(action.httpPath || '/', flow, currentEvent),
+            body: (() => {
+              const bodyText = fillEvent(action.httpBody || '', flow, currentEvent)
+              if (!bodyText) return undefined
+              try { return JSON.parse(bodyText) } catch { throw new Error('The saved API request body is not valid JSON.') }
+            })(),
+          } : {}),
         })
         if (!result.result.ok) throw new Error((result.result.connectionName || 'Connected service') + ' returned HTTP ' + result.result.status + ' ' + result.result.statusText + '.')
-        return (result.result.connectionName || 'Connected service') + ' accepted the request (HTTP ' + result.result.status + ').'
+        return action.nativeAction === 'slack_message'
+          ? 'Sent a message to the selected Slack channel.'
+          : action.nativeAction === 'gmail_email'
+            ? 'Sent the email through the selected Google account.'
+            : (result.result.connectionName || 'Connected service') + ' accepted the request (HTTP ' + result.result.status + ').'
       }
       const sendTeamMessage = async (action: WorkflowAction, flow: WorkflowDefinition, currentEvent: WorkflowEventDetail) => {
         const message = fillEvent(action.message || '', flow, currentEvent)
