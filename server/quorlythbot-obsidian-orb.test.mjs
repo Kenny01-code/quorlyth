@@ -12,8 +12,7 @@ test('QuorlythBot uses one compact black-white-burnt-orange conversation surface
   ])
 
   assert.ok(bot.includes("const theme = 'burnished'"))
-  assert.match(bot, /const voiceOrbVisible = view === 'chat' && bs\.robot/)
-  assert.ok(bot.includes("className={cn('qbot-voice-orb-under-composer'"))
+  assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer|import \{ Orb \}/)
   assert.ok(!bot.includes("import '../styles/bot-obsidian-glass.css'"))
   assert.ok(!bot.includes("import '../styles/bot-liquid-glass.css'"))
   assert.ok(!bot.includes("import '../styles/bot-redesign.css'"))
@@ -22,7 +21,8 @@ test('QuorlythBot uses one compact black-white-burnt-orange conversation surface
   assert.ok(chat.includes('--qbot-bg: #070707'))
   assert.ok(chat.includes('--qbot-ink: #f7f7f7'))
   assert.ok(chat.includes('--qbot-orange: #d97736'))
-  assert.ok(chat.includes('.qbot-voice-orb-under-composer'))
+  assert.ok(chat.includes('transcript scrolls, composer stays at the bottom'))
+  assert.match(chat, /\.qbot-voice-orb-under-composer \{display:none!important\}/)
   assert.ok(!chat.includes('qbot-reference-tabs'))
   assert.ok(!chat.includes('qbot-network-indicator'))
   assert.ok(!chat.includes('qbot-share-pill'))
@@ -98,22 +98,17 @@ test('the New chat sidebar action uses compact monochrome styling with orange in
   assert.doesNotMatch(operatingSystem, /#8450eb|#73e8ff|#285BD8|#91B7FF/)
 })
 
-test('the voice orb is mounted once beneath the composer only while voice is active', async () => {
+test('the chat has no 3D orb and its composer remains docked beneath the transcript', async () => {
   const [bot, chat] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/styles/bot-premium-chat.css'),
   ])
-
-  const orbStage = bot.indexOf("className={cn('qbot-voice-orb-under-composer'")
-  assert.ok(orbStage > 0)
-  assert.ok(bot.lastIndexOf('{voiceOrbVisible && (', orbStage) >= 0)
-  assert.match(bot, /const voiceOrbVisible = view === 'chat' && bs\.robot && \(\!\!live/)
-  assert.match(bot, /theme=\{theme\}/)
-  assert.doesNotMatch(bot, /qbot-live-voice-dock|bot-orb-dock qbot-live-orb-stage/)
-  assert.match(chat, /qbot-voice-orb-under-composer/)
-  assert.match(chat, /width: 104px/)
-  assert.match(chat, /rgba\(217,119,54/)
-  assert.doesNotMatch(chat, /rgba\(225,235,255/)
+  assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer|<Orb/)
+  assert.match(bot, /className=\{cn\('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home'\)\}/)
+  assert.match(bot, /Icon name=\{live \? 'mic' : 'voice'\}/)
+  assert.match(chat, /transcript scrolls, composer stays at the bottom/)
+  assert.match(chat, /flex:0 0 auto!important/)
+  assert.match(chat, /overflow-y:auto!important/)
 })
 
 test('QuorlythBot writeups, code, tables and inline icons use monochrome glass styling', async () => {
@@ -127,13 +122,13 @@ test('QuorlythBot writeups, code, tables and inline icons use monochrome glass s
 })
 
 
-test('voice studio previews and voice matching also activate and release the parent orb', async () => {
+test('voice studio exposes its playback lifecycle without mounting a chat orb', async () => {
   const [bot, views] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/bot/views.tsx'),
   ])
 
-  assert.match(bot, /onVoicePlaybackChange=\{setVoiceStudioSpeaking\}/)
+  assert.doesNotMatch(bot, /onVoicePlaybackChange=|voiceStudioSpeaking/)
   assert.match(views, /onVoicePlaybackChange\?: \(speaking: boolean\) => void/)
   assert.match(views, /p\.onVoicePlaybackChange\?\.\(true\)/)
   assert.match(views, /p\.onVoicePlaybackChange\?\.\(false\)/)
@@ -159,6 +154,7 @@ test('the compact ChatGPT-style Bot keeps Work in the sidebar without a top swit
   assert.ok(!bot.includes("qbot-model-switch"))
   assert.ok(!bot.includes("qbot-core-selector"))
   assert.ok(bot.includes("qbot-compose-live"))
+  assert.ok(bot.includes("'voice'"))
   assert.ok(bot.includes("qbot-disclaimer"))
 
   for (const region of ['bs-t', 'bs-n', 'bs-l', 'bs-f']) assert.ok(bot.includes('className="' + region + '"'))
@@ -171,7 +167,8 @@ test('the compact ChatGPT-style Bot keeps Work in the sidebar without a top swit
   assert.ok(!operatingSystem.includes('#f1f0ee'))
   assert.ok(premium.includes('grid-template-columns: 40px minmax(0,1fr) 40px 40px 44px'))
   assert.ok(premium.includes('background: #080808 !important'))
-  assert.ok(premium.includes('qbot-voice-orb-under-composer'))
+  assert.ok(premium.includes('transcript scrolls, composer stays at the bottom'))
+  assert.ok(!premium.includes('qbot-voice-orb-under-composer {'))
   assert.ok(!premium.includes('qbot-reference-tabs'))
   assert.ok(!premium.includes('qbot-network-indicator'))
   assert.ok(!premium.includes('qbot-share-pill'))
