@@ -14,6 +14,7 @@ import { useDraftState } from '../lib/useDraftState'
 import { askJson } from '../ai/client'
 import { IDEA_MEDIA_MAX_FILES, IDEA_MEDIA_MIME_TYPES, isIdeaVideo, validateIdeaMediaFiles } from '../lib/ideaMedia'
 import '../styles/community-cover-three.css'
+import '../styles/community-companions.css'
 import { CommunityCoverStage } from '../components/CommunityCoverStage'
 
 const ICONS = ['community', 'idea', 'audience', 'promote', 'rank', 'member', 'insight', 'collab']
@@ -64,6 +65,12 @@ export function Cover({ c, big }: { c: Community; big?: boolean }) {
   return (
     <div className={cn('ccv', 'v' + (c.cover || 'a'), big && 'ccv--space-cover')}>
       {big && <CommunityCoverStage coverStyle={c.cover || 'a'} />}
+      {big && (
+        <div className="ccv-space-cover__companions" aria-hidden="true">
+          <img src="/creator-companion-01.svg" alt="" loading="lazy" decoding="async" />
+          <img src="/creator-companion-02.svg" alt="" loading="lazy" decoding="async" />
+        </div>
+      )}
       {big && (
         <div className="ccv-space-cover__content">
           <span className="cic"><Icon name={c.icon || 'community'} size={44} /></span>
@@ -222,7 +229,13 @@ function List() {
             <h3 className="community-explorer__title">Find your people.</h3>
             <p className="community-explorer__subtitle">Move between your spaces, the communities you have joined, and new places to discover.</p>
           </div>
-          <div className="community-explorer__signal" aria-hidden="true"><span /><span /><span /></div>
+          <div className="community-explorer__crew" aria-hidden="true">
+            <div className="community-explorer__avatars">
+              <span><img src="/creator-companion-01.svg" alt="" loading="lazy" decoding="async" /></span>
+              <span><img src="/creator-companion-02.svg" alt="" loading="lazy" decoding="async" /></span>
+            </div>
+            <div className="community-explorer__signal"><span /><span /><span /></div>
+          </div>
         </div>
         <div className="community-explorer__controls">
           <div className="community-filter-tabs" role="group" aria-label="Community collections">
