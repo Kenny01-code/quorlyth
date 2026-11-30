@@ -277,7 +277,7 @@ async function sendNativeMessage(
       const subject=clean(input.emailSubject,250).replace(/[\r\n]/g," ");
       const message=clean(input.emailBody,20000);
       if(!subject||!message)throw new Error("Add an email subject and message.");
-      const mime=["To: "+recipients.join(", "),"Subject: "+subject,"MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: 8bit","",message].join("\r\n");
+      const mime=["To: undisclosed-recipients:;","Bcc: "+recipients.join(", "),"Subject: "+subject,"MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: 8bit","",message].join("\r\n");
       const bytes=new TextEncoder().encode(mime);
       let binary="";
       for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
