@@ -134,7 +134,82 @@ function conditionMatches(node: AnyRecord, event: AnyRecord) {
   return actual.includes(expected);
 }
 
-function assertSafeApiBase(raw: string) {
+
+function isPublicIpv4Address(raw: string) {
+  const parts = raw.split(".").map(Number);
+  if (parts.length !== 4 || parts.some(part => !Number.isInteger(part) || part < 0 || part > 255)) return false;
+  const [a,b,c] = parts;
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+  if (a === 100 && b >= 64 && b <= 127) return false;
+  if (a === 169 && b === 254) return false;
+  if (a === 172 && b >= 16 && b <= 31) return false;
+  if (a === 192 && (b === 0 || b === 168)) return false;
+  if (a === 192 && b === 0 && c === 2) return false;
+  if (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) return false;
+  if (a === 203 && b === 0 && c === 113) return false;
+  return true;
+}
+
+function ipv6Groups(raw: string): number[] | null {
+  let value = raw.toLowerCase().split("%")[0];
+  if (value.includes(".")) {
+    const lastColon = value.lastIndexOf(":");
+    if (lastColon < 0) return null;
+    const ipv4 = value.slice(lastColon + 1).split(".").map(Number);
+    if (ipv4.length !== 4 || ipv4.some(part => !Number.isInteger(part) || part < 0 || part > 255)) return null;
+    const high = ((ipv4[0] << 8) | ipv4[1]).toString(16);
+    const low = ((ipv4[2] << 8) | ipv4[3]).toString(16);
+    value = value.slice(0,lastColon + 1) + high + ":" + low;
+  }
+  const halves = value.split("::");
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  if (left.concat(right).some(group => !/^[0-9a-f]{1,4}$/.test(group))) return null;
+  const missing = 8 - left.length - right.length;
+  if (halves.length === 1 && missing !== 0) return null;
+  if (halves.length === 2 && missing < 1) return null;
+  const groups = [...left, ...Array(Math.max(0,missing)).fill("0"), ...right].map(group => parseInt(group,16));
+  return groups.length === 8 ? groups : null;
+}
+
+function isPublicIpAddress(raw: string) {
+  if (raw.includes(":")) {
+    const groups = ipv6Groups(raw);
+    if (!groups) return false;
+    if (groups.every(value => value === 0)) return false;
+    if (groups.slice(0,7).every(value => value === 0) && groups[7] === 1) return false;
+    const first = groups[0];
+    if ((first & 0xfe00) === 0xfc00) return false; // unique-local
+    if ((first & 0xffc0) === 0xfe80) return false; // link-local
+    if ((first & 0xff00) === 0xff00) return false; // multicast
+    if (first === 0x2001 && groups[1] === 0x0db8) return false; // documentation
+    if (first === 0x2001 && groups[1] === 0x0000) return false; // Teredo
+    if (first === 0x2002) return false; // 6to4
+    const mapped = groups.slice(0,5).every(value => value === 0) && (groups[5] === 0xffff || groups[5] === 0);
+    if (mapped) {
+      const ipv4 = [
+        groups[6] >> 8, groups[6] & 255, groups[7] >> 8, groups[7] & 255,
+      ].join(".");
+      return isPublicIpv4Address(ipv4);
+    }
+    return true;
+  }
+  return isPublicIpv4Address(raw);
+}
+
+async function assertPublicDnsResolution(host: string) {
+  const [ipv4, ipv6] = await Promise.all([
+    Deno.resolveDns(host,"A").catch(() => [] as string[]),
+    Deno.resolveDns(host,"AAAA").catch(() => [] as string[]),
+  ]);
+  const addresses = [...ipv4,...ipv6];
+  if (!addresses.length || addresses.some(address => !isPublicIpAddress(address))) {
+    throw new Error("This service address does not resolve exclusively to public internet addresses.");
+  }
+}
+
+async function assertSafeApiBase(raw: string) {
   let target: URL;
   try { target = new URL(raw); } catch { throw new Error("The saved API connection has an invalid address."); }
   const host = target.hostname.toLowerCase().replace(/^\[|\]$/g, "");
@@ -145,11 +220,12 @@ function assertSafeApiBase(raw: string) {
     || target.search || target.hash) {
     throw new Error("The saved API connection must use a public HTTPS service address.");
   }
+  await assertPublicDnsResolution(host);
   return target;
 }
 
-function assertSafeApiPath(baseRaw: string, pathRaw: string) {
-  const base = assertSafeApiBase(baseRaw);
+async function assertSafeApiPath(baseRaw: string, pathRaw: string) {
+  const base = await assertSafeApiBase(baseRaw);
   const path = String(pathRaw || "/").trim();
   if (!path.startsWith("/") || path.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(path)) {
     throw new Error("Use a path on the connected API service, not another website.");
@@ -203,7 +279,7 @@ async function runConnectedApiRequest(
 
   const method = String(action.httpMethod || "GET").toUpperCase();
   if (!["GET","POST","PUT","PATCH","DELETE"].includes(method)) throw new Error("Choose a supported API request method.");
-  const target = assertSafeApiPath(String(row.base_url), String(action.httpPath || "/"));
+  const target = await assertSafeApiPath(String(row.base_url), String(action.httpPath || "/"));
   const headerName = String(row.auth_header_name || "Authorization").trim();
   if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,80}$/.test(headerName)
     || ["host","content-length","cookie","set-cookie","connection","transfer-encoding","proxy-authorization","upgrade"].includes(headerName.toLowerCase())) {
