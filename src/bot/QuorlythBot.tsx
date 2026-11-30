@@ -4136,9 +4136,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                     calm={bs.calm}
                     active={!minimized && open && orbVisible}
                     onReady={() => {
-                      if (speechState === 'playing' || voiceStudioSpeaking || live?.state === 'speaking') robot.current?.talk(true)
-                      else if (live?.state === 'listening' || live?.state === 'connecting') robot.current?.listen(true)
-                      else if (live?.state === 'thinking' || busy) robot.current?.think(true)
+                      if (speechState === 'playing' || voiceStudioSpeaking) robot.current?.talk(true)
                     }}
                   />
                 </div>
