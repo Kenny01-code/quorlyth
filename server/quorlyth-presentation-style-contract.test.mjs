@@ -95,7 +95,7 @@ test('Evidence review retains dark surfaces and white copy inside ivory workspac
 
 
 test('shared link preview renders while composing and after messages or evidence are posted', async () => {
-  const [messages, discussion, ideaCard, ideaPage, workspace, evidence, preview, server, localServer] = await Promise.all([
+  const [messages, discussion, ideaCard, ideaPage, workspace, evidence, preview, server, localServer, communities] = await Promise.all([
     source('src/screens/Messages.tsx'),
     source('src/components/DiscussionThread.tsx'),
     source('src/components/IdeaCard.tsx'),
@@ -105,11 +105,13 @@ test('shared link preview renders while composing and after messages or evidence
     source('src/components/LinkPreview.tsx'),
     source('server/link-preview.mjs'),
     source('server/dev-server.mjs'),
+    source('src/screens/Communities.tsx'),
   ])
   assert.ok(messages.includes('<LinkPreviewList text={draft} compact />'))
   assert.ok(messages.includes('<LinkPreviewList text={messageText(m)} compact />'))
   assert.ok(discussion.includes('<LinkPreviewList text={comment.text} compact />'))
   assert.ok(ideaCard.includes('<LinkPreviewList text={body} compact />'))
+  assert.ok(communities.includes('<LinkPreviewList text={f.body} compact />'))
   assert.ok(ideaPage.includes('<LinkPreviewList text={text} compact />'))
   assert.ok(workspace.includes('<LinkPreviewList text={commentText} compact />'))
   assert.ok(workspace.includes('<LinkPreviewCard url={artifactUrl} compact={false} />'))

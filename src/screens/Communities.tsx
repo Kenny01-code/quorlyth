@@ -4,6 +4,7 @@ import { Icon } from '../lib/Icon'
 import { Gate } from '../components/Gate'
 import { IdeaCard } from '../components/IdeaCard'
 import { Av, Chip, Empty, Head } from '../components/ui'
+import { LinkPreviewList } from '../components/LinkPreview'
 import { useApp } from '../data/AppProvider'
 import { Community } from '../lib/types'
 import { userFacingMutationError } from '../lib/userFacingErrors'
@@ -584,6 +585,7 @@ function Detail({ cid }: { cid: string }) {
               </div>}
               <label className="field"><span>Title</span><input value={f.title} maxLength={120} onChange={e => setF({ ...f, title: e.target.value })} placeholder="A short name for it" /></label>
               <label className="field"><span>Details</span><textarea value={f.body} maxLength={2000} onChange={e => setF({ ...f, body: e.target.value })} placeholder="What should happen and why would people want it" /></label>
+              <LinkPreviewList text={f.body} compact />
               <label className="field"><span>Tags</span><input value={f.tags} maxLength={70} onChange={e => setF({ ...f, tags: e.target.value })} placeholder="Up to three, separated by commas" /></label>
               <div className="idea-media-upload">
                 <label
