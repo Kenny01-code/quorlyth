@@ -65,7 +65,7 @@ test('the existing Three.js orb is a warm copper liquid-glass sphere with no orb
   assert.ok(!themes.includes('#91B7FF'))
 })
 
-test('voice UI exposes the pearl orb and keeps the chat composer mounted during live talk', async () => {
+test('voice UI keeps the chat composer mounted and renders only the orb during Live Talk', async () => {
   const [bot, views, config] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/bot/views.tsx'),
@@ -73,8 +73,11 @@ test('voice UI exposes the pearl orb and keeps the chat composer mounted during 
   ])
 
   assert.match(bot, /aria-label=\{live \? 'End Live Talk' : 'Start Live Talk'\}/)
-  assert.match(bot, /live\?\.user/)
-  assert.match(bot, /live\?\.bot/)
+  assert.match(bot, /user: event\.text/)
+  assert.match(bot, /bot: event\.text/)
+  assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
+  assert.match(bot, /<div className="qbot-live-orb-visual"><Orb/)
+  assert.doesNotMatch(bot, /live\?\.user|live\?\.bot|qbot-live-log|qbot-live-user|qbot-live-bot|qbot-live-orb-copy/)
   assert.match(views, /Orb finish/)
   assert.match(views, /Burnished copper glass with a warm pearl highlight/)
   assert.match(views, /Chips label="Orb scale"/)
