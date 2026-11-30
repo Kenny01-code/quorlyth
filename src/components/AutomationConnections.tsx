@@ -115,11 +115,23 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
     setError('')
     setNotice('')
     try {
+      const host = new URL(connection.base_url).hostname.toLowerCase()
+      const testPath = host === 'slack.com' ? '/api.test'
+        : host === 'discord.com' ? '/users/@me'
+          : host === 'api.github.com' ? '/user'
+            : host === 'api.linear.app' ? '/viewer'
+              : host === 'api.airtable.com' ? '/v0/meta/whoami'
+                : host === 'api.hubapi.com' ? '/account-info/v3/details'
+                  : '/'
+      if (host === 'graph.facebook.com') {
+        setNotice(connection.name + ' is saved securely. WhatsApp Business needs a phone number ID and an approved API operation to test; add those in your workflow action.')
+        return
+      }
       const response = await automationConnectionRequest<{ result: { status: number; statusText: string } }>(app.backend, {
         action: 'request',
         connectionId: connection.id,
         method: 'GET',
-        path: '/',
+        path: testPath,
       })
       const status = response.result.status
       if (status === 401 || status === 403) {
