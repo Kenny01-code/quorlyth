@@ -123,7 +123,7 @@ test('shared link preview renders while composing and after messages or evidence
   assert.ok(localServer.includes('/api/link-preview'))
 })
 
-test('Growth trend visuals use a green signup series and an expandable accessible chart', async () => {
+test('Growth trends use black labels and solid series, while creator activation bars are gold', async () => {
   const [screen, styles] = await Promise.all([
     source('src/screens/Growth.tsx'),
     source('src/styles/growth.css'),
@@ -132,7 +132,10 @@ test('Growth trend visuals use a green signup series and an expandable accessibl
   assert.ok(screen.includes('aria-label="Expanded growth trends"'))
   assert.ok(screen.includes('renderTrendChart(true)'))
   assert.ok(screen.includes("event.key === 'Escape'"))
-  assert.ok(styles.includes('.growth-trend-line.is-signups{stroke:#39D98A!important'))
-  assert.ok(styles.includes('.growth-trend-point.is-signups{fill:#39D98A!important'))
-  assert.ok(styles.includes('.growth-chart-modal{'))
+  assert.ok(styles.includes('Growth trend contrast: black copy, solid series, and gold creator activation funnel.'))
+  assert.ok(styles.includes('color: #171310 !important;'))
+  assert.ok(styles.includes('.growth-trend-line.is-signups {'))
+  assert.ok(styles.includes('stroke-dasharray: none !important;'))
+  assert.ok(styles.includes('background: #D6A52F !important;'))
+  assert.ok(styles.includes('.growth-chart-modal__panel'))
 })
