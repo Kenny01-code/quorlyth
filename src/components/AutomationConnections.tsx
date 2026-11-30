@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { useApp } from '../data/AppProvider'
 import { automationConnectionRequest, loadAutomationApiConnections, type AutomationApiConnection } from '../lib/automationConnections'
 
@@ -47,7 +47,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
     }
   }
 
-  async function saveConnection(event: React.FormEvent) {
+  async function saveConnection(event: FormEvent) {
     event.preventDefault()
     if (!name.trim() || !baseUrl.trim() || !secret.trim()) {
       setError('Add a name, API address and secret key to continue.')
