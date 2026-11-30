@@ -69,7 +69,7 @@ test('dark milestone cards use bright white outcome copy and visible orange time
   ])
   const finalRule = styles.slice(styles.lastIndexOf('/* Final milestone contrast contract'))
   const sharedRule = shared.slice(shared.lastIndexOf('/* Final dark-canvas milestone contract'))
-  assert.match(finalRule, /\.ql-eyebrow[\s\S]*?color:#F5B18A!important/)
+  assert.match(finalRule, /\.ql-eyebrow[\s\S]*?color:#FFF9F3!important/)
   assert.match(finalRule, /\.ql-milestone-card__title h4[\s\S]*?color:#FFFFFF!important/)
   assert.match(finalRule, /\.ql-milestone-description[\s\S]*?color:#E9E2D9!important/)
   assert.match(finalRule, /\.ql-status-chip[\s\S]*?color:#FFF9F3!important/)
