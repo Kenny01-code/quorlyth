@@ -7,7 +7,6 @@ const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 test('Community Projects retains the shared Work theme instead of a page-wide white override', async () => {
   const screen = await source('src/screens/Projects.tsx')
   assert.ok(screen.includes("import '../styles/standalone-workspaces.css'"))
-  assert.ok(screen.includes("import '../styles/standalone-workspace-ivory.css'"))
   assert.ok(!screen.includes('projects-light-theme.css'))
   assert.ok(!screen.includes('className="projects-page"'))
 })

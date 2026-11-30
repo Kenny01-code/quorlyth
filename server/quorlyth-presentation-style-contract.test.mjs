@@ -46,7 +46,7 @@ test('Bot Projects, Skills and other operating views use ivory cards and dark wr
   assert.ok(views.includes('className="glass pad qbot-project-card"'))
   assert.ok(views.includes('className="glass pad qbot-project-form"'))
   assert.ok(bot.includes("import '../styles/bot-ivory-contract.css'"))
-  assert.ok(styles.includes('.qbot-skill-card'))
+  assert.ok(styles.includes('.bsk'))
   assert.ok(styles.includes('.qbot-project-card'))
   assert.ok(styles.includes('.qbot-os-panel'))
   assert.ok(styles.includes('#FFFCF6'))
