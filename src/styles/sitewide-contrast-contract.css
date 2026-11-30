@@ -31,3 +31,34 @@
   #root #main :is(.sw-panel,.sw-create,.sw-project-card,.sw-task-execution__card,.sw-artifact,.sw-guided-review) :is(.btn,.chip,button) {transition:none}
   #root #main :is(.sw-panel,.sw-create,.sw-project-card,.sw-task-execution__card,.sw-artifact,.sw-guided-review) :is(.btn,.chip,button):hover:not(:disabled) {transform:none}
 }
+
+
+/* Final dark-canvas milestone contract.
+   Loaded after the shared styles so Outcome labels, titles, statuses and icons stay readable. */
+#root #main .ql-milestone-board .ql-milestone-card__body :is(.ql-eyebrow,.ql-muted,.ql-milestone-description,.ql-milestone-reassign,.ql-milestone-card__title h4) {
+  color:#FFF9F3!important;-webkit-text-fill-color:#FFF9F3!important;opacity:1!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-eyebrow {
+  color:#F5B18A!important;-webkit-text-fill-color:#F5B18A!important;opacity:1!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-milestone-card__title h4 {
+  color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-milestone-description {
+  color:#E9E2D9!important;-webkit-text-fill-color:#E9E2D9!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body :is(.ql-status-chip,.ql-priority-chip,.ql-meta-chip,.ql-assignee-chip) {
+  color:#FFF9F3!important;-webkit-text-fill-color:#FFF9F3!important;
+  background:rgba(255,255,255,.075)!important;border:1px solid rgba(255,255,255,.2)!important;opacity:1!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-status-chip.status-todo {color:#FFF9F3!important;-webkit-text-fill-color:#FFF9F3!important;background:#302B27!important;border-color:rgba(255,255,255,.24)!important}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-status-chip.status-in_progress {color:#FFF9F3!important;-webkit-text-fill-color:#FFF9F3!important;background:#5A321F!important;border-color:#E28B5A!important}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-status-chip.status-done {color:#F5FFF5!important;-webkit-text-fill-color:#F5FFF5!important;background:#263D2C!important;border-color:#83AD8D!important}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-meta-chip.is-alert {color:#FFF5F1!important;-webkit-text-fill-color:#FFF5F1!important;background:#4B241E!important;border-color:#D8745B!important}
+#root #main .ql-milestone-board .ql-milestone-card__body .ql-milestone-reassign>summary {color:#FFF9F3!important;-webkit-text-fill-color:#FFF9F3!important;background:rgba(255,255,255,.075)!important;border-color:rgba(255,255,255,.22)!important}
+#root #main .ql-milestone-board .ql-milestone-card__body :is(.quorlyth-glyph,.qth-glyph,.ic,svg) {color:#F3A06E!important;opacity:1!important}
+#root #main .ql-milestone-board .ql-section-mark {color:#F3A06E!important;background:linear-gradient(145deg,rgba(217,119,54,.22),rgba(217,119,54,.08))!important;border:1px solid rgba(243,160,110,.32)!important}
+#root #main .ql-milestone-board .ql-section-mark :is(.quorlyth-glyph,.qth-glyph,svg) {color:#FFBD91!important;stroke:currentColor!important;opacity:1!important}
+#root #main .ql-milestone-board .ql-milestone-marker>span {color:#FFF7F0!important;background:linear-gradient(145deg,#D97736 0%,#8C4025 100%)!important;border:1px solid rgba(255,222,199,.5)!important;box-shadow:0 0 0 4px rgba(217,119,54,.12),0 9px 22px -14px rgba(217,119,54,.85),inset 0 1px 0 rgba(255,255,255,.28)!important}
+#root #main .ql-milestone-board .ql-milestone-marker>span :is(.quorlyth-glyph,.qth-glyph,svg) {color:#FFF9F3!important;stroke:currentColor!important;opacity:1!important}
+#root #main .ql-milestone-board .ql-milestone-marker>i {background:linear-gradient(180deg,rgba(243,160,110,.72),rgba(243,160,110,.12))!important}

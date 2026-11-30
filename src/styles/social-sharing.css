@@ -142,7 +142,11 @@
 /* Official provider marks rendered as inline SVG paths, not generic icon substitutes. */
 .q-brand-svg-google {color:#4285F4}
 .q-brand-svg-slack {color:#36C5F0}
-.q-brand-svg-github {color:#24292F}
+.q-brand-svg-github {color:#F5F3F0}
+.q-brand-svg-discord {color:#5865F2}
+.q-brand-svg-hubspot {color:#FF7A59}
+.q-brand-svg-airtable {color:#18BFFF}
+.q-brand-svg-linear {color:#8585FF}
 .q-social-provider-mark .q-brand-svg-google {width:19px;height:19px}
 .q-social-provider-mark .q-brand-svg-slack,
 .q-social-provider-mark .q-brand-svg-github {width:19px;height:19px}

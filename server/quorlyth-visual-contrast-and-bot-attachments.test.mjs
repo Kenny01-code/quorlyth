@@ -26,14 +26,18 @@ test('My Projects summary is white and legible while project cards keep their ow
   assert.match(styles, /\.sw-project-card :is\(h3,h4,strong,b\)[^]*color:#171310!important/)
 })
 
-test('milestone final contract uses dark writing on its light card and legible orange icons', async () => {
-  const styles = await source('src/styles/precision-contrast-polish.css')
+test('Community milestone outcomes use white text and bright orange timeline icons on the dark board', async () => {
+  const [styles, shared] = await Promise.all([
+    source('src/styles/precision-contrast-polish.css'),
+    source('src/styles/sitewide-contrast-contract.css'),
+  ])
   const finalRule = styles.slice(styles.lastIndexOf('/* Final milestone contrast contract'))
-  assert.match(finalRule, /color:#191512!important/)
-  assert.match(finalRule, /color:#A94723!important/)
-  assert.doesNotMatch(finalRule, /color:#F0EAD9!important/)
-  assert.match(finalRule, /\.ql-workspace-evidence-notice/)
-  assert.match(finalRule, /\.ql-milestone-actions/)
+  const sharedRule = shared.slice(shared.lastIndexOf('/* Final dark-canvas milestone contract'))
+  assert.match(finalRule, /color:#FFFFFF!important/)
+  assert.match(finalRule, /color:#E9E2D9!important/)
+  assert.match(finalRule, /color:#F3A06E!important/)
+  assert.match(sharedRule, /color:#FFFFFF!important/)
+  assert.match(sharedRule, /color:#F3A06E!important/)
 })
 
 test('QuorlythBot plus opens real attachments and message types preserve metadata', async () => {

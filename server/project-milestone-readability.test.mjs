@@ -61,10 +61,24 @@ test('assignee lists remain scrollable while their scrollbar chrome stays hidden
 })
 
  
-test('dark milestone cards pair light chips with dark labels and keep acceptance panels readable', async () => {
-  const styles = await source('src/styles/precision-contrast-polish.css')
-  assert.match(styles, /Final milestone contrast contract/)
-  assert.match(styles, /\.ql-status-chip,\.ql-priority-chip,\.ql-meta-chip,\.ql-assignee-chip\)[\s\S]*?color:#191512!important;[\s\S]*?background:#F5EEE3!important/)
-  assert.match(styles, /\.ql-acceptance :is\(strong,p,span,small\)[\s\S]*?color:#191512!important/)
-  assert.match(styles, /\.ql-blocker-note :is\(strong,p,span\)[\s\S]*?color:#3A2118!important/)
+test('dark milestone cards use bright white outcome copy and visible orange timeline icons', async () => {
+  const [styles, shared, board] = await Promise.all([
+    source('src/styles/precision-contrast-polish.css'),
+    source('src/styles/sitewide-contrast-contract.css'),
+    source('src/components/MilestoneBoard.tsx'),
+  ])
+  const finalRule = styles.slice(styles.lastIndexOf('/* Final milestone contrast contract'))
+  const sharedRule = shared.slice(shared.lastIndexOf('/* Final dark-canvas milestone contract'))
+  assert.match(finalRule, /\.ql-eyebrow[\s\S]*?color:#F5B18A!important/)
+  assert.match(finalRule, /\.ql-milestone-card__title h4[\s\S]*?color:#FFFFFF!important/)
+  assert.match(finalRule, /\.ql-milestone-description[\s\S]*?color:#E9E2D9!important/)
+  assert.match(finalRule, /\.ql-status-chip[\s\S]*?color:#FFF9F3!important/)
+  assert.match(finalRule, /\.ql-milestone-marker > span[\s\S]*?background:linear-gradient/)
+  assert.match(finalRule, /\.ql-section-mark[\s\S]*?color:#F3A06E!important/)
+  assert.match(sharedRule, /\.ql-milestone-card__title h4[\s\S]*?color:#FFFFFF!important/)
+  assert.match(sharedRule, /\.ql-milestone-marker>span[\s\S]*?color:#FFF7F0!important/)
+  assert.match(board, /Outcome \{String\(index \+ 1\)\.padStart\(2, '0'\)\}/)
+  assert.match(board, /STATUS_LABEL\[milestone\.status\]/)
+  assert.match(finalRule, /\.ql-acceptance :is\(strong,p,span,small\)[\s\S]*?color:#191512!important/)
+  assert.match(finalRule, /\.ql-blocker-note :is\(strong,p,span\)[\s\S]*?color:#3A2118!important/)
 })
