@@ -5,6 +5,7 @@ import { StandaloneWorkspaceList } from './StandaloneWorkspaces'
 import { Collaborations } from './Collaborations'
 import { QuorlythGlyph } from '../components/QuorlythGlyph'
 import '../styles/work-hub.css'
+import '../styles/my-projects-cards.css'
 
 type WorkView = 'projects' | 'workspaces' | 'collaborations'
 

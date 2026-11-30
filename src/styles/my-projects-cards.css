@@ -1,0 +1,39 @@
+/* My projects cards: pale editorial surfaces with high-contrast ink. Scoped to the list tab. */
+#root #main .work-hub__content:has(.sw-project-list) .sw-list-heading :is(h3,p,span,small) {
+  color:#211A17!important;-webkit-text-fill-color:#211A17!important;opacity:1!important;
+}
+#root #main .work-hub__content:has(.sw-project-list) .sw-list-heading .ql-eyebrow {color:#A94723!important}
+#root #main .work-hub__content:has(.sw-project-list) .sw-project-card {
+  min-height:225px;padding:18px;border:1px solid #E2D8CC!important;border-radius:19px;
+  color:#211A17!important;background:linear-gradient(145deg,#FFFFFF,#FBF7F1)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 16px 35px -30px rgba(43,29,20,.42)!important;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease!important;
+}
+#root #main .work-hub__content:has(.sw-project-list) .sw-project-card:hover {
+  transform:translateY(-3px);border-color:#C98561!important;background:linear-gradient(145deg,#FFFFFF,#F8EEE4)!important;
+  box-shadow:inset 0 1px 0 #FFFFFF,0 20px 34px -26px rgba(70,41,25,.3)!important;
+}
+#root #main .work-hub__content:has(.sw-project-list) .sw-project-card :is(h3,h4,strong,b) {
+  color:#171310!important;-webkit-text-fill-color:#171310!important;opacity:1!important;
+}
+#root #main .work-hub__content:has(.sw-project-list) .sw-project-card>p,
+#root #main .work-hub__content:has(.sw-project-list) .sw-project-card :is(.sw-project-card__meta span,.sw-project-card__footer,.sw-project-card__footer span) {
+  color:#51483F!important;-webkit-text-fill-color:#51483F!important;opacity:1!important;
+}
+#root #main .work-hub__content:has(.sw-project-list) .sw-project-card__footer {border-top-color:#E4D9CD!important}
+#root #main .work-hub__content:has(.sw-project-list) .sw-project-card__footer span:last-child {
+  color:#7F3D23!important;-webkit-text-fill-color:#7F3D23!important;font-weight:730!important;
+}
+#root #main .work-hub__content:has(.sw-project-list) .sw-project-card :is(.sw-pill,.sw-count,.sw-task-status,.sw-review-status) {
+  color:#58301F!important;-webkit-text-fill-color:#58301F!important;border-color:#E4C6B2!important;background:#F8EBDD!important;opacity:1!important;
+}
+#root #main .work-hub__content:has(.sw-project-list) .sw-project-card :is(.sw-mark,.sw-repo-mark) {
+  color:#A94723!important;border-color:#E4C5B0!important;background:linear-gradient(145deg,#FFF7ED,#F0DCCB)!important;
+}
+#root #main .work-hub__content:has(.sw-project-list) .sw-project-card :is(svg,.quorlyth-glyph,.qth-glyph) {color:#A94723!important;opacity:1!important}
+#root #main .work-hub__content:has(.sw-project-list) .sw-project-card:focus-visible {outline:3px solid rgba(201,95,53,.72)!important;outline-offset:3px}
+@media(max-width:560px) {#root #main .work-hub__content:has(.sw-project-list) .sw-project-card {min-height:0;padding:15px}}
+@media(prefers-reduced-motion:reduce) {
+  #root #main .work-hub__content:has(.sw-project-list) .sw-project-card,
+  #root #main .work-hub__content:has(.sw-project-list) .sw-project-card:hover {transition:none!important;transform:none!important}
+}

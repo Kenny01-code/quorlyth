@@ -138,3 +138,11 @@
 
 /* Google G is a branded mark: leave its SVG path colours untouched. */
 .google-brand-svg { color: #4285f4 !important; stroke: none !important; }
+
+/* Official provider marks rendered as inline SVG paths, not generic icon substitutes. */
+.q-brand-svg-google {color:#4285F4}
+.q-brand-svg-slack {color:#36C5F0}
+.q-brand-svg-github {color:#24292F}
+.q-social-provider-mark .q-brand-svg-google {width:19px;height:19px}
+.q-social-provider-mark .q-brand-svg-slack,
+.q-social-provider-mark .q-brand-svg-github {width:19px;height:19px}

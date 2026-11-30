@@ -66,13 +66,6 @@ export function Cover({ c, big }: { c: Community; big?: boolean }) {
     <div className={cn('ccv', 'v' + (c.cover || 'a'), big && 'ccv--space-cover')}>
       {big && <CommunityCoverStage coverStyle={c.cover || 'a'} />}
       {big && (
-        <div className="ccv-space-cover__companions" aria-hidden="true">
-          <img src="/creator-companion-01.svg" alt="" loading="lazy" decoding="async" />
-          <img src="/creator-companion-02.svg" alt="" loading="lazy" decoding="async" />
-          <img src="/creator-companion-03.svg" alt="" loading="lazy" decoding="async" />
-        </div>
-      )}
-      {big && (
         <div className="ccv-space-cover__content">
           <span className="cic"><Icon name={c.icon || 'community'} size={44} /></span>
           <div className="ccv-space-cover__copy">
@@ -350,6 +343,13 @@ function List() {
       )}
     </>
   )
+}
+
+function CommunityLoadingState({ label }: { label: string }) {
+  return <div className="q-community-loader" role="status" aria-live="polite">
+    <span className="q-community-loader-dots" aria-hidden="true"><i /><i /><i /></span>
+    <span>{label}</span>
+  </div>
 }
 
 type Preview = null | 'visitor' | 'member'
@@ -681,7 +681,7 @@ function Detail({ cid }: { cid: string }) {
         <div className="glass pad community-member-panel"><div className="profile-section-heading"><div><p className="dim">YOUR COMMUNITY</p><h3 style={{ marginBottom: 4 }}>Members</h3><p className="mut">Recognize the people helping this community move forward.</p></div><span className="profile-section-mark"><Icon name="member" size={19} /></span></div>
           {own && <BadgeDesigner community={c} onSave={badges => a.saveCommunity(cid, { badges })} />}
           {loadingMemberIds ? (
-            <p className="mut" style={{ padding: '18px 0' }}>Loading community members…</p>
+            <CommunityLoadingState label="Loading community members" />
           ) : !own && !joined ? (
             <p className="mut" style={{ padding: '18px 0' }}>Join this community to see who is in it.</p>
           ) : mem.length === 0 ? (
@@ -854,7 +854,7 @@ function Insights({ cid, creatorId, memberIds }: { cid: string; creatorId: strin
       </div>
       <div className="glass pad community-contributors-panel">
         <div className="profile-section-heading"><div><p className="dim">COMMUNITY ACTIVITY</p><h3 style={{ marginBottom: 4 }}>Top contributors</h3><p className="mut">Everyone who has shared an idea here, ranked by ideas and backings.</p></div><span className="profile-section-mark"><Icon name="insight" size={19} /></span></div>
-        {loadingContributors ? <p className="mut" style={{ padding: '18px 0' }}>Loading contributor activity…</p> : contributors.length ? contributors.map(person => (
+        {loadingContributors ? <CommunityLoadingState label="Loading contributor activity" /> : contributors.length ? contributors.map(person => (
           <div key={person.userId} className="row community-contributor-row" style={{ cursor: 'default' }}>
             <Av id={person.userId} size={38} />
             <div className="t"><h3 style={{ fontSize: 15 }}>{a.nm(person.userId)}</h3><p className="dim">{person.ideas} idea{person.ideas === 1 ? '' : 's'} shared</p></div>

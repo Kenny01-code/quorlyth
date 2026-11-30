@@ -4,14 +4,17 @@ import { readFile } from 'node:fs/promises'
 
 const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 
-test('QuorlythBot uses one compact black-white-orange chat surface without an in-chat 3D orb', async () => {
+test('QuorlythBot uses one compact chat surface and mounts its copper Three.js orb for Live Talk', async () => {
   const [bot, chat] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/styles/bot-premium-chat.css'),
   ])
 
   assert.ok(bot.includes("view === 'chat' && 'qbot-chat-surface'"))
-  assert.doesNotMatch(bot, /qbot-voice-orb-under-composer|<Orb/)
+  assert.doesNotMatch(bot, /qbot-voice-orb-under-composer/)
+  assert.match(bot, /import \{ Orb \} from '\.\/Orb'/)
+  assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
+  assert.match(bot, /<Orb ref=\{robot\} theme="burnished" active defer=\{false\} calm=\{false\} drag=\{false\} \/>/)
   assert.ok(bot.includes("className={cn('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home')}"))
   assert.ok(bot.includes("theme = 'burnished'") || bot.includes("const theme = 'burnished'"))
   assert.ok(bot.includes("import '../styles/bot-premium-chat.css'"))

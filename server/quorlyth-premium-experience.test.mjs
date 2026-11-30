@@ -177,7 +177,11 @@ test('QuorlythBot keeps Live Talk in the composer and uses the app-level transie
     source('src/styles/offline-status.css'),
   ])
 
-  assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer|<Orb/)
+  assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer/)
+  assert.match(bot, /import \{ Orb \} from '\.\/Orb'/)
+  assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
+  assert.match(bot, /<Orb ref=\{robot\} theme="burnished" active defer=\{false\} calm=\{false\} drag=\{false\} \/>/)
+  assert.match(bot, /ChatPendingAttachments files=\{pendingChatFiles\}/)
   assert.match(bot, /aria-label=\{live \? 'End Live Talk' : 'Start Live Talk'\}/)
   assert.match(bot, /qbot-compose-live[^\n]*<Icon name="voice" size=\{16\} \/>/)
   assert.doesNotMatch(bot, /qbot-compose-live[^\n]*<Icon name=\{live \? 'mic' : 'voice'\}/)

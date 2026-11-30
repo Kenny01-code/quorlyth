@@ -385,3 +385,22 @@
   #root #main .cover-option .ccv.cover-option__visual::before,
   #root #main .cover-option .ccv.cover-option__visual::after { animation: none !important; }
 }
+
+
+/* High-contrast editorial type over the dark individual community cover. */
+#root #main .ccard > .ccv.ccv--space-cover .ccv-space-cover__copy {
+  color:#FFF7F0!important;
+  text-shadow:0 2px 22px rgba(0,0,0,.48);
+}
+#root #main .ccard > .ccv.ccv--space-cover .ccv-space-cover__copy > span {
+  color:#F3A17B!important;-webkit-text-fill-color:#F3A17B!important;
+  text-shadow:0 2px 12px rgba(0,0,0,.82);opacity:1!important;
+}
+#root #main .ccard > .ccv.ccv--space-cover .ccv-space-cover__copy strong {
+  color:#FFF7F0!important;-webkit-text-fill-color:#FFF7F0!important;
+  text-shadow:0 3px 24px rgba(0,0,0,.68);opacity:1!important;
+}
+#root #main .ccard > .ccv.ccv--space-cover .ccv-space-cover__copy small {
+  color:#E9D7CA!important;-webkit-text-fill-color:#E9D7CA!important;
+  font-weight:560!important;text-shadow:0 2px 14px rgba(0,0,0,.88);opacity:1!important;
+}

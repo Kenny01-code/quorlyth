@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { BotIcon as Icon } from './BotIcon'
+import { Orb } from './Orb'
 import { Logo } from '../lib/Logo'
 import { Av } from '../components/ui'
 import { useApp } from '../data/AppProvider'
@@ -75,6 +76,36 @@ function readableFileSize(size: number): string {
   if (size < 1024 * 1024) return (size / 1024).toFixed(0) + ' KB'
   return (size / (1024 * 1024)).toFixed(1) + ' MB'
 }
+
+function ChatPendingAttachments({ files, onRemove, disabled }: {
+  files: File[]
+  onRemove: (index: number) => void
+  disabled?: boolean
+}) {
+  const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({})
+  useEffect(() => {
+    const created = files.map((file, index) => ({
+      key: file.name + ':' + file.size + ':' + file.lastModified + ':' + index,
+      url: file.type.startsWith('image/') || file.type.startsWith('video/') ? URL.createObjectURL(file) : '',
+    }))
+    setPreviewUrls(Object.fromEntries(created.map(item => [item.key, item.url])))
+    return () => created.forEach(item => { if (item.url) URL.revokeObjectURL(item.url) })
+  }, [files])
+  return <div className="qbot-pending-attachments" aria-label="Files ready to send">
+    {files.map((file, index) => {
+      const key = file.name + ':' + file.size + ':' + file.lastModified + ':' + index
+      const url = previewUrls[key] || ''
+      return <div className="qbot-pending-attachment" key={key}>
+        {url && file.type.startsWith('image/') ? <img className="qbot-pending-attachment__preview" src={url} alt={file.name} /> :
+          url && file.type.startsWith('video/') ? <video className="qbot-pending-attachment__preview" src={url} muted playsInline preload="metadata" aria-label={file.name} /> :
+          <span className="qbot-pending-attachment__file" aria-hidden="true"><Icon name="file" size={20} /></span>}
+        <span className="qbot-pending-attachment__copy"><strong title={file.name}>{file.name}</strong><small>{readableFileSize(file.size)}</small></span>
+        <button type="button" aria-label={'Remove ' + file.name} disabled={disabled} onClick={() => onRemove(index)}>×</button>
+      </div>
+    })}
+  </div>
+}
+
 function ChatMessageAttachments({ attachments, getUrl }: { attachments: ChatAttachment[]; getUrl?: (path: string) => Promise<string> }) {
   const [urls, setUrls] = useState<Record<string, string>>({})
   useEffect(() => {
@@ -406,6 +437,15 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
   const [ren, setRen] = useState('')
   const [showArch, setShowArch] = useState(false)
   const [live, setLive] = useState<Live>(null)
+
+  // Drive the visible Three.js orb from the real Live Talk lifecycle.
+  useEffect(() => {
+    if (!live) return
+    const state = live.state
+    robot.current?.listen(state === 'listening')
+    robot.current?.think(state === 'thinking' || state === 'connecting')
+    robot.current?.talk(state === 'speaking')
+  }, [live?.state])
   const [pend, setPend] = useState('')
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
   const [tour, setTour] = useState(-1)
@@ -4347,12 +4387,21 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                 {live?.user && <div className="ast-log qbot-live-log"><div className="am mu qbot-live-user">{live.user}</div></div>}
                 {live?.bot && <div className="ast-log qbot-live-log"><div className="am ma qbot-live-bot"><div className="mt">{live.bot.slice(-1200)}</div></div></div>}
               </div>
+              {live && <div className={cn('qbot-live-orb-stage', stage === 'big' && 'is-immersive')} data-state={live.state} role="status" aria-live="polite">
+                <div className="qbot-live-orb-visual"><Orb ref={robot} theme="burnished" active defer={false} calm={false} drag={false} /></div>
+                <div className="qbot-live-orb-copy">
+                  <span className="qbot-live-orb-eyebrow">QUORLYTH LIVE</span>
+                  <strong>QuorlythBot</strong>
+                  <span>{live.state === 'connecting' ? 'Connecting to your voice session…' : live.state === 'listening' ? 'Listening to you' : live.state === 'thinking' ? 'Thinking through your message' : live.state === 'speaking' ? 'Speaking with you' : 'Live Talk'}</span>
+                  <small>The voice orb responds as the conversation moves between listening, thinking and speaking.</small>
+                </div>
+              </div>}
               {view === 'chat' && (
                 <div className={cn('bc', 'qbot-home-composer')}>
                   {slash.length > 0 && <div className="bsl">{slash.map((s, i) => <button key={s.id} className={cn('bsi', i === slashSel && 'on')} onClick={() => { setInput(''); if (s.id === 'find' || s.id === 'improve') setInput('/' + s.id + ' '); else skill(s.id) }}><Icon name={s.icon} size={16} /><b>/{s.id}</b><span className="dim">{s.d}</span></button>)}</div>}
                   {tour >= 0 && <div className="ast-q"><button className="chip on" onClick={() => { const steps = a.owner ? TOUR_OWNER : TOUR_MEMBER; setTour(tour + 1); step(steps, tour + 1) }}>Next</button><button className="chip" onClick={() => { setTour(-1); robot.current?.set('rest') }}>End tour</button></div>}
                   <div className={cn('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home')}>
-                  {pendingChatFiles.length > 0 && <div className="qbot-pending-attachments" aria-label="Files ready to send">{pendingChatFiles.map((file, index) => <div className="qbot-pending-attachment" key={file.name + ':' + file.size + ':' + index}><span>{file.name}</span><small>{readableFileSize(file.size)}</small><button type="button" aria-label={'Remove ' + file.name} disabled={uploadingChatFiles} onClick={() => setPendingChatFiles(current => current.filter((_, fileIndex) => fileIndex !== index))}>×</button></div>)}</div>}
+                  {pendingChatFiles.length > 0 && <ChatPendingAttachments files={pendingChatFiles} disabled={uploadingChatFiles} onRemove={index => setPendingChatFiles(current => current.filter((_, fileIndex) => fileIndex !== index))} />}
                   <input ref={attachmentPicker} className="qbot-file-picker" type="file" multiple accept="image/*,video/*,.pdf,.doc,.docx,.odt,.rtf,.txt,.md,.csv,.xls,.xlsx,.ods,.ppt,.pptx,.odp" aria-label="Choose message attachments" onChange={event => { const selected = Array.from(event.currentTarget.files || []); const issue = chatAttachmentError(selected, pendingChatFiles.length); if (issue) a.toast(issue); else setPendingChatFiles(current => [...current, ...selected]); event.currentTarget.value = '' }} />
                     <button type="button" className="qbot-composer-plus" aria-label="Add attachments" title="Add files" disabled={uploadingChatFiles} onClick={() => attachmentPicker.current?.click()}><Icon name="plus" size={17} /></button>
                     <textarea rows={1} value={input} placeholder={ph || 'How can I help you today?'} aria-label="Message" onChange={e => setInput(e.target.value)}

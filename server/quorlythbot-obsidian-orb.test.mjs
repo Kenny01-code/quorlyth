@@ -12,7 +12,8 @@ test('QuorlythBot uses one compact black-white-burnt-orange conversation surface
   ])
 
   assert.ok(bot.includes("const theme = 'burnished'"))
-  assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer|import \{ Orb \}/)
+  assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer/)
+  assert.match(bot, /import \{ Orb \} from '\.\/Orb'/)
   assert.ok(!bot.includes("import '../styles/bot-obsidian-glass.css'"))
   assert.ok(!bot.includes("import '../styles/bot-liquid-glass.css'"))
   assert.ok(!bot.includes("import '../styles/bot-redesign.css'"))
@@ -98,12 +99,14 @@ test('the New chat sidebar action uses compact monochrome styling with orange in
   assert.doesNotMatch(operatingSystem, /#8450eb|#73e8ff|#285BD8|#91B7FF/)
 })
 
-test('the chat has no 3D orb and its composer remains docked beneath the transcript', async () => {
+test('the chat mounts the Three.js orb only during Live Talk and keeps the composer docked', async () => {
   const [bot, chat] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/styles/bot-premium-chat.css'),
   ])
-  assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer|<Orb/)
+  assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer/)
+  assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
+  assert.match(bot, /<Orb ref=\{robot\} theme="burnished" active defer=\{false\} calm=\{false\} drag=\{false\} \/>/)
   assert.match(bot, /className=\{cn\('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home'\)\}/)
   assert.match(bot, /qbot-compose-live[^\n]*<Icon name="voice" size=\{16\} \/>/)
   assert.doesNotMatch(bot, /qbot-compose-live[^\n]*<Icon name=\{live \? 'mic' : 'voice'\}/)

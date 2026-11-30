@@ -124,3 +124,73 @@
 @media (prefers-reduced-motion: reduce) {
   #root #main .ccv-space-cover__companions img { animation: none !important; }
 }
+
+
+/* Animated glass signal capsule with three synchronized, staggered lights. */
+#root #main .community-explorer__signal {
+  position:relative;isolation:isolate;overflow:hidden;gap:6px;min-width:48px;justify-content:center;
+  border-color:rgba(173,87,58,.28)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(241,224,208,.86))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 9px 24px -18px rgba(61,33,23,.58),0 0 0 1px rgba(255,255,255,.32);
+}
+#root #main .community-explorer__signal::before {
+  position:absolute;inset:0;z-index:-1;content:"";
+  background:linear-gradient(105deg,transparent 18%,rgba(255,255,255,.82) 45%,transparent 72%);
+  transform:translateX(-110%);animation:qCommunitySignalSheen 5.2s ease-in-out infinite;
+}
+#root #main .community-explorer__signal span {
+  width:6px;height:6px;flex:none;border-radius:50%;background:#9D4D32!important;
+  box-shadow:0 0 0 3px rgba(157,77,50,.09),0 0 12px rgba(205,105,65,.34);
+  animation:qCommunitySignalPulse 1.65s ease-in-out infinite;
+}
+#root #main .community-explorer__signal span:nth-child(2) {animation-delay:.22s;background:#DB7847!important}
+#root #main .community-explorer__signal span:nth-child(3) {animation-delay:.44s;background:#92715B!important}
+
+/* Custom role badges have a subtle enamel finish, entrance and light sweep. */
+#root #main .community-member-badge {
+  position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:100%;
+  overflow:hidden;margin-top:7px;padding:5px 9px;border:1px solid rgba(173,87,58,.28)!important;border-radius:999px!important;
+  color:#64321F!important;background:linear-gradient(145deg,#FFF6EA 0%,#EEDBC8 52%,#F9EBDD 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.96),0 5px 13px -10px rgba(89,47,30,.55);
+  font-size:9px;font-weight:730;letter-spacing:.025em;
+  animation:qCommunityBadgeEnter .38s cubic-bezier(.2,.8,.2,1) both;
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+#root #main .community-member-badge::after {
+  position:absolute;inset:-1px;z-index:-1;content:"";
+  background:linear-gradient(110deg,transparent 22%,rgba(255,255,255,.74) 48%,transparent 73%);
+  transform:translateX(-130%);transition:transform .6s ease;
+}
+#root #main .community-member-badge:hover {
+  transform:translateY(-2px);border-color:rgba(173,87,58,.5)!important;
+  box-shadow:inset 0 1px 0 #fff,0 8px 18px -12px rgba(89,47,30,.72),0 0 0 3px rgba(217,119,85,.08);
+}
+#root #main .community-member-badge:hover::after {transform:translateX(130%)}
+#root #main .community-member-badge :is(.ic,svg) {color:#A94723!important;opacity:1!important}
+#root #main .community-member-badge button {color:#64321F!important}
+
+/* Same three-beat loading treatment for member and contributor data. */
+#root #main .q-community-loader {
+  display:inline-flex;align-items:center;gap:11px;min-height:42px;width:fit-content;max-width:100%;margin:13px 0;padding:9px 13px;
+  border:1px solid rgba(173,87,58,.2);border-radius:13px;color:#514238!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(246,234,220,.86));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 10px 25px -22px rgba(61,33,23,.42);
+  font-size:11px;font-weight:620;
+}
+#root #main .q-community-loader-dots {display:inline-flex;align-items:center;gap:5px;flex:none}
+#root #main .q-community-loader-dots i {
+  display:block;width:6px;height:6px;border-radius:50%;background:#B65D39;
+  box-shadow:0 0 0 3px rgba(182,93,57,.09),0 0 9px rgba(182,93,57,.25);
+  animation:qCommunityLoaderDot 1.05s ease-in-out infinite;
+}
+#root #main .q-community-loader-dots i:nth-child(2) {animation-delay:.16s;background:#DE8B5C}
+#root #main .q-community-loader-dots i:nth-child(3) {animation-delay:.32s;background:#8E6B56}
+@keyframes qCommunitySignalPulse {0%,100%{transform:scale(.78);opacity:.62}48%{transform:scale(1.2);opacity:1}}
+@keyframes qCommunitySignalSheen {0%,58%{transform:translateX(-120%);opacity:0}70%{opacity:.85}86%,100%{transform:translateX(120%);opacity:0}}
+@keyframes qCommunityBadgeEnter {from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes qCommunityLoaderDot {0%,75%,100%{transform:translateY(0) scale(.72);opacity:.48}35%{transform:translateY(-4px) scale(1.12);opacity:1}}
+@media(prefers-reduced-motion:reduce) {
+  #root #main .community-explorer__signal::before,#root #main .community-explorer__signal span,
+  #root #main .community-member-badge,#root #main .q-community-loader-dots i {animation:none!important}
+  #root #main .community-member-badge,#root #main .community-member-badge::after {transition:none!important}
+}
