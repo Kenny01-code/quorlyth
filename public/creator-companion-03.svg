@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 760" fill="none">
+<defs>
+<linearGradient id="skin3" x1="150" y1="82" x2="275" y2="300" gradientUnits="userSpaceOnUse"><stop stop-color="#D9A27D"/><stop offset=".55" stop-color="#A96F54"/><stop offset="1" stop-color="#754330"/></linearGradient>
+<linearGradient id="coat3" x1="73" y1="280" x2="344" y2="535" gradientUnits="userSpaceOnUse"><stop stop-color="#F29A63"/><stop offset=".48" stop-color="#B65C3A"/><stop offset="1" stop-color="#6F3728"/></linearGradient>
+<linearGradient id="shirt3" x1="164" y1="263" x2="272" y2="494" gradientUnits="userSpaceOnUse"><stop stop-color="#F8EAD7"/><stop offset="1" stop-color="#C8B69F"/></linearGradient>
+<linearGradient id="pants3" x1="134" y1="485" x2="288" y2="716" gradientUnits="userSpaceOnUse"><stop stop-color="#353440"/><stop offset="1" stop-color="#14151B"/></linearGradient>
+<radialGradient id="face3" cx="0" cy="0" r="1" gradientTransform="matrix(55 91 -69 42 178 157)" gradientUnits="userSpaceOnUse"><stop stop-color="#F0C4A1"/><stop offset="1" stop-color="#9B6249" stop-opacity="0"/></radialGradient>
+<filter id="blur3" x="25" y="10" width="380" height="740" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="13"/></filter>
+</defs>
+<ellipse cx="215" cy="733" rx="128" ry="16" fill="#08090B" opacity=".22" filter="url(#blur3)"/>
+<!-- footwear -->
+<path d="M119 691c-4 17-11 28-8 39 3 8 15 10 47 10h48c13 0 17-7 10-17l-25-31-72-1Zm126 0c-1 17 2 29 11 39 8 9 30 10 68 8 15-1 21-9 12-18l-29-29h-62Z" fill="#CDBAA6"/>
+<path d="M112 727c25 9 75 9 103 1m34 0c21 7 56 8 82 1" stroke="#766252" stroke-width="4" stroke-linecap="round"/>
+<!-- trousers -->
+<path d="m138 466 142 2 7 126-22 106-51 8-17-111-22 108-50-3-13-114 26-122Z" fill="url(#pants3)"/>
+<path d="m207 482 35 1-18 211-30 8-14-102" fill="#77737C" opacity=".2"/>
+<path d="m150 591-8 89m119-88 7 90" stroke="#918A91" stroke-width="3" opacity=".28"/>
+<!-- shirt torso -->
+<path d="M156 267c20-17 40-25 64-25 27 0 49 9 70 28l18 212c-62 37-157 40-228-1l27-180 49-34Z" fill="url(#shirt3)"/>
+<path d="M179 264c8 23 22 38 43 40 22 2 37-12 48-35l25 26-14 185c-54 28-116 29-177 3l25-183 50-36Z" fill="#FFF3E0" opacity=".32"/>
+<path d="M177 261c8 24 26 41 47 42 21 1 37-14 47-39l-12-15-70 0-12 12Z" fill="#BFAE9A"/>
+<path d="M217 306v155m-31-146 31 24 30-24" stroke="#A18A75" stroke-width="3" opacity=".45" stroke-linecap="round"/>
+<!-- jacket -->
+<path d="M156 272c-25 1-47 14-61 37-17 26-25 83-37 151-3 19 8 30 28 31l33-3 24-130 29-71-16-15Z" fill="url(#coat3)"/>
+<path d="M284 271c24 4 43 19 54 44 12 28 19 89 26 147 2 18-9 29-28 30l-30-8-18-121-23-76 19-16Z" fill="url(#coat3)"/>
+<path d="m100 455 31 7-7 34-31-2c-13-1-19-12-12-23l19-16Zm241 1-33 7 5 33 31-3c12-1 18-12 11-23l-14-14Z" fill="#763D2D"/>
+<path d="M128 314c-15 43-25 91-34 137m191-135c17 43 28 89 34 137" stroke="#FFBD8F" stroke-width="4" opacity=".24" stroke-linecap="round"/>
+<!-- hands -->
+<path d="M88 480c-8 5-11 17-7 30l9 23c4 11 14 13 22 3l10-25-6-27c-7-10-19-10-28-4Zm251 0c8 5 11 17 7 30l-9 23c-4 11-14 13-22 3l-10-25 6-27c7-10 19-10 28-4Z" fill="url(#skin3)"/>
+<!-- neck -->
+<path d="M182 224h79v80c-17 26-57 28-79 0v-80Z" fill="url(#skin3)"/>
+<!-- face -->
+<path d="M138 130c4-55 42-84 88-81 49 3 77 38 74 94l-8 82c-5 43-39 69-79 67-40-2-72-34-75-76v-86Z" fill="url(#skin3)"/>
+<path d="M138 130c4-55 42-84 88-81 49 3 77 38 74 94l-8 82c-5 43-39 69-79 67-40-2-72-34-75-76v-86Z" fill="url(#face3)" opacity=".8"/>
+<!-- textured locs -->
+<path d="M130 154c-10-52 11-101 54-120 40-18 91-9 117 19 22 25 27 68 9 107-7-25-20-42-40-55-16-10-34-14-51-9-14-6-28-3-40 7-23 2-39 21-49 51Z" fill="#261B1B"/>
+<g fill="#392426">
+<path d="M134 124c-9-18-4-42 8-54 11 12 12 31 4 49l-4 28-8-23Zm21-43c-7-19 1-41 14-50 10 15 7 34-1 50l-4 27-9-27Zm30-19c-4-19 8-37 23-42 9 17 1 35-9 48l-9 21-5-27Zm37-5c1-19 17-32 33-33 5 18-7 34-21 43l-12 19v-29Zm42 12c6-18 25-25 40-18 0 19-15 31-32 34l-16 13 8-29Zm31 32c12-14 31-12 42-1-6 18-24 25-41 21l-18 4 17-24Z"/>
+</g>
+<!-- face details -->
+<path d="M158 167c14-8 30-8 43-1m39 1c14-8 30-7 43 2" stroke="#4A2B25" stroke-width="6" stroke-linecap="round"/>
+<path d="M167 182c7-6 17-6 24 0m57 0c7-6 17-6 24 0" stroke="#291B1B" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="179" cy="187" rx="4.5" ry="5.5" fill="#23191A"/><ellipse cx="258" cy="187" rx="4.5" ry="5.5" fill="#23191A"/>
+<path d="M216 188c-2 14-9 25-7 33 2 6 11 8 18 4" stroke="#714431" stroke-width="3" stroke-linecap="round"/>
+<path d="M190 240c18 10 41 10 60-1" stroke="#583227" stroke-width="4" stroke-linecap="round"/>
+<path d="M195 242c14 5 34 5 49-1" stroke="#E4A17B" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+<!-- ears and jewelry -->
+<path d="M140 184c-13-7-22 2-18 18 3 14 12 22 24 20m157-38c13-7 22 2 18 18-3 14-12 22-24 20" fill="url(#skin3)"/>
+<circle cx="126" cy="224" r="4.5" fill="#E6B66E"/><circle cx="304" cy="224" r="4.5" fill="#E6B66E"/>
+<path d="M99 339c16 26 26 53 33 82m195-80c-15 28-23 54-29 83" stroke="#FFC095" stroke-width="3" opacity=".24" stroke-linecap="round"/>
+<path d="m133 299 24-14 19 18-18 20-25-24Zm155 0-25-14-18 18 18 20 25-24Z" fill="#713E30" opacity=".5"/>
+<path d="M131 521h162" stroke="#F5DBBF" stroke-width="3" opacity=".5"/>
+</svg>

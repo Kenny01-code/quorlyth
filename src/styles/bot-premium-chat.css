@@ -910,3 +910,87 @@
     grid-template-columns:32px minmax(0,1fr) 32px 32px 34px!important; gap:3px!important; padding:6px!important;
   }
 }
+
+
+/* Flatten the chat transcript: assistant answers sit directly on the canvas, not inside nested panels. */
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-conversation.qbot-chat-surface > .ast-log {
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-surface .qbot-thinking-panel {
+  display:flex!important;align-self:flex-start!important;gap:10px!important;align-items:center!important;
+  width:100%!important;max-width:860px!important;margin:3px auto 10px!important;padding:7px 0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-surface .qbot-thinking-copy :is(strong,small) {color:#CFC6BC!important}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-surface .qbot-thinking-orbit {color:#E28A55!important}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .bh .bha > .bib:last-child {margin-left:10px!important}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .bh {padding-right:clamp(8px,1.5vw,18px)!important}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .ast-in.qbot-reference-composer-home .qbot-compose-live .qbot-glyph,
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .ast-in.qbot-reference-composer-home .qbot-compose-live svg {color:#F2A078!important;opacity:1!important}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-pending-attachments {
+  display:flex;flex-wrap:wrap;gap:7px;width:min(100%,1040px);margin:0 auto 8px;padding:0 2px;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-pending-attachment {
+  display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:7px 9px;
+  border:1px solid rgba(255,255,255,.14);border-radius:10px;background:#171717;color:#F5F1EC;
+  font-size:11px;line-height:1.4;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-pending-attachment>span {
+  min-width:0;max-width:min(48vw,220px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#F5F1EC!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-pending-attachment small {color:#C7BEB4!important;white-space:nowrap}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-pending-attachment button {
+  display:grid;place-items:center;width:22px;height:22px;flex:none;border:1px solid rgba(255,255,255,.14);
+  border-radius:7px;background:#222;color:#F7F2EC;font-size:16px;cursor:pointer;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-file-picker {
+  position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
+  overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-attachments {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;
+  width:100%;margin:9px 0 2px;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-attachment {
+  display:grid;gap:7px;min-width:0;padding:8px;border:1px solid rgba(255,255,255,.11);
+  border-radius:12px;background:#171717;color:#F5F1EC;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-attachment__preview img,
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-attachment__video {
+  display:block;width:100%;max-height:230px;object-fit:contain;border-radius:8px;background:#090909;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-attachment__meta {display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;align-items:center;min-width:0}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-attachment__kind {
+  grid-row:span 2;display:grid;place-items:center;min-width:38px;min-height:28px;padding:0 6px;
+  border:1px solid rgba(217,119,54,.35);border-radius:7px;color:#F2A078!important;background:rgba(217,119,54,.1);
+  font-size:8px;font-weight:800;letter-spacing:.08em;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-attachment__meta a,
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-attachment__meta>span:not(.qbot-chat-attachment__kind) {
+  min-width:0;overflow:hidden;color:#F5F1EC!important;text-overflow:ellipsis;white-space:nowrap;font-size:11px;text-decoration:none;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-attachment__meta small {color:#BEB4AA!important;font-size:9px}
+@media(max-width:600px) {
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-pending-attachments {width:100%}
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-attachments {grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce) {
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-attachment,
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-pending-attachment {transition:none!important}
+}
+
+/* Keep the assistant identity visible without wrapping every answer in another card. */
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-surface .qbot-assistant-byline {
+  display:inline-flex!important;align-items:center!important;gap:7px!important;margin:0 0 7px!important;
+  padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-surface .qbot-assistant-mark {
+  width:22px!important;height:22px!important;flex:0 0 22px!important;border-radius:7px!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-surface .qbot-assistant-byline b {
+  color:#F4EEE7!important;font-size:10px!important;font-weight:720!important;letter-spacing:.01em;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-chat-surface .qbot-assistant-byline i {
+  padding-left:7px!important;color:#B8A99A!important;font-size:9px!important;border-left:1px solid rgba(236,221,204,.18)!important;
+}

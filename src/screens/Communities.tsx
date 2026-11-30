@@ -69,6 +69,7 @@ export function Cover({ c, big }: { c: Community; big?: boolean }) {
         <div className="ccv-space-cover__companions" aria-hidden="true">
           <img src="/creator-companion-01.svg" alt="" loading="lazy" decoding="async" />
           <img src="/creator-companion-02.svg" alt="" loading="lazy" decoding="async" />
+          <img src="/creator-companion-03.svg" alt="" loading="lazy" decoding="async" />
         </div>
       )}
       {big && (
@@ -233,6 +234,7 @@ function List() {
             <div className="community-explorer__avatars">
               <span><img src="/creator-companion-01.svg" alt="" loading="lazy" decoding="async" /></span>
               <span><img src="/creator-companion-02.svg" alt="" loading="lazy" decoding="async" /></span>
+               <span><img src="/creator-companion-03.svg" alt="" loading="lazy" decoding="async" /></span>
             </div>
             <div className="community-explorer__signal"><span /><span /><span /></div>
           </div>

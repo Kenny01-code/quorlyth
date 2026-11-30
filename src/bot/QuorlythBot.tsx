@@ -11,7 +11,7 @@ import { Logo } from '../lib/Logo'
 import { Av } from '../components/ui'
 import { useApp } from '../data/AppProvider'
 import { userFacingMutationError } from '../lib/userFacingErrors'
-import { Chat, ChatMsg, Community, Idea, Profile, Status, SpaceSettings } from '../lib/types'
+import { Chat, ChatAttachment, ChatMsg, Community, Idea, Profile, Status, SpaceSettings } from '../lib/types'
 import { emitWorkflowEvent, executeWorkflowActions, newWorkflowId, persistWorkflowRun } from '../lib/automation'
 import type { WorkflowAction, WorkflowActionType, WorkflowDefinition, WorkflowTrigger } from '../lib/automation'
 import { cn, slug, when } from '../lib/util'
@@ -52,6 +52,65 @@ function usePlaceholder(role: 'owner' | 'member' | 'visitor', active: boolean) {
   return active ? PHRASES[role][index % PHRASES[role].length] : 'Message QuorlythBot'
 }
 
+
+
+const CHAT_ATTACHMENT_MAX_FILES = 8
+const CHAT_ATTACHMENT_MAX_SIZE = 25 * 1024 * 1024
+const CHAT_ATTACHMENT_EXTENSIONS = new Set([
+  'avif', 'gif', 'jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm', 'pdf',
+  'doc', 'docx', 'odt', 'rtf', 'txt', 'md', 'csv', 'xls', 'xlsx', 'ods', 'ppt', 'pptx', 'odp',
+])
+function chatAttachmentError(files: readonly File[], currentCount = 0): string | null {
+  if (currentCount + files.length > CHAT_ATTACHMENT_MAX_FILES) return 'Add up to 8 files to one message.'
+  for (const file of files) {
+    const extension = file.name.split('.').pop()?.toLowerCase() || ''
+    if (!CHAT_ATTACHMENT_EXTENSIONS.has(extension)) return file.name + ' is not a supported file type.'
+    if (file.size <= 0) return file.name + ' is empty.'
+    if (file.size > CHAT_ATTACHMENT_MAX_SIZE) return file.name + ' is larger than the 25 MB per-file limit.'
+  }
+  return null
+}
+function readableFileSize(size: number): string {
+  if (size < 1024) return size + ' B'
+  if (size < 1024 * 1024) return (size / 1024).toFixed(0) + ' KB'
+  return (size / (1024 * 1024)).toFixed(1) + ' MB'
+}
+function ChatMessageAttachments({ attachments, getUrl }: { attachments: ChatAttachment[]; getUrl?: (path: string) => Promise<string> }) {
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  useEffect(() => {
+    let active = true
+    setUrls({})
+    if (!getUrl || !attachments.length) return () => { active = false }
+    void Promise.all(attachments.map(async attachment => {
+      try { return [attachment.path, await getUrl(attachment.path)] as const }
+      catch { return [attachment.path, ''] as const }
+    })).then(entries => {
+      if (active) setUrls(Object.fromEntries(entries))
+    })
+    return () => { active = false }
+  }, [attachments, getUrl])
+  return (
+    <div className="qbot-chat-attachments" aria-label="Message attachments">
+      {attachments.map(attachment => {
+        const url = urls[attachment.path]
+        const isImage = attachment.mimeType.startsWith('image/')
+        const isVideo = attachment.mimeType.startsWith('video/')
+        const kind = attachment.mimeType === 'application/pdf' ? 'PDF' : isImage ? 'IMAGE' : isVideo ? 'VIDEO' : 'FILE'
+        return (
+          <div className="qbot-chat-attachment" key={attachment.path}>
+            {url && isImage && <a className="qbot-chat-attachment__preview" href={url} target="_blank" rel="noreferrer" aria-label={'Open ' + attachment.name}><img src={url} alt={attachment.name} loading="lazy" /></a>}
+            {url && isVideo && <video className="qbot-chat-attachment__video" src={url} controls preload="metadata" aria-label={attachment.name} />}
+            <div className="qbot-chat-attachment__meta">
+              <span className="qbot-chat-attachment__kind">{kind}</span>
+              {url ? <a href={url} target="_blank" rel="noreferrer" download={attachment.name}>{attachment.name}</a> : <span>{attachment.name}</span>}
+              <small>{readableFileSize(attachment.size)}{!url && getUrl ? ' · Preview unavailable' : ''}</small>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
 function friendlyBotError(error: unknown): string {
   const value = error && typeof error === 'object' ? error as { name?: unknown; message?: unknown } : null
@@ -339,6 +398,8 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     })
   }
   const [q, setQ] = useState('')
+  const [pendingChatFiles, setPendingChatFiles] = useState<File[]>([])
+  const [uploadingChatFiles, setUploadingChatFiles] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [showMoreNav, setShowMoreNav] = useState(false)
   const [menu, setMenu] = useState<null | { id: string | null; x: number; y: number; leftBound?: number; rightBound?: number; anchor: HTMLElement; offsetX: number; offsetY: number }>(null)
@@ -358,6 +419,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     } catch { return null }
   })
   const panel = useRef<HTMLDivElement>(null)
+  const attachmentPicker = useRef<HTMLInputElement>(null)
   const sidebarToggleRef = useRef<HTMLButtonElement>(null)
   const initialOpenHandled = useRef(false)
   const initialPromptHandled = useRef(0)
@@ -840,8 +902,8 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     setCur(next)
     if (a.me && next.msgs.length) bd.put(next.id, { title: next.title, pj: next.pj || '', at: next.at, upd: next.upd, pin: !!next.pin, color: next.color || '', arch: !!next.arch, unread: !!next.unread, msgs: next.msgs.slice(-40).map(m => ({ ...m, t: m.t.slice(0, 3000) })) })
   }
-  const add = (c: Chat | null, m: ChatMsg, title?: string): Chat => {
-    const base = c || { id: 'c_' + slug(), title: (title || m.t).slice(0, 44), pj, at: Date.now(), upd: Date.now(), msgs: [] }
+  const add = (c: Chat | null, m: ChatMsg, title?: string, idOverride?: string): Chat => {
+    const base = c || { id: idOverride || 'c_' + slug(), title: (title || m.t).slice(0, 44), pj, at: Date.now(), upd: Date.now(), msgs: [] }
     const next = { ...base, msgs: [...base.msgs, m].slice(-100) }
     setCur(next); return next
   }
@@ -950,18 +1012,48 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
   }
 
   async function send(text?: string, raw = false) {
-    const t = (text ?? input).trim()
-    if (!t || busy) return
+    const filesToAttach = pendingChatFiles
+    const hasAttachments = filesToAttach.length > 0
+    const t = (text ?? input).trim() || (hasAttachments ? 'Please review the attached files.' : '')
+    if ((!t && !hasAttachments) || busy || uploadingChatFiles) return
+    const messageChatId = cur?.id || (hasAttachments ? 'c_' + slug() : undefined)
+    let outgoingUserMessage: ChatMsg = { r: 'u', t }
+    if (hasAttachments) {
+      if (!navigator.onLine) { a.toast('Reconnect to upload files before sending this message.'); return }
+      const chatBackend = a.backend
+      if (!chatBackend?.uploadChatFile) { a.toast('Chat file uploads are not configured for this session.'); return }
+      setUploadingChatFiles(true)
+      const uploaded: ChatAttachment[] = []
+      try {
+        for (const file of filesToAttach) {
+          const path = await chatBackend.uploadChatFile(messageChatId!, file)
+          uploaded.push({ path, name: file.name.slice(0, 180), mimeType: file.type || 'application/octet-stream', size: file.size, uploadedAt: Date.now() })
+        }
+        outgoingUserMessage = { r: 'u', t, attachments: uploaded }
+        setPendingChatFiles([])
+      } catch (failure) {
+        if (chatBackend.deleteChatFile) {
+          for (const attachment of uploaded) {
+            try { await chatBackend.deleteChatFile(attachment.path) } catch { /* Keep the selected files available for a retry. */ }
+          }
+        }
+        a.toast(failure instanceof Error ? failure.message : 'One or more files could not be uploaded. Please try again.')
+        return
+      } finally {
+        setUploadingChatFiles(false)
+      }
+    }
+    const allowCommandRouting = !raw && !hasAttachments
     if (!navigator.onLine) {
       setInput('')
-      const draft = add(cur, { r: 'u', t })
+      const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
       persist({ ...draft, msgs: [...draft.msgs, { r: 'a', t: 'You’re offline right now. I saved your message on this device; QuorlythBot will need an internet connection to generate a reply.' }] })
       return
     }
     setInput('')
-    if (!raw && t.startsWith('/')) { const m = t.match(/^\/(\w+)\s*(.*)$/s); if (m && SKILLS.some(s => s.id === m[1])) return skill(m[1], m[2]) }
-    if (!raw && a.owner && /^(please\s+)?(can you\s+)?(run|start|do|perform|review|score)\b/i.test(t) && /\b(review|score|ideas?|queue)\b/i.test(t)) return skill('review')
-    if (!raw) {
+    if (allowCommandRouting && t.startsWith('/')) { const m = t.match(/^\/(\w+)\s*(.*)$/s); if (m && SKILLS.some(s => s.id === m[1])) return skill(m[1], m[2]) }
+    if (allowCommandRouting && a.owner && /^(please\s+)?(can you\s+)?(run|start|do|perform|review|score)\b/i.test(t) && /\b(review|score|ideas?|queue)\b/i.test(t)) return skill('review')
+    if (allowCommandRouting) {
       const direct = handleDirectNavigation(t)
       if (direct) return
       recordActivity('Request received', 'QuorlythBot received your request and is matching it to available tools and data.', 'complete')
@@ -974,14 +1066,14 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
         robot.current?.think(true)
         try {
           const action = await planSocialPublishAction(t)
-          const draft = add(cur, { r: 'u', t })
+          const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
           const prompt = 'I prepared this social post for review. Check the exact account, caption, link and any media requirements below. Nothing will be sent until you confirm.'
           persist({ ...draft, msgs: [...draft.msgs, { r: 'a', t: prompt }] })
           recordActivity('Action preview ready', 'No changes have been applied. Review the target and confirm only if correct.', 'complete')
         setPendingAction(action)
           return
         } catch (failure) {
-          const draft = add(cur, { r: 'u', t })
+          const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
           const message = userFacingMutationError(failure, 'prepare that social post')
           persist({ ...draft, msgs: [...draft.msgs, { r: 'a', t: message }] })
           return
@@ -993,7 +1085,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
         }
       }
       if (/\b(create|make|start|set up)\b/i.test(t) && /\bcommunity\b/i.test(t) && !a.owner) {
-        const draft = add(cur, { r: 'u', t })
+        const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
         const msg = !a.me ? 'Sign in first. Creating a community requires the space owner account.' : 'Your current account is not recognized as the space owner, so I cannot create a community from this session. Sign in with the owner account, then ask me again. I can still open communities and help draft ideas where you have permission.'
         persist({ ...draft, msgs: [...draft.msgs, { r: 'a', t: msg }] })
         return
@@ -1010,14 +1102,14 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
         try {
           const batch = await planUniversalActionBatch(t)
           if (batch.type !== 'batchActions') throw new Error('I could not prepare a valid one-click organization plan.')
-          const draft = add(cur, { r: 'u', t })
+          const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
           const message = 'I prepared one coordinated plan with ' + batch.actions.length + ' validated change(s). Review the exact targets below, then apply everything with one confirmation. I will recheck permissions for every write; destructive actions, evidence decisions, publishing, workflow runs and activation are only included when explicitly requested. Nothing has changed yet.'
           persist({ ...draft, msgs: [...draft.msgs, { r: 'a', t: message }] })
           recordActivity('Execution plan prepared', batch.actions.length + ' validated change(s) are ready for your review.', 'complete')
           setPendingAction(batch)
           return
         } catch (failure) {
-          const draft = add(cur, { r: 'u', t })
+          const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
           const message = userFacingMutationError(failure, 'prepare a site-wide plan')
           persist({ ...draft, msgs: [...draft.msgs, { r: 'a', t: message }] })
           return
@@ -1035,7 +1127,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
         try {
           const automationAction = await planAutomationAction(t)
           if (automationAction) {
-            const draft = add(cur, { r: 'u', t })
+            const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
             const isDeletion = automationAction.type === 'deleteAutomation'
             const prompt = isDeletion
               ? 'I found the exact saved workflow and prepared a deletion preview. Its run history will also be removed. Nothing changes until you confirm.'
@@ -1048,7 +1140,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
             return
           }
         } catch (failure) {
-          const draft = add(cur, { r: 'u', t })
+          const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
           const message = userFacingMutationError(failure, 'prepare that automation')
           persist({ ...draft, msgs: [...draft.msgs, { r: 'a', t: message }] })
           return
@@ -1069,7 +1161,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
         try {
           const workspaceAction = await planStandaloneWorkspaceAction(t)
           if (workspaceAction) {
-            const draft = add(cur, { r: 'u', t })
+            const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
             const isDeletion = workspaceAction.type === 'deleteStandaloneTask' || workspaceAction.type === 'deleteStandaloneWorkspace'
             const prompt = isDeletion
               ? 'I found the exact workspace item and prepared a deletion preview, including linked records. Nothing will be deleted until you review it and confirm.'
@@ -1082,7 +1174,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
             return
           }
         } catch (failure) {
-          const draft = add(cur, { r: 'u', t })
+          const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
           const message = userFacingMutationError(failure, 'prepare that workspace action')
           persist({ ...draft, msgs: [...draft.msgs, { r: 'a', t: message }] })
           return
@@ -1096,7 +1188,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
         recordActivity('Preparing action preview', 'Checking the exact target and current account permissions.')
         stopVoice()
         setView('chat')
-        const draft = add(cur, { r: 'u', t })
+        const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
         const isDestructive = action.type === 'deleteCommunity' || action.type === 'deleteIdea' || action.type === 'deleteMilestone' || action.type === 'deleteAutomation' || action.type === 'deleteStandaloneTask' || action.type === 'deleteStandaloneWorkspace'
         const prompt = isDestructive
           ? 'I have identified the target and prepared a deletion preview below. Check the exact item and linked records carefully. Nothing will be deleted unless you confirm.'
@@ -1122,7 +1214,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
         robot.current?.think(true)
         try {
           const batch = await planUniversalActionBatch(t)
-          const draft = add(cur, { r: 'u', t })
+          const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
           const message = batch.actions.length === 1
             ? 'I translated your request into one validated Quorlyth action. Review the exact target below; I will recheck your permissions before applying it.'
             : 'I translated your request into ' + batch.actions.length + ' coordinated Quorlyth actions. Review every target below; I will recheck permissions before applying them.'
@@ -1131,7 +1223,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
           setPendingAction(batch)
           return
         } catch (failure) {
-          const draft = add(cur, { r: 'u', t })
+          const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
           const message = userFacingMutationError(failure, 'prepare that Quorlyth action')
           persist({ ...draft, msgs: [...draft.msgs, { r: 'a', t: message }] })
           return
@@ -1144,9 +1236,9 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
       }
     }
     // Greetings are deterministic, so do not pay an API round trip just to say hello.
-    if (!raw && /^(?:hi|hello|hey|hiya|yo|good morning|good afternoon|good evening|what'?s up)[.!?,\s]*$/i.test(t)) {
+    if (allowCommandRouting && /^(?:hi|hello|hey|hiya|yo|good morning|good afternoon|good evening|what'?s up)[.!?,\s]*$/i.test(t)) {
       stopVoice(); setView('chat')
-      const draft = add(cur, { r: 'u', t })
+      const draft = add(cur, outgoingUserMessage, undefined, messageChatId)
       const firstName = a.me?.name?.trim().split(/\s+/)[0]
       const reply = firstName ? `Hey ${firstName}, I'm here. What's on your mind?` : "Hey! I'm here. What would you like to talk about?"
       const next = { ...draft, msgs: [...draft.msgs, { r: 'a' as const, t: reply }] }
@@ -1160,7 +1252,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     flushSync(() => {
       stopVoice()
       setView('chat')
-      c = add(cur, { r: 'u', t })
+      c = add(cur, outgoingUserMessage, undefined, messageChatId)
       setBusy(true)
       robot.current?.think(true)
       setStatus('Thinking')
@@ -1322,7 +1414,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
       const recentTurns = c.msgs.filter(m => !(m as any).live).slice(-8)
       const turns = recentTurns.map((m, index) => ({
         role: (m.r === 'u' ? 'user' : 'assistant') as 'user' | 'assistant',
-        content: m.t.slice(-(index === recentTurns.length - 1 ? 4200 : 900)),
+        content: m.t.slice(-(index === recentTurns.length - 1 ? 4200 : 900)) + (m.attachments?.length ? '\n\n[Files attached to this conversation: ' + m.attachments.map(file => file.name + ' (' + file.mimeType + ')').join(', ') + '. Their contents are not included in this AI request. Do not claim to have read or analysed them; ask the user to paste relevant text if content review is needed.]' : ''),
       }))
       const useServerContext = !!a.me && !a.demo && a.backend?.auth.mode === 'supabase'
       // Context discovery and session-token retrieval are independent network tasks.
@@ -4116,12 +4208,8 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                     </div>
                   ) : (
                     <div className="ast-log" aria-live="polite">
-                      {activitySteps.length > 0 && <div className="qbot-activity-feed" role="status" aria-live="polite">
-                        <div className="qbot-activity-heading"><span>QUORLYTH ACTIVITY</span><i>{busy ? status.toUpperCase() : 'LATEST RUN'}</i></div>
-                        <div className="qbot-activity-steps">{activitySteps.slice(-4).map(step => <div key={step.id} className={cn('qbot-activity-step', 'is-' + step.state)}><i>{step.state === 'complete' ? <Icon name="check" size={11} /> : step.state === 'error' ? <Icon name="alert" size={11} /> : <Icon name="loader-circle" size={11} />}</i><span>{step.label}</span><small>{step.detail}</small></div>)}</div>
-                      </div>}
                       {msgs.map((m, i) => {
-                        if (m.r === 'u') return <div key={i} className="am mu qbot-user-message"><span className="qbot-message-label">You</span><span>{m.t}</span></div>
+                        if (m.r === 'u') return <div key={i} className="am mu qbot-user-message"><span className="qbot-message-label">You</span><span>{m.t}</span>{m.attachments?.length ? <ChatMessageAttachments attachments={m.attachments} getUrl={a.backend?.getChatFileUrl} /> : null}</div>
                         const speechKey = (cur?.id || 'active') + ':' + i
                         const activeSpeech = speechMessageKey === speechKey && speechState !== 'idle'
                         const speechIcon = activeSpeech
@@ -4264,14 +4352,16 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                   {slash.length > 0 && <div className="bsl">{slash.map((s, i) => <button key={s.id} className={cn('bsi', i === slashSel && 'on')} onClick={() => { setInput(''); if (s.id === 'find' || s.id === 'improve') setInput('/' + s.id + ' '); else skill(s.id) }}><Icon name={s.icon} size={16} /><b>/{s.id}</b><span className="dim">{s.d}</span></button>)}</div>}
                   {tour >= 0 && <div className="ast-q"><button className="chip on" onClick={() => { const steps = a.owner ? TOUR_OWNER : TOUR_MEMBER; setTour(tour + 1); step(steps, tour + 1) }}>Next</button><button className="chip" onClick={() => { setTour(-1); robot.current?.set('rest') }}>End tour</button></div>}
                   <div className={cn('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home')}>
-                    <button type="button" className="qbot-composer-plus" aria-label="Open tools" title="Tools and skills" onClick={() => { stopLive(); stopVoice(); setView('skills') }}><Icon name="plus" size={17} /></button>
+                  {pendingChatFiles.length > 0 && <div className="qbot-pending-attachments" aria-label="Files ready to send">{pendingChatFiles.map((file, index) => <div className="qbot-pending-attachment" key={file.name + ':' + file.size + ':' + index}><span>{file.name}</span><small>{readableFileSize(file.size)}</small><button type="button" aria-label={'Remove ' + file.name} disabled={uploadingChatFiles} onClick={() => setPendingChatFiles(current => current.filter((_, fileIndex) => fileIndex !== index))}>×</button></div>)}</div>}
+                  <input ref={attachmentPicker} className="qbot-file-picker" type="file" multiple accept="image/*,video/*,.pdf,.doc,.docx,.odt,.rtf,.txt,.md,.csv,.xls,.xlsx,.ods,.ppt,.pptx,.odp" aria-label="Choose message attachments" onChange={event => { const selected = Array.from(event.currentTarget.files || []); const issue = chatAttachmentError(selected, pendingChatFiles.length); if (issue) a.toast(issue); else setPendingChatFiles(current => [...current, ...selected]); event.currentTarget.value = '' }} />
+                    <button type="button" className="qbot-composer-plus" aria-label="Add attachments" title="Add files" disabled={uploadingChatFiles} onClick={() => attachmentPicker.current?.click()}><Icon name="plus" size={17} /></button>
                     <textarea rows={1} value={input} placeholder={ph || 'How can I help you today?'} aria-label="Message" onChange={e => setInput(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (slash.length) { const s = slash[slashSel] || slash[0]; setInput(''); if (s.id === 'find' || s.id === 'improve') setInput('/' + s.id + ' '); else skill(s.id) } else send() } }} />
                     <button className={cn('btn', 'qbot-compose-mic', recordingNote && 'rec')} aria-label={recordingNote ? 'Stop voice note' : 'Record voice note'} title={recordingNote ? 'Recording - click to stop and send' : 'Record a voice note'} onClick={dictate}><Icon name="mic" size={16} /></button>
-                    <button className={cn('btn', 'qbot-compose-live', live && 'rec')} aria-label={live ? 'End Live Talk' : 'Start Live Talk'} title={live ? 'End Live Talk' : 'Start Live Talk'} onClick={startLive}><Icon name={live ? 'mic' : 'voice'} size={16} /></button>
-                    <button className="btn p qbot-compose-send" aria-label="Send" title={busy ? 'QuorlythBot is responding' : 'Send message'} disabled={busy || !input.trim()} onClick={() => send()}><Icon name="arrow-up" size={17} /></button>
+                    <button className={cn('btn', 'qbot-compose-live', live && 'rec')} aria-label={live ? 'End Live Talk' : 'Start Live Talk'} title={live ? 'End Live Talk' : 'Start Live Talk'} onClick={startLive}><Icon name="voice" size={16} /></button>
+                    <button className="btn p qbot-compose-send" aria-label="Send" title={busy ? 'QuorlythBot is responding' : 'Send message'} disabled={busy || uploadingChatFiles || (!input.trim() && pendingChatFiles.length === 0)} onClick={() => send()}><Icon name="arrow-up" size={17} /></button>
                   </div>
-                  <p className="dim qbot-disclaimer">QuorlythBot can make mistakes. Check important details.</p>
+                  <p className="dim qbot-disclaimer">{uploadingChatFiles ? 'Uploading your files securely…' : 'QuorlythBot can make mistakes. Check important details.'}</p>
                 </div>
               )}
 

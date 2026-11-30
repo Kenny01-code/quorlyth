@@ -58,7 +58,7 @@ export interface Milestone { id: string; projectId: string; title: string; descr
 export type MilestoneDetails = Partial<Pick<Milestone, 'id' | 'priority' | 'dueAt' | 'assigneeId' | 'assigneeIds' | 'pendingAssigneeIds' | 'declinedAssigneeIds' | 'acceptanceCriteria' | 'blocked' | 'blockedNote' | 'aiOrganized'>>
 export type MilestonePatch = Partial<Pick<Milestone, 'title' | 'description' | 'status' | 'priority' | 'dueAt' | 'assigneeId' | 'assigneeIds' | 'acceptanceCriteria' | 'blocked' | 'blockedNote'>>
 export interface SpaceSettings { name?: string; tag?: string; appr?: boolean; ann?: string; wo?: number; wf?: number; wr?: number }
-export interface ChatMsg { r: 'u' | 'a'; t: string; btns?: { a: string; id?: string; l: string }[] }
+export interface ChatMsg { r: 'u' | 'a'; t: string; btns?: { a: string; id?: string; l: string }[]; attachments?: ChatAttachment[] }
 export interface Chat { id: string; title: string; pj?: string; at: number; upd: number; pin?: boolean; color?: string; arch?: boolean; unread?: boolean; msgs: ChatMsg[] }
 
 export interface WorkAttachment {

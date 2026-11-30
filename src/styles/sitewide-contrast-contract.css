@@ -1,0 +1,33 @@
+/* Sitewide contrast contract for the existing Quorlyth surfaces. */
+#root #main :is(.sw-create,.sw-panel,.sw-settings-panel,.sw-project-card,.sw-task-execution,.sw-task-execution__intro,.sw-task-execution__card,.sw-guided-review) :is(.sw-intro,.sw-muted,.sw-section-heading p:not(.ql-eyebrow),.sw-principles small,.sw-field>span,.sw-field>span small,.sw-project-card>p,.sw-project-card__meta span,.sw-project-card__footer,.sw-empty p,.sw-workspace-summary__copy>p,.sw-progress-number span,.sw-pulse-stats span,.sw-mini-task small,.sw-ai-evidence-review__authority,.sw-manager-track__status,.sw-manager-track__hint,.sw-guided-review__criterion-copy small,.sw-review-history small,.sw-task-execution__meta span,.sw-task-execution__intro-copy p:last-child) {
+  color:#C9C1B7!important;-webkit-text-fill-color:#C9C1B7!important;opacity:1!important;
+}
+#root #main :is(.sw-create,.sw-panel,.sw-settings-panel) :is(input,textarea,select)::placeholder {color:#AFA69B!important;-webkit-text-fill-color:#AFA69B!important;opacity:1!important}
+#root #main .sw-evidence-register :is(.sw-ai-evidence-review__authority,.sw-ai-evidence-review__scope small,.sw-review-note,.sw-evidence-attachment small,.sw-evidence-attachment>a,.sw-source-confirmation :is(span,strong,small)) {
+  color:#E0D7CC!important;-webkit-text-fill-color:#E0D7CC!important;opacity:1!important;
+}
+#root #main .sw-team-discussion :is(.dim,.mut,.sw-comments .dim,.qth-discussion-entry__meta>.dim,.qth-discussion-entry__reply-label,.qth-discussion-poll__footer small) {
+  color:#746558!important;-webkit-text-fill-color:#746558!important;opacity:1!important;
+}
+#root #main .sw-team-discussion :is(.quorlyth-glyph,.qth-glyph,.ic,svg) {color:#A94723!important;opacity:1!important}
+#root #main .ql-milestone-board .ql-milestone-card__body :is(.ql-eyebrow,.ql-muted,.ql-milestone-reassign,.ql-milestone-description,h4,p,small,span,label) {
+  color:#191512!important;-webkit-text-fill-color:#191512!important;opacity:1!important;
+}
+#root #main .ql-milestone-board .ql-milestone-card__body :is(.quorlyth-glyph,.qth-glyph,.ic,svg) {color:#A94723!important;opacity:1!important}
+#root #main .ql-milestone-board .ql-milestone-card__body :is(.ql-status-chip,.ql-priority-chip,.ql-meta-chip,.ql-assignee-chip,.ql-milestone-reassign>summary,.ql-quiet-action) {
+  color:#191512!important;-webkit-text-fill-color:#191512!important;opacity:1!important;
+}
+#root #main :is(button,a,input,textarea,select,[tabindex]):focus-visible {outline:2px solid #F97316!important;outline-offset:3px}
+#root #main :is(.sw-project-card,.sw-task-execution__card,.sw-artifact) :is(.quorlyth-glyph,.qth-glyph,.ic) {color:#F28A4B!important;opacity:1!important}
+#root #main :is(.sw-panel,.sw-create,.sw-project-card,.sw-task-execution__card,.sw-artifact,.sw-guided-review) :is(.btn,.chip,.sw-pill,.sw-count,button) {
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .16s ease;
+}
+#root #main :is(.sw-panel,.sw-create,.sw-project-card,.sw-task-execution__card,.sw-artifact,.sw-guided-review) :is(.btn,.chip,button):hover:not(:disabled) {transform:translateY(-1px)}
+@media(max-width:640px) {
+  #root #main :is(.sw-section-heading,.sw-list-heading,.sw-task__top,.sw-artifact__top) {flex-wrap:wrap}
+  #root #main :is(.sw-task__actions,.sw-review-controls .acts) {flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce) {
+  #root #main :is(.sw-panel,.sw-create,.sw-project-card,.sw-task-execution__card,.sw-artifact,.sw-guided-review) :is(.btn,.chip,button) {transition:none}
+  #root #main :is(.sw-panel,.sw-create,.sw-project-card,.sw-task-execution__card,.sw-artifact,.sw-guided-review) :is(.btn,.chip,button):hover:not(:disabled) {transform:none}
+}
