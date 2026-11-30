@@ -378,7 +378,7 @@ test('the branded animated loader is removed from startup, data hydration, lazy 
   ])
   assert.doesNotMatch(app, /QuorlythLoader|DelayedRouteLoader|q-loader/)
   assert.doesNotMatch(dashboard, /QuorlythLoader|q-loader/)
-  assert.match(app, /if \(!a\.ready && loc\.pathname === '\/'\)[\s\S]{0,180}<Landing \/>/)
+  assert.match(app, /if \(!a\.ready && loc\.pathname === '\/'\)[\s\S]{0,300}<Suspense fallback=\{<RouteLoadingFallback \/>\}><Landing \/><\/Suspense>/)
   assert.match(app, /if \(!a\.ready\)[\s\S]{0,220}className="app-startup"/)
   assert.match(app, /<Suspense fallback=\{null\}>/)
   assert.match(dashboard, /Verifying your dashboard access/)
@@ -408,11 +408,11 @@ test('homepage renders before authentication while the full intro is reserved fo
     readSource('src/screens/Landing.tsx'),
     readSource('src/styles/sitewide-bold-fluid.css'),
   ])
-  assert.match(app, /import \{ Landing \} from '\.\/screens\/Landing'/)
+  assert.match(app, /const Landing = lazy\(\(\) => import\('\.\/screens\/Landing'\)/)
   assert.ok(app.includes('const [intro, setIntro] = useState(() =>'))
   assert.ok(app.includes("localStorage.getItem('qintro') !== '1'"))
   assert.ok(app.includes("localStorage.getItem('qseen') !== '1'"))
-  assert.match(app, /if \(!a\.ready && loc\.pathname === '\/'\)[\s\S]{0,180}<Landing \/>/)
+  assert.match(app, /if \(!a\.ready && loc\.pathname === '\/'\)[\s\S]{0,300}<Suspense fallback=\{<RouteLoadingFallback \/>\}><Landing \/><\/Suspense>/)
   assert.match(landing, /disabled=\{!ready\}/)
   assert.match(styles, /qthEditorialWordRevealLite/)
   assert.match(styles, /@media \(max-width: 860px\)[\s\S]{0,260}backdrop-filter: none !important/)
