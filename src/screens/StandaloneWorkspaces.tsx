@@ -6,6 +6,7 @@ import { Gate } from '../components/Gate'
 import { Av, Head } from '../components/ui'
 import { QuorlythGlyph } from '../components/QuorlythGlyph'
 import { EvidencePreview } from '../components/EvidencePreview'
+import { LinkPreviewCard, LinkPreviewList } from '../components/LinkPreview'
 import { DiscussionThread } from '../components/DiscussionThread'
 import type { DiscussionPoll, DiscussionPollVote } from '../components/DiscussionThread'
 import { TaskStartGuide } from '../components/TaskStartGuide'
@@ -1893,6 +1894,7 @@ function WorkspaceProjectView() {
                 </section>}
               </>
             : <label className="sw-field"><span>{artifactType==='github'?'GitHub commit or pull request URL':'HTTPS evidence URL'}</span><input required type="url" value={artifactUrl} onChange={e=>setArtifactUrl(e.target.value)} placeholder={artifactType==='github'?'https://github.com/owner/repo/pull/42':'https://…'} /></label>}
+          {artifactType!=='file' && artifactUrl.trim() && <LinkPreviewCard url={artifactUrl} compact={false} />}
           {artifactType!=='github'&&<label className="sw-field"><span>What does this evidence demonstrate?</span><textarea required rows={3} minLength={8} maxLength={1200} value={artifactSummary} onChange={e=>setArtifactSummary(e.target.value)} placeholder="Explain what this evidence demonstrates and how it meets the task criteria." /></label>}
           <p className="sw-muted">{artifactType==='github'?'GitHub checks the connected public repository and source record. This confirms the record exists, not that its author owns the Quorlyth account.':artifactType==='file'?'These files are privately uploaded and are not independently source-verified. Quorlyth AI will decide from the task criteria and file metadata; it cannot claim to have opened private file contents. An authorised manager can override the decision.':'This link is contributor-submitted evidence, not source-verified. Quorlyth AI will decide from the task criteria and supplied description; it will not claim that the external link works. An authorised manager can override the decision.'}</p>
           {selectedEvidenceTask && selectedEvidenceAssignees.length > 0 && !canSubmitSelectedTaskEvidence && <p className="sw-error-banner" role="status">
@@ -2148,6 +2150,7 @@ function WorkspaceProjectView() {
                   event.currentTarget.form?.requestSubmit()
                 }
               }} maxLength={3000} rows={discussionMode === 'expanded' ? 3 : 2} placeholder="Message the team. Type @ to tag someone or @everyone." aria-label="Message the project team." />
+              <LinkPreviewList text={commentText} compact />
               {mentionQuery && mentionCandidates.length > 0 && <div className="sw-mention-menu" role="listbox" aria-label="Mention a teammate">
                 {mentionCandidates.map(person => <button key={person.userId} type="button" role="option" aria-selected="false" onMouseDown={event => event.preventDefault()} onClick={() => insertWorkspaceMention(person.userId)}>
                   <span className="sw-mention-avatar">{person.userId === '__everyone__' ? <QuorlythGlyph name="team" size={14}/> : <Av id={person.userId} size={26}/>}</span>

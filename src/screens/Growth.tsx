@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Gate } from '../components/Gate'
 import { Head } from '../components/ui'
 import { Icon } from '../lib/Icon'
@@ -58,6 +59,9 @@ function GrowthDashboard() {
   const [events, setEvents] = useState<GrowthEvent[]>([])
   const [range, setRange] = useState<Range>(30)
   const [trendMetric, setTrendMetric] = useState<TrendMetric>('both')
+  const [trendExpanded, setTrendExpanded] = useState(false)
+  const trendExpandButton = useRef<HTMLButtonElement>(null)
+  const trendCloseButton = useRef<HTMLButtonElement>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
@@ -240,6 +244,67 @@ function GrowthDashboard() {
   const activeLine = derived.trend.map((point, index) => chartX(index) + ',' + chartY(point.active)).join(' ')
   const signupLine = derived.trend.map((point, index) => chartX(index) + ',' + chartY(point.signups)).join(' ')
 
+  const renderTrendControls = () => (
+    <div className="growth-trend-controls" role="group" aria-label="Filter trend metrics">
+      {([
+        ['both', 'All trends'],
+        ['active', 'Active accounts'],
+        ['signups', 'New signups'],
+      ] as Array<[TrendMetric, string]>).map(([value, label]) => (
+        <button key={value} type="button" className={trendMetric === value ? 'is-active' : ''} aria-pressed={trendMetric === value} onClick={() => setTrendMetric(value)}>{label}</button>
+      ))}
+    </div>
+  )
+
+  const renderTrendChart = (expanded = false) => (
+    <svg className={'growth-trend-chart' + (expanded ? ' growth-trend-chart--expanded' : '')} viewBox={'0 0 ' + chartWidth + ' ' + chartHeight} width={chartWidth} height={chartHeight} role="img" aria-label="Line chart of active accounts and new signups over time">
+      <title>Quorlyth growth trends</title>
+      {[0, 1, 2, 3].map(tick => {
+        const y = 188 - tick * (142 / 3)
+        const value = Math.round(chartMax * tick / 3)
+        return <g key={tick}>
+          <line x1="34" x2={chartWidth - 34} y1={y} y2={y} className="growth-trend-gridline" />
+          <text x="26" y={y + 4} textAnchor="end" className="growth-trend-axis-label">{value}</text>
+        </g>
+      })}
+      {trendMetric !== 'signups' && <polyline points={activeLine} className="growth-trend-line is-active-users" />}
+      {trendMetric !== 'active' && <polyline points={signupLine} className="growth-trend-line is-signups" />}
+      {derived.trend.map((point, index) => <g key={point.key}>
+        {trendMetric !== 'signups' && <circle cx={chartX(index)} cy={chartY(point.active)} r="3.5" className="growth-trend-point is-active-users"><title>{point.label}: {point.active} active accounts</title></circle>}
+        {trendMetric !== 'active' && <circle cx={chartX(index)} cy={chartY(point.signups)} r="3.5" className="growth-trend-point is-signups"><title>{point.label}: {point.signups} new signups</title></circle>}
+        {(index === 0 || index === derived.trend.length - 1 || index === Math.floor((derived.trend.length - 1) / 2)) && <text x={chartX(index)} y="218" textAnchor="middle" className="growth-trend-x-label">{point.label}</text>}
+      </g>)}
+    </svg>
+  )
+
+  const renderTrendLegend = () => (
+    <div className="growth-trend-legend">
+      {trendMetric !== 'signups' && <span><i className="is-active-users" />Active accounts</span>}
+      {trendMetric !== 'active' && <span><i className="is-signups" />New signups</span>}
+      <small>Counts are deduplicated by account within each time bucket.</small>
+    </div>
+  )
+
+  useEffect(() => {
+    if (!trendExpanded) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const frame = window.requestAnimationFrame(() => trendCloseButton.current?.focus())
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setTrendExpanded(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+      window.requestAnimationFrame(() => trendExpandButton.current?.focus())
+    }
+  }, [trendExpanded])
+
   const exportCsv = () => {
     const quote = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"'
     const rows = events.map(event => [
@@ -300,41 +365,10 @@ function GrowthDashboard() {
 
           <div className="grid g2 growth-panels">
             <section className="glass pad">
-              <div className="growth-section-heading"><div><p className="dim">GROWTH TRENDS</p><h3>Momentum over time</h3><p className="mut">{derived.trendGranularity === 'day' ? 'Daily' : derived.trendGranularity === 'week' ? 'Weekly' : 'Monthly'} active-account and signup trends for the selected range</p></div></div>
-              <div className="growth-trend-controls" role="group" aria-label="Filter trend metrics">
-                {([
-                  ['both', 'All trends'],
-                  ['active', 'Active accounts'],
-                  ['signups', 'New signups'],
-                ] as Array<[TrendMetric, string]>).map(([value, label]) => (
-                  <button key={value} type="button" className={trendMetric === value ? 'is-active' : ''} aria-pressed={trendMetric === value} onClick={() => setTrendMetric(value)}>{label}</button>
-                ))}
-              </div>
-              <div className="growth-trend-scroll">
-                <svg className="growth-trend-chart" viewBox={`0 0 ${chartWidth} ${chartHeight}`} width={chartWidth} height={chartHeight} role="img" aria-label="Line chart of active accounts and new signups over time">
-                  <title>Quorlyth growth trends</title>
-                  {[0, 1, 2, 3].map(tick => {
-                    const y = 188 - tick * (142 / 3)
-                    const value = Math.round(chartMax * tick / 3)
-                    return <g key={tick}>
-                      <line x1="34" x2={chartWidth - 34} y1={y} y2={y} className="growth-trend-gridline" />
-                      <text x="26" y={y + 4} textAnchor="end" className="growth-trend-axis-label">{value}</text>
-                    </g>
-                  })}
-                  {trendMetric !== 'signups' && <polyline points={activeLine} className="growth-trend-line is-active-users" />}
-                  {trendMetric !== 'active' && <polyline points={signupLine} className="growth-trend-line is-signups" />}
-                  {derived.trend.map((point, index) => <g key={point.key}>
-                    {trendMetric !== 'signups' && <circle cx={chartX(index)} cy={chartY(point.active)} r="3.5" className="growth-trend-point is-active-users"><title>{point.label}: {point.active} active accounts</title></circle>}
-                    {trendMetric !== 'active' && <circle cx={chartX(index)} cy={chartY(point.signups)} r="3.5" className="growth-trend-point is-signups"><title>{point.label}: {point.signups} new signups</title></circle>}
-                    {(index === 0 || index === derived.trend.length - 1 || index === Math.floor((derived.trend.length - 1) / 2)) && <text x={chartX(index)} y="218" textAnchor="middle" className="growth-trend-x-label">{point.label}</text>}
-                  </g>)}
-                </svg>
-              </div>
-              <div className="growth-trend-legend">
-                {trendMetric !== 'signups' && <span><i className="is-active-users" />Active accounts</span>}
-                {trendMetric !== 'active' && <span><i className="is-signups" />New signups</span>}
-                <small>Counts are deduplicated by account within each time bucket.</small>
-              </div>
+              <div className="growth-section-heading"><div><p className="dim">GROWTH TRENDS</p><h3>Momentum over time</h3><p className="mut">{derived.trendGranularity === 'day' ? 'Daily' : derived.trendGranularity === 'week' ? 'Weekly' : 'Monthly'} active-account and signup trends for the selected range</p></div><button ref={trendExpandButton} type="button" className="growth-trend-expand" onClick={() => setTrendExpanded(true)} aria-haspopup="dialog"><Icon name="maximize-2" size={14}/>Expand chart</button></div>
+              {renderTrendControls()}
+              <div className="growth-trend-scroll">{renderTrendChart(false)}</div>
+              {renderTrendLegend()}
             </section>
 
             <section className="glass pad">
@@ -393,6 +427,16 @@ function GrowthDashboard() {
             </section>
           </div>
         </>
+      )}
+      {trendExpanded && createPortal(
+        <div className="growth-chart-modal" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setTrendExpanded(false) }}>
+          <section className="growth-chart-modal__panel" role="dialog" aria-modal="true" aria-label="Expanded growth trends">
+            <header className="growth-chart-modal__header"><div><p className="dim">GROWTH TRENDS</p><h3>Momentum over time</h3><small>{derived.trendGranularity === 'day' ? 'Daily' : derived.trendGranularity === 'week' ? 'Weekly' : 'Monthly'} active accounts and signups · {range === 0 ? 'All time' : range + ' days'}</small></div><button ref={trendCloseButton} type="button" className="growth-trend-expand" onClick={() => setTrendExpanded(false)} aria-label="Close expanded chart"><Icon name="x" size={17}/>Close</button></header>
+            {renderTrendControls()}
+            <div className="growth-trend-scroll growth-trend-scroll--expanded">{renderTrendChart(true)}</div>
+            {renderTrendLegend()}
+          </section>
+        </div>, document.body
       )}
       <p className="growth-footnote">Internal platform metrics. Community and idea content is not included in this event ledger. Access is limited by Supabase row-level security to verified platform administrators.</p>
     </div>
