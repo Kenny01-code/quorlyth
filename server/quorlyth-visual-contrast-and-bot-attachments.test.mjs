@@ -59,13 +59,15 @@ test('QuorlythBot keeps voice and mic icons distinct and removes the extra trans
   assert.match(styles, /\.bh \.bha > \.bib:last-child \{margin-left:10px!important\}/)
 })
 
-test('community cover and explorer each show three animated companions with reduced-motion support', async () => {
+test('community explorer keeps its three animated companions while individual covers stay character-free', async () => {
   const [screen, styles, character] = await Promise.all([
     source('src/screens/Communities.tsx'),
     source('src/styles/community-companions.css'),
     source('public/creator-companion-03.svg'),
   ])
-  assert.equal((screen.match(/creator-companion-03\.svg/g) || []).length, 2)
+  assert.equal((screen.match(/creator-companion-03\.svg/g) || []).length, 1)
+  assert.doesNotMatch(screen, /ccv-space-cover__companions/)
+  assert.match(screen, /community-explorer__crew/)
   assert.match(styles, /img:nth-child\(3\)/)
   assert.match(styles, /prefers-reduced-motion: reduce/)
   assert.match(character, /^<svg[\s\S]*<\/svg>$/)
