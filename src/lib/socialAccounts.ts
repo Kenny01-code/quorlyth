@@ -1,6 +1,6 @@
 import type { Backend } from '../backend'
 
-export type SocialProvider = 'x' | 'linkedin' | 'meta' | 'facebook' | 'instagram' | 'pinterest'
+export type SocialProvider = 'x' | 'linkedin' | 'meta' | 'facebook' | 'instagram' | 'pinterest' | 'google' | 'slack' | 'github'
 
 export interface SocialConnection {
   connection_id: string
@@ -21,7 +21,7 @@ export interface SocialConnection {
 
 export interface SocialAccountsList {
   connections: SocialConnection[]
-  providerConfigured: Record<'x' | 'linkedin' | 'meta' | 'pinterest', boolean>
+  providerConfigured: Record<'x' | 'linkedin' | 'meta' | 'pinterest' | 'google' | 'slack' | 'github', boolean>
 }
 
 export async function socialAccountsRequest<T = Record<string, unknown>>(
