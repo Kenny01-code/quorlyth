@@ -94,7 +94,7 @@ test('Sign-in and Voice Studio use phone-specific layout and lower mobile WebGL 
   assert.match(voiceCss, /@media \(max-width: 390px\)/)
   assert.match(voiceCss, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
   assert.match(orb, /lowPowerDevice/)
-  assert.match(orb, /1000 \/ 30/)
+  assert.match(orb, /1000 \/ 24/)
   assert.match(robot, /lowPower/)
   assert.match(robot, /1000\/\(lowPower\?24:30\)/)
 })
