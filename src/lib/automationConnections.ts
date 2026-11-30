@@ -9,6 +9,8 @@ export interface AutomationApiConnection {
   status: 'connected' | 'needs_attention'
   created_at: string
   last_used_at?: string | null
+  source?: 'api' | 'oauth'
+  provider?: string
 }
 
 export interface AutomationApiResult {
