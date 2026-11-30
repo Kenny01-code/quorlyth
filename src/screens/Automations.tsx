@@ -450,7 +450,7 @@ function AutomationWorkspace() {
     const effects = workflow.actions.map(action => ACTION_INFO[action.type]?.title || action.type)
     const actionList = [...new Set(effects)].join(', ')
     const confirmed = window.confirm(
-      'Run an immediate sample test of "' + workflow.name + '"?\n\nQuorlyth will execute the configured actions (' + (actionList || 'no actions') + ') using a sample event. It may save notifications, create workspace tasks, or send a webhook to the URL you configured. This tests the action path now; it does not wait for or simulate a real project deadline. The receiving service may perform its own actions. ' + (workflow.actions.some(action => action.type === 'publish_social') ? 'This test will publish a real post to the selected social account. ' : '') + 'Continue only if those effects are intended.'
+      'Run an immediate sample test of "' + workflow.name + '"?\n\nQuorlyth will execute the configured actions (' + (actionList || 'no actions') + ') using a sample event. It may save notifications, create workspace tasks, or send a webhook to the URL you configured. This tests the action path now; it does not wait for or simulate a real project deadline. It may send team messages or call connected APIs that create, update or delete information in another service. ' + (workflow.actions.some(action => action.type === 'publish_social') ? 'This test will publish a real post to the selected social account. ' : '') + 'Continue only if those effects are intended.'
     )
     if (!confirmed) return
     setBusy('run-' + workflow.id)
