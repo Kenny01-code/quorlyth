@@ -123,7 +123,7 @@ test('shared link preview renders while composing and after messages or evidence
   assert.ok(localServer.includes('/api/link-preview'))
 })
 
-test('Growth trends retain Quorlyth green with solid lines and controls, black copy, and a gold creator funnel', async () => {
+test('Growth trends retain solid Quorlyth green and the expanded liquid-glass chart while Creator Journey uses burnt orange', async () => {
   const [screen, styles] = await Promise.all([
     source('src/screens/Growth.tsx'),
     source('src/styles/growth.css'),
@@ -132,11 +132,11 @@ test('Growth trends retain Quorlyth green with solid lines and controls, black c
   assert.ok(screen.includes('aria-label="Expanded growth trends"'))
   assert.ok(screen.includes('renderTrendChart(true)'))
   assert.ok(screen.includes("event.key === 'Escape'"))
-  assert.ok(styles.includes('Growth trend contrast: black copy, solid series, and gold creator activation funnel.'))
-  assert.ok(styles.includes('color: #171310 !important;'))
-  assert.ok(styles.includes("#39D98A !important;"))
-  assert.ok(styles.includes('background: #39D98A !important;'))
+  assert.ok(styles.includes('Preserve Quorlyth\'s original green accent; make it fully opaque rather than redesigning it.'))
+  assert.ok(styles.includes('#39D98A !important;'))
   assert.ok(styles.includes('stroke-dasharray: none !important;'))
-  assert.ok(styles.includes('background: #D6A52F !important;'))
-  assert.ok(styles.includes('.growth-chart-modal__panel'))
+  assert.ok(styles.includes('Creator Journey burnt-orange treatment and original green glass expanded-chart finish.'))
+  assert.ok(styles.includes('background: linear-gradient(90deg,#A94723 0%,#C65A2E 100%) !important;'))
+  assert.ok(styles.includes('radial-gradient(ellipse 85% 48% at 0% 0%,rgba(57,217,138,.16),transparent 72%)'))
+  assert.ok(styles.includes('backdrop-filter: blur(30px) saturate(150%)'))
 })
