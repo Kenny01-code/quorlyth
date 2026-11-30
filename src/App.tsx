@@ -2,8 +2,8 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Nav } from './components/Nav'
 import { Toast } from './components/ui'
-import { Intro } from './components/Intro'
-import { Landing } from './screens/Landing'
+const Intro = lazy(() => import('./components/Intro').then(module => ({ default: module.Intro })))
+const Landing = lazy(() => import('./screens/Landing').then(module => ({ default: module.Landing })))
 import { Logo } from './lib/Logo'
 const Privacy = lazy(() => import('./screens/Legal').then(m => ({ default: m.Privacy })))
 const Terms = lazy(() => import('./screens/Legal').then(m => ({ default: m.Terms })))
@@ -342,7 +342,7 @@ export default function App() {
       <a className="skip-link" href="#main">Skip to main content</a>
       <div id="sp" />
       {appNavigation}
-      <main id="main" tabIndex={-1}><Landing /></main>
+      <main id="main" tabIndex={-1}><Suspense fallback={<RouteLoadingFallback />}><Landing /></Suspense></main>
       {botMounted && <Suspense fallback={null}><QuorlythBot initialOpen={botInitialOpen} openRequest={botOpenRequest} voiceRequest={botVoiceRequest} initialPrompt={botInitialPrompt} promptRequest={botPromptRequest} fullPage={false} onClose={() => { setBotInitialOpen(false); nav(botReturnToRef.current || '/work', { replace: true }) }} /></Suspense>}
     </>
   )
@@ -372,11 +372,11 @@ export default function App() {
     <>
       <a className="skip-link" href="#main">Skip to main content</a>
       <div id="sp" />
-      {intro && loc.pathname !== '/bot' && <Intro replay={replay} onDone={() => {
+      {intro && loc.pathname !== '/bot' && <Suspense fallback={null}><Intro replay={replay} onDone={() => {
         setIntro(false)
         try { localStorage.setItem('qintro', '1') } catch {}
         try { sessionStorage.setItem('qintro', '1') } catch {}
-      }} />}
+      }} /></Suspense>}
       {(a.me || a.demo) && (!a.me || a.demo || (a.dataReady && a.platformRolesReady)) && <Suspense fallback={null}><AutomationRuntime /></Suspense>}
       {appNavigation}
       {a.demo && <div className="demo-banner" role="status"><span><b>Interactive demo</b><small>Sample data only · changes reset when you leave</small></span><div><button className="chip" onClick={async () => { await a.exitDemo(); nav('/signin', { replace: true }) }}>Sign in</button>{' '}<button className="chip" onClick={async () => { try { await a.signOut(); nav('/signin', { replace: true }) } catch (error: any) { a.toast(error?.message || 'Could not sign out. Please try again.') } }}>Sign out</button>{' '}<button className="chip" onClick={async () => { await a.exitDemo(); nav('/') }}>Exit demo</button></div></div>}
