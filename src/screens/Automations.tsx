@@ -753,6 +753,26 @@ function AutomationWorkspace() {
             if (!projectOptions.some(project => project.id === projectId)) throw new Error('Choose the exact project to receive this team message.')
             return { id, type, title: String(raw.title || ACTION_INFO.send_team_message.title).trim().slice(0,100), projectId, message: String(raw.message || '{{workflow.name}}: {{event.title}}').trim().slice(0,320), recipientIds: [] }
           }
+          if (type === 'http_request') {
+            const connectionId = String(raw.connectionId || '').trim()
+            if (!apiConnections.some(item => item.id === connectionId)) throw new Error('Choose an exact saved API connection in the Connections section before building an API request.')
+            const method = String(raw.httpMethod || 'GET').toUpperCase()
+            if (!['GET','POST','PUT','PATCH','DELETE'].includes(method)) throw new Error('Quorlyth proposed an unsupported API request method.')
+            const path = String(raw.httpPath || '/').trim()
+            if (!path.startsWith('/') || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) throw new Error('Quorlyth must use a path on the saved API connection.')
+            const httpBody = String(raw.httpBody || '').trim()
+            if (httpBody && ['POST','PUT','PATCH'].includes(method)) {
+              try { JSON.parse(httpBody) } catch { throw new Error('Quorlyth returned an invalid JSON request body. Edit the request or try again.') }
+            }
+            return { id, type, title: String(raw.title || ACTION_INFO.http_request.title).trim().slice(0,100), connectionId, httpMethod: method as WorkflowAction['httpMethod'], httpPath: path, httpBody }
+          }
+          if (type === 'send_team_message') {
+            const projectId = String(raw.projectId || (projectOptions.length === 1 ? projectOptions[0].id : '')).trim()
+            if (!projectOptions.some(project => project.id === projectId)) throw new Error('Choose the exact project to receive this team message.')
+            const message = String(raw.message || '{{workflow.name}}: {{event.title}}').trim().slice(0,320)
+            if (!message) throw new Error('Write the message for the project team.')
+            return { id, type, title: String(raw.title || ACTION_INFO.send_team_message.title).trim().slice(0,100), projectId, message, recipientIds: [] }
+          }
           if (type === 'webhook') {
             const url = String(raw.url || '').trim()
             if (!isSafeWorkflowWebhookUrl(url)) throw new Error('To connect an external service, include its exact public HTTPS webhook URL. Quorlyth will not guess or invent a connection.')
