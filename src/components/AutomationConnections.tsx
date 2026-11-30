@@ -1,11 +1,13 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { useApp } from '../data/AppProvider'
 import { automationConnectionRequest, loadAutomationApiConnections, type AutomationApiConnection } from '../lib/automationConnections'
+import { loadSocialAccounts, socialAccountsRequest } from '../lib/socialAccounts'
 
 export function AutomationConnections({ onChange }: { onChange?: (connections: AutomationApiConnection[]) => void }) {
   const app = useApp()
   const [connections, setConnections] = useState<AutomationApiConnection[]>([])
   const [loading, setLoading] = useState(true)
+  const [oauthConfigured, setOauthConfigured] = useState({ google: false, slack: false, github: false })
   const [showForm, setShowForm] = useState(false)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -25,9 +27,18 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
       return
     }
     try {
-      const result = await loadAutomationApiConnections(app.backend)
-      setConnections(result.connections || [])
-      onChange?.(result.connections || [])
+      const [result, accountSetup] = await Promise.all([
+        loadAutomationApiConnections(app.backend),
+        loadSocialAccounts(app.backend),
+      ])
+      const available = result.connections || []
+      setConnections(available)
+      setOauthConfigured({
+        google: !!accountSetup.providerConfigured?.google,
+        slack: !!accountSetup.providerConfigured?.slack,
+        github: !!accountSetup.providerConfigured?.github,
+      })
+      onChange?.(available)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not load your connected apps.')
     } finally {
@@ -146,6 +157,21 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
     }
   }
 
+  async function connectOAuth(provider: 'google' | 'slack' | 'github') {
+    setBusy('oauth:' + provider)
+    setError('')
+    setNotice('')
+    try {
+      if (!oauthConfigured[provider]) throw new Error('This app has not been configured by the Quorlyth platform owner yet. Open Settings → Connected app accounts to finish the one-time setup.')
+      const result = await socialAccountsRequest<{ authUrl?: string }>(app.backend, { action: 'start', provider })
+      if (!result.authUrl || !/^https:\/\//i.test(result.authUrl)) throw new Error('The provider returned an invalid sign-in address.')
+      window.location.assign(result.authUrl)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not start account authorization.')
+      setBusy('')
+    }
+  }
+
   async function disconnect(connection: AutomationApiConnection) {
     if (!window.confirm('Remove "' + connection.name + '" and permanently delete its saved API secret? Workflows using it will need another connection before they can run.')) return
     setBusy('delete:' + connection.id)
@@ -181,13 +207,38 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
     {error && <p className="wa-error" role="alert">{error}</p>}
     {notice && <p className="wa-api-notice" role="status">{notice}</p>}
 
+    <div className="wa-api-oauth-section">
+      <div className="wa-api-oauth-heading">
+        <strong>Connect with your account</strong>
+        <p>Choose a service and sign in on its own website. Quorlyth never asks for your Google, Slack or GitHub password.</p>
+      </div>
+      <div className="wa-api-oauth-list">
+        {([
+          { id: 'google' as const, label: 'Google Workspace', detail: 'Gmail and Google Sheets access' },
+          { id: 'slack' as const, label: 'Slack', detail: 'Send messages through a connected workspace' },
+          { id: 'github' as const, label: 'GitHub', detail: 'Use repositories and account data in workflows' },
+        ]).map(provider => {
+          const saved = connections.find(connection => connection.source === 'oauth' && connection.provider === provider.id)
+          const connecting = busy === 'oauth:' + provider.id
+          return <article className="wa-api-oauth-card" key={provider.id}>
+            <div><strong>{provider.label}</strong><small>{provider.detail}</small></div>
+            {saved
+              ? <span className="wa-api-oauth-connected">Connected</span>
+              : <button type="button" className="btn p" disabled={!!busy || !oauthConfigured[provider.id]} title={!oauthConfigured[provider.id] ? 'The platform owner must configure this provider app once.' : 'Continue to the provider to approve access.'} onClick={() => void connectOAuth(provider.id)}>{connecting ? 'Opening…' : oauthConfigured[provider.id] ? 'Connect' : 'Setup needed'}</button>}
+          </article>
+        })}
+      </div>
+      <p className="wa-api-oauth-foot">The platform owner configures each provider app once. After that, every user connects their own account with a normal provider sign-in and permission approval.</p>
+      <button type="button" className="btn" onClick={() => window.location.assign('/settings?tab=social')}>Manage connected app setup</button>
+    </div>
+
     {connections.length ? <div className="wa-api-connection-list">
       {connections.map(connection => <article className="wa-api-connection" key={connection.id}>
         <span className="wa-api-connection-icon">API</span>
         <div className="wa-api-connection-copy">
           <strong>{connection.name}</strong>
           <small>{connection.base_url}</small>
-          <span>{connection.auth_header_name} authentication · Encrypted</span>
+          <span>{connection.source === 'oauth' ? 'Authorised with ' + (connection.provider || 'the provider') + ' · Token encrypted' : connection.auth_header_name + ' authentication · Encrypted'}</span>
         </div>
         <div className="wa-api-connection-actions">
           <button type="button" className="btn" disabled={!!busy} onClick={() => void testConnection(connection)}>{busy === 'test:' + connection.id ? 'Checking…' : 'Test'}</button>
@@ -214,7 +265,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
     </form>}
 
     <div className="wa-api-native-note">
-      <div><strong>Native social connections</strong><p>X, LinkedIn, Facebook Pages, Instagram and Pinterest use their own secure sign-in flow.</p></div>
+      <div><strong>Other native account connections</strong><p>X, LinkedIn, Facebook Pages, Instagram and Pinterest are also supported through their provider sign-in flow.</p></div>
       <button type="button" className="btn" onClick={() => window.location.assign('/settings?tab=social')}>Manage social accounts</button>
     </div>
   </section>
