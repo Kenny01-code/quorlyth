@@ -376,7 +376,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
   const theme = 'pearl'
   // Keep the voice orb out of ordinary chat and transcript playback. Live Talk
   // gets a dedicated dock; the robot preference still controls Voice Studio.
-  const orbVisible = bs.robot && (!!live || speechState === 'playing' || voiceStudioSpeaking)
+  const orbVisible = bs.robot && !live && (speechState === 'playing' || voiceStudioSpeaking)
   const narrow = mode === 'compact' || viewportNarrow || (mode === 'custom' && !!size && size.w <= 900)
   const wide = !narrow
   const closeSidebar = () => {
