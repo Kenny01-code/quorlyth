@@ -147,7 +147,7 @@ test('heavy feature styles are split from the initial global stylesheet', async 
   assert.match(automations, /styles\/automations\.css/)
 })
 
-test('QuorlythBot pearl orb keeps the Three.js renderer lazy-loaded outside the bot chunk', async () => {
+test('the Three.js orb renderer remains lazy and is not imported by the main Bot chat', async () => {
   const [config, themes, orb3d, orb, bot] = await Promise.all([
     readSource('src/bot/config.ts'),
     readSource('src/bot/robot-themes.ts'),
@@ -160,8 +160,9 @@ test('QuorlythBot pearl orb keeps the Three.js renderer lazy-loaded outside the 
   assert.match(themes, /export const THEMES/)
   assert.match(orb3d, /from ["']three["']/)
   assert.match(orb, /import\('\.\/orb3d'\)/)
-  assert.match(bot, /import \{ Orb \} from '\.\/Orb'/)
-  assert.match(bot, /<Orb\s+ref=\{robot\}\s+theme=\{theme\}/)
+  assert.doesNotMatch(bot, /import \{ Orb \} from '\.\/Orb'/)
+  assert.doesNotMatch(bot, /<Orb/)
+  assert.match(bot, /import \{ BotViews \} from '\.\/views'/)
   assert.doesNotMatch(bot, /from ["']\.\/orb3d["']/)
 })
 
@@ -281,16 +282,16 @@ test('QuorlythBot private chats are scoped to the current account during render'
   assert.doesNotMatch(botData, /setDocs\(/)
 })
 
-test('the 3D bot animation loop pauses when its view is inactive', async () => {
+test('the Robot Studio 3D animation loop pauses when its view or tab is inactive', async () => {
   const [robot, renderer, bot] = await Promise.all([
     readSource('src/bot/Robot.tsx'),
     readSource('src/bot/robot3d.ts'),
-    readSource('src/bot/QuorlythBot.tsx'),
+    readSource('src/bot/RobotStudio.tsx'),
   ])
   assert.match(robot, /active\?: boolean/)
   assert.match(renderer, /active:function\(v\)/)
   assert.match(renderer, /alive&&active&&document\.visibilityState/)
-  assert.match(bot, /active=\{!minimized/)
+  assert.match(bot, /<Robot ref=\{robot\} theme=\{selectedTheme\} drag active defer/)
 })
 
 test('QuorlythBot keeps a readable sidebar width and a lower GPU pixel ratio', async () => {
