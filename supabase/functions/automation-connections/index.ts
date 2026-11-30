@@ -259,9 +259,34 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (action === "list") {
-      const { data, error } = await admin.rpc("list_automation_api_connections", { p_user_id: user.id });
-      if (error) throw new Error("Could not load your saved API connections.");
-      return reply(req, 200, { ok: true, connections: data || [] });
+      const [apiResult, oauthResult] = await Promise.all([
+        admin.rpc("list_automation_api_connections", { p_user_id: user.id }),
+        admin.rpc("list_social_connections", { p_user_id: user.id }),
+      ]);
+      if (apiResult.error) throw new Error("Could not load your saved API connections.");
+      if (oauthResult.error) throw new Error("Could not load your authorised app connections.");
+      const apiConnections = (apiResult.data || []).map((row: Json) => ({ ...row, source: "api" }));
+      const oauthHosts: Record<string, string> = {
+        google: "https://www.googleapis.com",
+        slack: "https://slack.com",
+        github: "https://api.github.com",
+      };
+      const oauthLabels: Record<string, string> = { google: "Google Workspace", slack: "Slack", github: "GitHub" };
+      const oauthConnections = (oauthResult.data || [])
+        .filter((row: Json) => Object.prototype.hasOwnProperty.call(oauthHosts, String(row.provider)))
+        .map((row: Json) => ({
+          id: row.connection_id,
+          name: oauthLabels[row.provider] + " · " + String(row.account_name || row.username || "Connected account"),
+          base_url: oauthHosts[row.provider],
+          auth_header_name: "Authorization",
+          auth_prefix: "Bearer ",
+          status: "connected",
+          created_at: row.connected_at,
+          last_used_at: null,
+          source: "oauth",
+          provider: row.provider,
+        }));
+      return reply(req, 200, { ok: true, connections: [...apiConnections,...oauthConnections] });
     }
     if (action === "create") {
       const name = clean(body.name, 80);
@@ -288,7 +313,13 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f-]{36}$/i.test(connectionId)) throw new Error("Choose a valid saved API connection.");
       const { data, error } = await admin.rpc("delete_automation_api_connection", { p_user_id: user.id, p_connection_id: connectionId });
       if (error) throw new Error("Could not disconnect this API account securely.");
-      return reply(req, 200, { ok: true, disconnected: data === true });
+      if (data === true) return reply(req, 200, { ok: true, disconnected: true, source: "api" });
+      const { data: socialData, error: socialError } = await admin.rpc("delete_social_connection", {
+        p_user_id: user.id,
+        p_connection_id: connectionId,
+      });
+      if (socialError) throw new Error("Could not disconnect this authorised account securely.");
+      return reply(req, 200, { ok: true, disconnected: socialData === true, source: "oauth" });
     }
     if (action === "request") {
       const result = await sendApiRequest(admin, user.id, body);
