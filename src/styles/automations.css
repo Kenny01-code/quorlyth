@@ -300,3 +300,40 @@
   .wa-action-title-row{gap:8px}
   .wa-action-title-row .wa-node-kind{min-width:0}
 }
+
+
+/* Low-friction app connections and secure API credentials. */
+.wa-api-connections{display:grid;gap:14px;margin-top:16px;padding:18px;border:1px solid var(--line,rgba(240,234,217,.12));border-radius:18px;background:rgba(255,255,255,.018)}
+.wa-api-connections-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.wa-api-connections-head>div{max-width:620px}
+.wa-api-connections-head h3{margin:4px 0 6px;color:var(--text,#f0ead9);font-size:18px}
+.wa-api-connections-head p:not(.wa-eyebrow){margin:0;color:var(--muted,rgba(240,234,217,.64));font-size:12px;line-height:1.65}
+.wa-api-connection-list{display:grid;gap:8px}
+.wa-api-connection{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border:1px solid rgba(240,234,217,.1);border-radius:13px;background:rgba(255,255,255,.025)}
+.wa-api-connection-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:11px;background:rgba(249,115,22,.12);color:#ffad78;font-size:10px;font-weight:800;letter-spacing:.04em}
+.wa-api-connection-copy{display:grid;gap:3px;min-width:0;flex:1}
+.wa-api-connection-copy strong{color:var(--text,#f0ead9);font-size:12px}
+.wa-api-connection-copy small{overflow-wrap:anywhere;color:var(--muted,rgba(240,234,217,.6));font-size:10px}
+.wa-api-connection-copy span{color:#e6a982;font-size:10px}
+.wa-api-connection-actions{display:flex;gap:7px;flex-wrap:wrap}
+.wa-api-connection-actions .btn{min-height:31px;padding:6px 9px;font-size:10px}
+.wa-api-disconnect{color:#efa18f!important;border-color:rgba(239,110,90,.25)!important}
+.wa-api-empty{padding:12px 14px;border:1px dashed rgba(240,234,217,.18);border-radius:12px;color:var(--muted,rgba(240,234,217,.6));font-size:11px;line-height:1.6}
+.wa-api-connect-form{display:grid;gap:12px;padding:15px;border:1px solid rgba(249,115,22,.25);border-radius:14px;background:rgba(249,115,22,.045)}
+.wa-api-connect-form>div:first-child{display:grid;gap:4px}
+.wa-api-connect-form>div:first-child strong{color:var(--text,#f0ead9);font-size:13px}
+.wa-api-connect-form>div:first-child p{margin:0;color:var(--muted,rgba(240,234,217,.65));font-size:10px;line-height:1.6}
+.wa-api-connect-form label{display:grid;gap:6px;min-width:0}
+.wa-api-connect-form label>span{color:var(--text,#f0ead9);font-size:10px;font-weight:650}
+.wa-api-connect-form input,.wa-api-connect-form select{width:100%;min-height:39px;padding:9px 11px;border:1px solid rgba(240,234,217,.17);border-radius:9px;background:rgba(0,0,0,.18);color:var(--text,#f0ead9);font:inherit;font-size:11px}
+.wa-api-connect-form input::placeholder{color:rgba(240,234,217,.35)}
+.wa-api-connect-form label small{color:var(--muted,rgba(240,234,217,.55));font-size:9px;line-height:1.5}
+.wa-api-auth-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wa-api-connect-footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.wa-api-notice{margin:0;padding:10px 12px;border:1px solid rgba(82,185,133,.25);border-radius:10px;background:rgba(82,185,133,.06);color:#a9dfc0;font-size:10px;line-height:1.5}
+.wa-api-native-note{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:13px;border-top:1px solid rgba(240,234,217,.1)}
+.wa-api-native-note>div{display:grid;gap:4px}
+.wa-api-native-note strong{color:var(--text,#f0ead9);font-size:11px}
+.wa-api-native-note p{margin:0;color:var(--muted,rgba(240,234,217,.6));font-size:10px;line-height:1.5}
+.wa-api-native-note .btn{min-height:32px;padding:7px 10px;font-size:10px}
+@media(max-width:620px){.wa-api-connection{align-items:flex-start;flex-wrap:wrap}.wa-api-connection-copy{flex-basis:calc(100% - 54px)}.wa-api-connection-actions{width:100%;padding-left:50px}.wa-api-auth-row{grid-template-columns:1fr}}
