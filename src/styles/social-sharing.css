@@ -116,7 +116,6 @@
 
 /* Real social brand SVGs used by connected accounts and share targets. */
 .q-brand-svg { display:block; flex:none; width:17px; height:17px; fill:currentColor; }
-.q-brand-svg-x,
 .q-brand-svg-threads,
 .q-brand-svg-tiktok { color:#fff; }
 .q-brand-svg-linkedin { color:#0a66c2; }
@@ -142,7 +141,15 @@
 /* Official provider marks rendered as inline SVG paths, not generic icon substitutes. */
 .q-brand-svg-google {color:#4285F4}
 .q-brand-svg-slack {color:#36C5F0}
-.q-brand-svg-github {color:#F5F3F0}
+.q-brand-svg-x,
+.q-brand-svg-github {
+  color:#080807!important;
+  fill:#080807!important;
+  background:#FFFCF6;
+  border:1px solid rgba(25,18,12,.16);
+  border-radius:6px;
+  padding:3px;
+}
 .q-brand-svg-discord {color:#5865F2}
 .q-brand-svg-hubspot {color:#FF7A59}
 .q-brand-svg-airtable {color:#18BFFF}
