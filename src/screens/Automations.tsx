@@ -599,7 +599,7 @@ function AutomationWorkspace() {
       { id: 'notify', title: ACTION_INFO.notify.title, description: ACTION_INFO.notify.description },
       { id: 'create_task', title: ACTION_INFO.create_task.title, description: ACTION_INFO.create_task.description, required_configuration: 'An exact workspace selected by the user.' },
       { id: 'webhook', title: ACTION_INFO.webhook.title, description: ACTION_INFO.webhook.description, required_configuration: 'An exact public HTTPS endpoint supplied by the user. Never invent URLs.' },
-      ...(apiConnections.length ? [{ id: 'http_request', title: ACTION_INFO.http_request.title, description: ACTION_INFO.http_request.description, required_configuration: 'Use an exact saved connection ID from connected_api_services; select a valid HTTP method, path and JSON request body.' }] : []),
+      ...(apiConnections.length ? [{ id: 'http_request', title: ACTION_INFO.http_request.title, description: 'For everyday users, send a Slack message or a Gmail email with simple fields. Advanced users can also call a connected service API.', native_messaging: { slack: apiConnections.filter(connection => connection.provider === 'slack' && connection.source === 'oauth').map(connection => ({ id: connection.id, name: connection.name })), gmail: apiConnections.filter(connection => connection.provider === 'google' && connection.source === 'oauth').map(connection => ({ id: connection.id, name: connection.name })) }, required_configuration: 'For Slack set nativeAction=slack_message and use a saved Slack connection, nativeChannel and message. For Gmail set nativeAction=gmail_email and use a saved Google connection, emailTo, emailSubject and emailBody. Otherwise use an exact saved API connection for a custom request.' }] : []),
       ...(manageableProjects.length ? [{ id: 'send_team_message', title: ACTION_INFO.send_team_message.title, description: ACTION_INFO.send_team_message.description, required_configuration: 'Use an exact project ID from available_workspaces and a short message.' }] : []),
     ]
     if (publishableSocialConnections.length) availableActions.push({ id: 'publish_social', title: ACTION_INFO.publish_social.title, description: ACTION_INFO.publish_social.description, required_configuration: 'Use one exact connected account. Instagram and Pinterest also require a public image URL; Pinterest requires a board.' })
@@ -663,6 +663,9 @@ function AutomationWorkspace() {
           'actions must contain between one and ' + MAX_WORKFLOW_ACTIONS + ' action objects. Supported types: notify, create_task, webhook, publish_social, http_request and send_team_message when their required connection or project exists.',
           'Use no more than ' + MAX_WORKFLOW_WEBHOOKS + ' webhook actions and ' + MAX_WORKFLOW_PUBLISH_ACTIONS + ' social publishing actions in one workflow.',
           'For create_task, projectId must be an exact id from available_workspaces and the user must have explicitly chosen it, unless exactly one managed workspace exists. If no exact workspace choice is available, use notify instead.',
+          'For Slack messaging, use http_request with nativeAction=slack_message, an exact Slack connection id from connected_api_services, a channel name and a message. Never invent a connection or channel name.',
+          'For Gmail email, use http_request with nativeAction=gmail_email, an exact Google connection id, recipient email addresses, emailSubject and emailBody. Never invent email recipients.',
+          'For custom API requests, omit nativeAction and use an exact API connection id, path, method and valid JSON body.',
           'For webhook, url must be copied exactly from the user request and pass public HTTPS validation. If none is provided, do not fabricate one.',
           'Use only the supplied triggers and actions. Never invent ids, projects, permissions, URLs, webhook endpoints, recipients, or facts.',
           'Use event placeholders only where supported: {{event.title}}, {{event.body}}, {{event.summary}}, {{event.deadline}}, {{event.deadlineAt}}, {{event.entityType}}, {{workflow.name}}.',
@@ -767,8 +770,28 @@ function AutomationWorkspace() {
             return { id, type, title: String(raw.title || ACTION_INFO.publish_social.title).trim().slice(0, 100), connectionId: connection.connection_id, provider: connection.provider, text, link, mediaUrl, boardId }
           }
           if (type === 'http_request') {
+            const nativeAction = String(raw.nativeAction || '').trim()
+            if (nativeAction === 'slack_message') {
+              const connectionId = String(raw.connectionId || '').trim()
+              const connection = apiConnections.find(item => item.id === connectionId && item.provider === 'slack' && item.source === 'oauth')
+              if (!connection) throw new Error('Choose an exact connected Slack workspace in the Connections section.')
+              const nativeChannel = String(raw.nativeChannel || '').trim()
+              const message = String(raw.message || '{{event.title}}').trim().slice(0,4000)
+              if (!nativeChannel || !message) throw new Error('Quorlyth needs a Slack channel and message.')
+              return { id, type, title: String(raw.title || 'Send a Slack message').trim().slice(0,100), connectionId, nativeAction: 'slack_message', nativeChannel, message }
+            }
+            if (nativeAction === 'gmail_email') {
+              const connectionId = String(raw.connectionId || '').trim()
+              const connection = apiConnections.find(item => item.id === connectionId && item.provider === 'google' && item.source === 'oauth')
+              if (!connection) throw new Error('Choose an exact connected Google account in the Connections section.')
+              const emailTo = String(raw.emailTo || '').trim()
+              const emailSubject = String(raw.emailSubject || '{{event.title}}').trim()
+              const emailBody = String(raw.emailBody || '{{event.body}}').trim()
+              if (!emailTo || !emailSubject || !emailBody) throw new Error('Quorlyth needs recipients, an email subject and a message.')
+              return { id, type, title: String(raw.title || 'Send an email with Gmail').trim().slice(0,100), connectionId, nativeAction: 'gmail_email', emailTo, emailSubject, emailBody }
+            }
             const connectionId = String(raw.connectionId || '').trim()
-            if (!apiConnections.some(item => item.id === connectionId)) throw new Error('Choose an exact saved API connection in the Connections section before building an API request.')
+            if (!apiConnections.some(item => item.id === connectionId && item.source !== 'oauth')) throw new Error('Choose an exact saved API-key connection in the Connections section before building a custom API request.')
             const method = String(raw.httpMethod || 'GET').toUpperCase()
             if (!['GET','POST','PUT','PATCH','DELETE'].includes(method)) throw new Error('Quorlyth proposed an unsupported API request method.')
             const path = String(raw.httpPath || '/').trim()
