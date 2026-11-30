@@ -200,7 +200,8 @@ function decodeEntities(value) {
 }
 
 function attribute(tag, name) {
-  const match = tag.match(new RegExp('(?:^|\\s)' + name + '\\s*=\\s*(?:"([^"]*)"|\\'([^\\']*)\\'|([^\\s>]+))', 'i'))
+  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\  const match = tag.match(new RegExp('(?:^|\\s)' + name + '\\s*=\\s*(?:"([^"]*)"|\\'([^\\']*)\\'|([^\\s>]+))', 'i'))')
+  const match = tag.match(new RegExp(`(?:^|\\s)${escapedName}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'))
   return match ? decodeEntities(match[1] ?? match[2] ?? match[3] ?? '') : ''
 }
 

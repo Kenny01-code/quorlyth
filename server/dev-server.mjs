@@ -2,6 +2,7 @@
 import http from 'node:http'
 import fs from 'node:fs'
 import { chat, json, realtimeSession, speak, speakElevenLabs, speakElevenLabsStream, speakStream } from './openai.mjs'
+import { linkPreview } from './link-preview.mjs'
 
 // load .env without any extra package
 if (fs.existsSync('.env')) {
@@ -11,13 +12,14 @@ if (fs.existsSync('.env')) {
   }
 }
 
-const routes = { '/api/chat': chat, '/api/json': json, '/api/realtime-session': realtimeSession, '/api/speak': speak, '/api/speak-eleven': speakElevenLabs, '/api/speak-eleven-stream': speakElevenLabsStream, '/api/speak-stream': speakStream }
+const routes = { '/api/chat': chat, '/api/json': json, '/api/link-preview': linkPreview, '/api/realtime-session': realtimeSession, '/api/speak': speak, '/api/speak-eleven': speakElevenLabs, '/api/speak-eleven-stream': speakElevenLabsStream, '/api/speak-stream': speakStream }
 http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end() }
-  const h = routes[(req.url || '').split('?')[0]]
-  if (req.method === 'POST' && h) return h(req, res)
+  const path = (req.url || '').split('?')[0]
+  const h = routes[path]
+  if ((req.method === 'POST' && path !== '/api/link-preview' && h) || (req.method === 'GET' && path === '/api/link-preview')) return h(req, res)
   res.statusCode = 404
   res.end('Not found')
 }).listen(8787, () => console.log('Quorlyth AI server on http://localhost:8787' + (process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY ? '' : '  (add GEMINI_API_KEY or OPENAI_API_KEY)')))
