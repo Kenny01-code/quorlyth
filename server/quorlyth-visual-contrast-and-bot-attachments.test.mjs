@@ -26,18 +26,19 @@ test('My Projects summary is white and legible while project cards keep their ow
   assert.match(styles, /\.sw-project-card :is\(h3,h4,strong,b\)[^]*color:#171310!important/)
 })
 
-test('Community milestone outcomes use white text and bright orange timeline icons on the dark board', async () => {
+test('Community milestone outcome cards use black writeups on warm light surfaces', async () => {
   const [styles, shared] = await Promise.all([
     source('src/styles/precision-contrast-polish.css'),
     source('src/styles/sitewide-contrast-contract.css'),
   ])
-  const finalRule = styles.slice(styles.lastIndexOf('/* Final milestone contrast contract'))
-  const sharedRule = shared.slice(shared.lastIndexOf('/* Final dark-canvas milestone contract'))
-  assert.match(finalRule, /color:#FFFFFF!important/)
-  assert.match(finalRule, /color:#E9E2D9!important/)
-  assert.match(finalRule, /color:#F3A06E!important/)
-  assert.match(sharedRule, /color:#FFFFFF!important/)
-  assert.match(sharedRule, /color:#F3A06E!important/)
+  const finalRule = styles.slice(styles.lastIndexOf('/* Final light-card milestone contract'))
+  const sharedRule = shared.slice(shared.lastIndexOf('/* Final light-card milestone contract'))
+  assert.match(finalRule, /color:#080807!important/)
+  assert.match(finalRule, /color:#211A17!important/)
+  assert.match(finalRule, /background:linear-gradient\(145deg,#FFFCF6 0%,#F3EADD 100%\)!important/)
+  assert.match(finalRule, /\.ql-milestone-marker>span :is\(\.quorlyth-glyph,\.qth-glyph,svg\)[\s\S]*?color:#211512!important/)
+  assert.match(sharedRule, /color:#080807!important/)
+  assert.match(sharedRule, /background:linear-gradient\(145deg,#FFFCF6 0%,#F3EADD 100%\)!important/)
 })
 
 test('QuorlythBot plus opens real attachments and message types preserve metadata', async () => {
