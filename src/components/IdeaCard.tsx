@@ -8,6 +8,7 @@ import { when } from '../lib/util'
 import { PromotionPreview } from './PromotionPreview'
 import { isIdeaVideo } from '../lib/ideaMedia'
 import { ImageLightbox } from './ImageLightbox'
+import { LinkPreviewList } from './LinkPreview'
 
 export function Tags({ tags }: { tags?: string[] }) {
   if (!tags?.length) return null
@@ -89,6 +90,7 @@ export function IdeaCard({ idea, extra }: { idea: Idea; extra?: React.ReactNode 
         </div>
         <h3 className="idea-card-title" style={{ fontSize: 20, fontWeight: 500, letterSpacing: '-.02em' }}>{idea.title}</h3>
         <p className="idea-feed-writeup" style={{ color: '#000000' }}>{previewBody}</p>
+        <LinkPreviewList text={body} compact />
         <IdeaMediaGallery idea={idea} compact />
         <Tags tags={idea.tags} />
         <div className="f"><span><Icon name="support" size={16} />{a.votesOf(idea.id)}</span><span>{a.nm(idea.authorId).split(' ')[0]}, {when(idea.at)}</span></div>

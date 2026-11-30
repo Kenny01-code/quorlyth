@@ -14,6 +14,7 @@ import { useDraftState } from '../lib/useDraftState'
 import { PromotionPreview } from '../components/PromotionPreview'
 import { ShareCard } from '../components/ShareCard'
 import { DiscussionThread } from '../components/DiscussionThread'
+import { LinkPreviewList } from '../components/LinkPreview'
 
 export function IdeaPage() {
   return <Gate><Inner /></Gate>
@@ -230,6 +231,7 @@ function Inner() {
           {replyTo && <div className="chip" style={{ marginTop: 14, display: 'inline-flex', gap: 8 }}>Replying to {a.nm(comments.find(comment => comment.id === replyTo)?.authorId || '')} <button type="button" className="lk" onClick={() => setReplyTo(null)}>Cancel</button></div>}
           <div className="discussion-reply-compose">
             <label className="field"><span>Reply</span><textarea id="idea-discussion-reply" value={text} maxLength={1000} onChange={e => updateReplyText(e.target.value, e.currentTarget.selectionStart ?? e.target.value.length)} rows={3} placeholder="Write a reply… Type @ to mention someone in this community." /></label>
+            <LinkPreviewList text={text} compact />
             {mentionOpen && <div className="discussion-mention-menu" role="listbox" aria-label="Community member mentions">
               {mentionLoading ? <p className="dim discussion-mention-status">Loading community members…</p>
                 : matchingCommunityMembers.length ? matchingCommunityMembers.map(person => <button key={person.id} type="button" role="option" aria-selected="false" className="discussion-mention-option" onMouseDown={event => event.preventDefault()} onClick={() => chooseMention(person.id)}><Av id={person.id} size={28} /><span><strong>{person.name}</strong><small>Member of {cname}</small></span><Icon name="at-sign" size={14} /></button>)

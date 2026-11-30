@@ -1,4 +1,5 @@
 import '../styles/evidence-preview.css'
+import { LinkPreviewCard } from './LinkPreview'
 import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -222,6 +223,7 @@ export function EvidencePreview({ url: rawUrl, name = 'Evidence', mimeType = '',
   const title = summary.trim() || name
   const label = ({ image: 'Image', video: 'Video', audio: 'Audio', pdf: 'PDF document', github: 'GitHub source', youtube: 'YouTube video', vimeo: 'Vimeo video', figma: 'Figma design', 'google-docs': 'Google document', notion: 'Notion page', loom: 'Loom recording', document: 'Document', link: 'Website' } as Record<string, string>)[type] || 'Evidence'
   const sourceBlocksEmbedding = ['notion', 'document', 'link'].includes(type)
+  const hasRichLinkPreview = ['github', 'youtube', 'vimeo', 'figma', 'google-docs', 'notion', 'loom', 'document', 'link'].includes(type)
   const showFrame = ['pdf', 'youtube', 'vimeo', 'figma', 'google-docs', 'notion', 'loom', 'document', 'link'].includes(type)
   const frameSrc = embed || parsed.href
   const githubData = githubPreview.data
@@ -244,6 +246,7 @@ export function EvidencePreview({ url: rawUrl, name = 'Evidence', mimeType = '',
         <strong title={title}>{title}</strong>
         <small>{host}</small>
       </div>
+      {hasRichLinkPreview && <LinkPreviewCard url={parsed.href} compact={compact} />}
       {!compact && type === 'image' && <button type="button" className="ql-evidence-preview__media ql-evidence-preview__media-button" onClick={event => { viewerOpenerRef.current = event.currentTarget; setViewerOpen(true) }} aria-label={'Preview ' + name + ' inside Quorlyth'}><img src={parsed.href} alt={name} loading="lazy" /></button>}
       {!compact && type === 'video' && <video className="ql-evidence-preview__media" controls preload="metadata" src={parsed.href}>Your browser cannot play this video.</video>}
       {!compact && type === 'audio' && <audio className="ql-evidence-preview__audio" controls preload="metadata" src={parsed.href}>Your browser cannot play this audio.</audio>}

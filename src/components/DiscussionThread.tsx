@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Av } from './ui'
 import { Icon } from '../lib/Icon'
 import { ChatAttachmentList } from './ChatMedia'
+import { LinkPreviewList } from './LinkPreview'
 import type { ChatAttachment } from './ChatMedia'
 import { when } from '../lib/util'
 import '../styles/discussion-thread.css'
@@ -60,7 +61,7 @@ export function DiscussionThread<T extends DiscussionEntry>({ comments, authorNa
               <span className="dim">{when(comment.at)}</span>
               {comment.parentId ? <span className="qth-discussion-entry__reply-label">In reply</span> : null}
             </div>
-            {comment.text && comment.text !== comment.poll?.question && <p className="q-writeup qth-discussion-entry__text">{comment.text}</p>}
+            {comment.text && comment.text !== comment.poll?.question && <><p className="q-writeup qth-discussion-entry__text">{comment.text}</p><LinkPreviewList text={comment.text} compact /></>}
             {comment.poll && <DiscussionPollCard
               commentId={comment.id}
               poll={comment.poll}
