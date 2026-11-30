@@ -184,15 +184,19 @@ function createGlowTexture() {
 export function orb3d(canvas: HTMLCanvasElement, options: OrbOptions = {}): OrbApi {
   const width = Math.max(1, canvas.clientWidth || 320)
   const height = Math.max(1, canvas.clientHeight || 220)
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
   const lowPowerDevice = window.matchMedia('(max-width: 760px)').matches
     || Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4
+    || connection?.saveData === true
+    || connection?.effectiveType === '2g'
+    || connection?.effectiveType === 'slow-2g'
   const renderer = new WebGLRenderer({
     canvas,
     antialias: !lowPowerDevice,
     alpha: true,
     powerPreference: lowPowerDevice ? 'low-power' : 'high-performance',
   })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPowerDevice ? 1 : 1.35))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPowerDevice ? 0.84 : 1.2))
   renderer.setSize(width, height, false)
   renderer.outputEncoding = sRGBEncoding
   renderer.toneMapping = ACESFilmicToneMapping
@@ -233,13 +237,15 @@ export function orb3d(canvas: HTMLCanvasElement, options: OrbOptions = {}): OrbA
     depthWrite: true,
   })
 
-  const orbGeometry = new SphereGeometry(1, 176, 144)
+  const geometryWidthSegments = lowPowerDevice ? 112 : 176
+  const geometryHeightSegments = lowPowerDevice ? 88 : 144
+  const orbGeometry = new SphereGeometry(1, geometryWidthSegments, geometryHeightSegments)
   const orb = new Mesh(orbGeometry, shader)
   root.add(orb)
 
   // A clear optical surface gives the same sphere a deeper polished-glass finish.
   const shell = new Mesh(
-    new SphereGeometry(1.022, 176, 144),
+    new SphereGeometry(1.022, geometryWidthSegments, geometryHeightSegments),
     new MeshPhysicalMaterial({
       color: 0xf1f5ff,
       roughness: 0.042,
@@ -360,7 +366,7 @@ export function orb3d(canvas: HTMLCanvasElement, options: OrbOptions = {}): OrbA
   function frame(now: number) {
     raf = 0
     if (!alive || !active || document.visibilityState === 'hidden') return
-    if (!reducedMotion && now - lastRender < (lowPowerDevice ? 1000 / 30 : 1000 / 60)) {
+    if (!reducedMotion && now - lastRender < (lowPowerDevice ? 1000 / 24 : 1000 / 60)) {
       schedule()
       return
     }
@@ -405,7 +411,7 @@ export function orb3d(canvas: HTMLCanvasElement, options: OrbOptions = {}): OrbA
     }
 
     renderer.render(scene, camera)
-    schedule()
+    if (!reducedMotion) schedule()
   }
 
   function setMode(next: typeof mode) {
