@@ -355,7 +355,9 @@ Deno.serve(async (req: Request) => {
         challenge = btoa(String.fromCharCode(...challengeBytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
       }
       const callback = PROJECT_URL.replace(/\/+$/g, "") + "/functions/v1/social-oauth-callback";
-      const returnTo = "https://quorlyth.vercel.app/settings?tab=social";
+      const returnTo = body.returnTo === "automations"
+        ? "https://quorlyth.vercel.app/automations"
+        : "https://quorlyth.vercel.app/settings?tab=social";
       const { error: stateError } = await admin.rpc("create_social_oauth_state", {
         p_state_hash: stateHash,
         p_user_id: user.id,
