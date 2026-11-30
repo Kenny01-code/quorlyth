@@ -4,14 +4,15 @@ import { readFile } from 'node:fs/promises'
 
 const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 
-test('QuorlythBot uses one compact black-white-orange chat surface and an orb under the composer', async () => {
+test('QuorlythBot uses one compact black-white-orange chat surface without an in-chat 3D orb', async () => {
   const [bot, chat] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/styles/bot-premium-chat.css'),
   ])
 
   assert.ok(bot.includes("view === 'chat' && 'qbot-chat-surface'"))
-  assert.ok(bot.includes("className={cn('qbot-voice-orb-under-composer'"))
+  assert.doesNotMatch(bot, /qbot-voice-orb-under-composer|<Orb/)
+  assert.ok(bot.includes("className={cn('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home')}"))
   assert.ok(bot.includes("theme = 'burnished'") || bot.includes("const theme = 'burnished'"))
   assert.ok(bot.includes("import '../styles/bot-premium-chat.css'"))
   assert.doesNotMatch(bot, /import ['"].*bot-(?:liquid-glass|obsidian-glass|redesign)\.css['"]/)
@@ -19,7 +20,8 @@ test('QuorlythBot uses one compact black-white-orange chat surface and an orb un
   assert.ok(chat.includes('.qbot-conversation.qbot-chat-surface'))
   assert.ok(chat.includes('.ast-in.qbot-reference-composer-home'))
   assert.ok(chat.includes('grid-template-rows: minmax(48px,auto)'))
-  assert.ok(chat.includes('.qbot-voice-orb-under-composer'))
+  assert.match(chat, /\.qbot-voice-orb-under-composer \{display:none!important\}/)
+  assert.match(chat, /transcript scrolls, composer stays at the bottom/)
   assert.ok(chat.includes('background: #080808 !important'))
   assert.ok(chat.includes('--qbot-orange: #d97736'))
   assert.ok(!chat.includes('qbot-composer-toolbar'))
