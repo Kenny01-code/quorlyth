@@ -7,7 +7,7 @@ const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 test('QuorlythBot sidebar toggle sits beside Close at the far-right of the header', async () => {
   const [bot, styles] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
-    source('src/styles/bot-premium-chat.css'),
+    source('src/styles/bot-ivory-contract.css'),
   ])
   const headerStart = bot.indexOf('<header className="bh"')
   const header = bot.slice(headerStart, bot.indexOf('</header>', headerStart))
@@ -16,8 +16,8 @@ test('QuorlythBot sidebar toggle sits beside Close at the far-right of the heade
   const menu = header.indexOf('sidebarToggleRef')
   const close = header.indexOf("aria-label={fullPage ? 'Return to Quorlyth' : 'Close'}")
   assert.ok(title >= 0 && actions > title && menu > actions && close > menu)
-  assert.ok(styles.includes('justify-content: flex-end !important'))
-  assert.ok(styles.includes('margin-left: auto !important'))
+  assert.ok(styles.includes('justify-content:flex-end!important'))
+  assert.ok(styles.includes('margin-left:auto!important'))
   assert.ok(styles.includes('.bha > .bib'))
 })
 
