@@ -4,7 +4,7 @@ import { SocialBrandIcon } from './SocialBrandIcon'
 import { useApp } from '../data/AppProvider'
 import { loadSocialAccounts, socialAccountsRequest, type SocialConnection } from '../lib/socialAccounts'
 
-type OAuthProvider = 'x' | 'linkedin' | 'meta' | 'pinterest'
+type OAuthProvider = 'x' | 'linkedin' | 'meta' | 'pinterest' | 'google' | 'slack' | 'github'
 type ConfigDraft = { clientId: string; clientSecret: string }
 type ProviderInfo = {
   id: OAuthProvider
@@ -43,6 +43,27 @@ const PROVIDERS: ProviderInfo[] = [
     scopes: 'boards:read, boards:write, pins:read, pins:write, user_accounts:read',
     products: 'Pinterest developer app with Pins API access.',
   },
+  {
+    id: 'google',
+    label: 'Google Workspace',
+    description: 'Connect Gmail and Google Sheets for authorised workflow actions.',
+    scopes: 'openid, email, profile, https://www.googleapis.com/auth/gmail.send, https://www.googleapis.com/auth/spreadsheets, https://www.googleapis.com/auth/drive.file',
+    products: 'Google Cloud OAuth app. Configure the callback URL below and enable Gmail API, Google Sheets API and Google Drive API.',
+  },
+  {
+    id: 'slack',
+    label: 'Slack',
+    description: 'Send messages to channels where your connected Slack app is installed.',
+    scopes: 'chat:write, chat:write.public, channels:read, groups:read, users:read',
+    products: 'Slack app with OAuth & Permissions enabled. Add the Bot Token Scopes shown here.',
+  },
+  {
+    id: 'github',
+    label: 'GitHub',
+    description: 'Connect repositories and perform authorised GitHub workflow actions.',
+    scopes: 'read:user, user:email, repo',
+    products: 'GitHub OAuth App with this exact callback URL. The repo scope grants access to private repositories.',
+  },
 ]
 
 const REDIRECT_URI = 'https://tujvptxjmkihwrqbqmyk.supabase.co/functions/v1/social-oauth-callback'
@@ -51,6 +72,9 @@ const EMPTY_CONFIGS: Record<OAuthProvider, ConfigDraft> = {
   linkedin: { clientId: '', clientSecret: '' },
   meta: { clientId: '', clientSecret: '' },
   pinterest: { clientId: '', clientSecret: '' },
+  google: { clientId: '', clientSecret: '' },
+  slack: { clientId: '', clientSecret: '' },
+  github: { clientId: '', clientSecret: '' },
 }
 
 const providerLabel = (provider: string) => ({
@@ -59,13 +83,16 @@ const providerLabel = (provider: string) => ({
   facebook: 'Facebook Page',
   instagram: 'Instagram',
   pinterest: 'Pinterest',
+  google: 'Google Workspace',
+  slack: 'Slack',
+  github: 'GitHub',
 }[provider] || provider)
 
 export function SocialAccountsSettings() {
   const a = useApp()
   const [connections, setConnections] = useState<SocialConnection[]>([])
   const [configured, setConfigured] = useState<Record<OAuthProvider, boolean>>({
-    x: false, linkedin: false, meta: false, pinterest: false,
+    x: false, linkedin: false, meta: false, pinterest: false, google: false, slack: false, github: false,
   })
   const [drafts, setDrafts] = useState(EMPTY_CONFIGS)
   const [loading, setLoading] = useState(true)
@@ -87,6 +114,9 @@ export function SocialAccountsSettings() {
         linkedin: !!result.providerConfigured?.linkedin,
         meta: !!result.providerConfigured?.meta,
         pinterest: !!result.providerConfigured?.pinterest,
+        google: !!result.providerConfigured?.google,
+        slack: !!result.providerConfigured?.slack,
+        github: !!result.providerConfigured?.github,
       })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load connected social accounts.')
@@ -195,7 +225,7 @@ export function SocialAccountsSettings() {
 
   if (a.backend?.auth.mode !== 'supabase') {
     return <section className="q-social-settings">
-      <h3>Connected social accounts</h3>
+      <h3>Connected app accounts</h3>
       <p className="dim">Direct publishing requires the live Supabase-backed Quorlyth account. Demo and local accounts cannot store provider tokens.</p>
     </section>
   }
@@ -250,7 +280,7 @@ export function SocialAccountsSettings() {
         const canConfigure = a.platformOwner
         return <article className="q-social-provider-card" key={provider.id}>
           <div className="q-social-provider-card-heading">
-            <span className={provider.id === 'meta' ? 'q-social-provider-mark q-social-meta-mark' : 'q-social-provider-mark'}>{provider.id === 'meta' ? <><SocialBrandIcon name="facebook" /><SocialBrandIcon name="instagram" /></> : <SocialBrandIcon name={provider.id} />}</span>
+            <span className={provider.id === 'meta' ? 'q-social-provider-mark q-social-meta-mark' : 'q-social-provider-mark'}>{provider.id === 'meta' ? <><SocialBrandIcon name="facebook" /><SocialBrandIcon name="instagram" /></> : ['google','slack','github'].includes(provider.id) ? <Icon name={provider.id === 'google' ? 'globe' : provider.id === 'slack' ? 'message' : 'code'} size={18} /> : <SocialBrandIcon name={provider.id} />}</span>
             <div>
               <strong>{provider.label}</strong>
               <p>{provider.description}</p>
