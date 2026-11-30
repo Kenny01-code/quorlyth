@@ -164,7 +164,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
     setNotice('')
     try {
       if (!oauthConfigured[provider]) throw new Error('This app has not been configured by the Quorlyth platform owner yet. Open Settings → Connected app accounts to finish the one-time setup.')
-      const result = await socialAccountsRequest<{ authUrl?: string }>(app.backend, { action: 'start', provider })
+      const result = await socialAccountsRequest<{ authUrl?: string }>(app.backend, { action: 'start', provider, returnTo: 'automations' })
       if (!result.authUrl || !/^https:\/\//i.test(result.authUrl)) throw new Error('The provider returned an invalid sign-in address.')
       window.location.assign(result.authUrl)
     } catch (reason) {
