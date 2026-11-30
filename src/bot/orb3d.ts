@@ -67,7 +67,7 @@ const fragmentShader = /* glsl */ `
   uniform float uCalm;
   uniform vec3 uPearl;
   uniform vec3 uIce;
-  uniform vec3 uCobalt;
+  uniform vec3 uAmber;
   uniform vec3 uWhite;
 
   varying vec3 vNormalView;
@@ -137,16 +137,16 @@ const fragmentShader = /* glsl */ `
     float filament = pow(1.0 - abs(current - 0.5) * 2.0, 5.0);
     filament = smoothstep(0.36, 0.96, filament) * (0.16 + uEnergy * 0.34);
 
-    // Cobalt occupies the upper hemisphere; pearl-white clouding rolls through the lower half.
+    // Copper and ember currents roll through the pearl-lit liquid interior.
     float boundary = spherePoint.y + (flow - 0.5) * 0.34 + (detail - 0.5) * 0.16;
-    float blueMask = smoothstep(-0.28, 0.34, boundary);
-    vec3 cobalt = mix(uCobalt, uIce, smoothstep(0.16, 0.86, flow * 0.66 + detail * 0.34));
+    float warmMask = smoothstep(-0.28, 0.34, boundary);
+    vec3 copper = mix(uAmber, uIce, smoothstep(0.16, 0.86, flow * 0.66 + detail * 0.34));
     vec3 pearl = mix(uPearl, uWhite, smoothstep(0.28, 0.82, detail) * 0.26);
-    vec3 color = mix(pearl, cobalt, blueMask);
+    vec3 color = mix(pearl, copper, warmMask);
     float cloud = smoothstep(0.43, 0.82, fbm(flowPoint * 0.72 + warp * 1.35));
-    float lowerCloud = (1.0 - blueMask) * cloud * 0.3;
+    float lowerCloud = (1.0 - warmMask) * cloud * 0.3;
     color = mix(color, uWhite, lowerCloud);
-    color = mix(color, uIce, filament * (0.08 + blueMask * 0.18));
+    color = mix(color, uIce, filament * (0.08 + warmMask * 0.18));
 
     float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.12);
     vec3 L = normalize(vec3(-0.46, 0.74, 0.88));
@@ -228,7 +228,7 @@ export function orb3d(canvas: HTMLCanvasElement, options: OrbOptions = {}): OrbA
       uCalm: { value: 0 },
       uPearl: { value: new Color(0xffd7bf) },
       uIce: { value: new Color(0xffa16f) },
-      uCobalt: { value: new Color(0xc9562e) },
+      uAmber: { value: new Color(0xc9562e) },
       uWhite: { value: new Color(0xffffff) },
     },
     vertexShader,
@@ -425,10 +425,10 @@ export function orb3d(canvas: HTMLCanvasElement, options: OrbOptions = {}): OrbA
   }
 
   function setTheme(name: string) {
-    const theme = THEMES[name as keyof typeof THEMES] || THEMES.pearl
+    const theme = THEMES[name as keyof typeof THEMES] || THEMES.burnished
     shader.uniforms.uPearl.value.setHex(theme.p)
     shader.uniforms.uIce.value.setHex(theme.g)
-    shader.uniforms.uCobalt.value.setHex(Number.parseInt(theme.g2.slice(1), 16))
+    shader.uniforms.uAmber.value.setHex(Number.parseInt(theme.g2.slice(1), 16))
     shader.uniforms.uWhite.value.setHex(theme.c)
     ;(shell.material as MeshPhysicalMaterial).color.setHex(theme.p)
   }
@@ -498,7 +498,7 @@ export function orb3d(canvas: HTMLCanvasElement, options: OrbOptions = {}): OrbA
   canvas.addEventListener('pointerup', onPointerUp)
   canvas.addEventListener('pointercancel', onPointerUp)
   canvas.addEventListener('pointerleave', onPointerLeave)
-  setTheme(options.theme || 'pearl')
+  setTheme(options.theme || 'burnished')
   resize()
   schedule()
   return api
