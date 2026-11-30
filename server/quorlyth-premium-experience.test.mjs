@@ -179,7 +179,8 @@ test('QuorlythBot keeps Live Talk in the composer and uses the app-level transie
 
   assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer|<Orb/)
   assert.match(bot, /aria-label=\{live \? 'End Live Talk' : 'Start Live Talk'\}/)
-  assert.match(bot, /Icon name=\{live \? 'mic' : 'voice'\}/)
+  assert.match(bot, /qbot-compose-live[^\n]*<Icon name="voice" size=\{16\} \/>/)
+  assert.doesNotMatch(bot, /qbot-compose-live[^\n]*<Icon name=\{live \? 'mic' : 'voice'\}/)
   assert.doesNotMatch(bot, /qbot-network-indicator|qbot-reference-tabs|qbot-share-pill/)
   assert.match(css, /\.qbot-compose-live/)
   assert.match(css, /\.qbot-compose-send:is\(:hover,:focus-visible\):not\(:disabled\)/)
