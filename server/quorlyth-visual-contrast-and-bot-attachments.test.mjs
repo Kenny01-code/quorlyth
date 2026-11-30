@@ -26,7 +26,15 @@ test('My Projects summary is white and legible while project cards keep their ow
   assert.match(styles, /\.sw-project-card :is\(h3,h4,strong,b\)[^]*color:#171310!important/)
 })
 
-test('Community milestone outcomes use white text and bright orange timeline icons on the dark board', async () => {
+test('Community milestone outcomes use ivory surfaces, black writeups and orange timeline icons', async () => {
+  const styles = await source('src/styles/workspace-ivory-contract.css')
+  assert.match(styles, /background:linear-gradient\(145deg,#FFFCF6 0%,#F1E8DB 100%)!important/)
+  assert.match(styles, /color:#080807!important/)
+  assert.match(styles, /color:#A94723!important/)
+  assert.match(styles, /\.ql-status-chip\.status-in_progress[\s\S]*?background:#F8DDCA!important/)
+  assert.match(styles, /\.ql-milestone-marker>span[\s\S]*?background:linear-gradient/)
+})
+
   const [styles, shared] = await Promise.all([
     source('src/styles/precision-contrast-polish.css'),
     source('src/styles/sitewide-contrast-contract.css'),

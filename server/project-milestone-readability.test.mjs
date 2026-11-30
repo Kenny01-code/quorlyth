@@ -61,24 +61,18 @@ test('assignee lists remain scrollable while their scrollbar chrome stays hidden
 })
 
  
-test('dark milestone cards use bright white outcome copy and visible orange timeline icons', async () => {
-  const [styles, shared, board] = await Promise.all([
-    source('src/styles/precision-contrast-polish.css'),
-    source('src/styles/sitewide-contrast-contract.css'),
+test('community project outcomes use ivory cards, black writeups and copper accents', async () => {
+  const [styles, board, main] = await Promise.all([
+    source('src/styles/workspace-ivory-contract.css'),
     source('src/components/MilestoneBoard.tsx'),
+    source('src/main.tsx'),
   ])
-  const finalRule = styles.slice(styles.lastIndexOf('/* Final milestone contrast contract'))
-  const sharedRule = shared.slice(shared.lastIndexOf('/* Final dark-canvas milestone contract'))
-  assert.match(finalRule, /\.ql-eyebrow[\s\S]*?color:#FFF9F3!important/)
-  assert.match(finalRule, /\.ql-milestone-card__title h4[\s\S]*?color:#FFFFFF!important/)
-  assert.match(finalRule, /\.ql-milestone-description[\s\S]*?color:#E9E2D9!important/)
-  assert.match(finalRule, /\.ql-status-chip[\s\S]*?color:#FFF9F3!important/)
-  assert.match(finalRule, /\.ql-milestone-marker > span[\s\S]*?background:linear-gradient/)
-  assert.match(finalRule, /\.ql-section-mark[\s\S]*?color:#F3A06E!important/)
-  assert.match(sharedRule, /\.ql-milestone-card__title h4[\s\S]*?color:#FFFFFF!important/)
-  assert.match(sharedRule, /\.ql-milestone-marker>span[\s\S]*?color:#FFF7F0!important/)
+  assert.match(main, /sitewide-contrast-contract\.css'\s*\nimport '\.\/styles\/workspace-ivory-contract\.css'/)
+  assert.match(styles, /\.ql-milestone-card__body/)
+  assert.match(styles, /background:linear-gradient\(145deg,#FFFCF6 0%,#F1E8DB 100%)!important/)
+  assert.match(styles, /color:#080807!important/)
+  assert.match(styles, /color:#A94723!important/)
+  assert.match(styles, /\.ql-milestone-marker>span[\s\S]*?background:linear-gradient/)
   assert.match(board, /Outcome \{String\(index \+ 1\)\.padStart\(2, '0'\)\}/)
   assert.match(board, /STATUS_LABEL\[milestone\.status\]/)
-  assert.match(finalRule, /\.ql-acceptance :is\(strong,p,span,small\)[\s\S]*?color:#191512!important/)
-  assert.match(finalRule, /\.ql-blocker-note :is\(strong,p,span\)[\s\S]*?color:#3A2118!important/)
 })
