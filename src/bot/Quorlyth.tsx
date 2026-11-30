@@ -345,7 +345,6 @@ export function QuorlythBot({ initialOpen = false }: { initialOpen?: boolean }) 
     }
 
     const greeting = createBotGreeting({
-      name: a.me?.name?.trim().split(' ')[0],
       firstTime,
       lastOpenedAt,
       now,
