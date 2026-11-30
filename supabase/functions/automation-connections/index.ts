@@ -132,13 +132,10 @@ async function sendApiRequest(admin: ReturnType<typeof createClient>, userId: st
     const responseText = await readLimitedText(response);
     const contentType = response.headers.get("content-type") || "";
     if (response.ok && contentType.includes("json") && responseText) {
-      try {
-        const apiResult = JSON.parse(responseText);
-        if (apiResult && typeof apiResult === "object" && (apiResult.ok === false || apiResult.success === false)) {
-          throw new Error(String(apiResult.error || apiResult.message || "The connected service rejected this request."));
-        }
-      } catch (failure) {
-        if (failure instanceof Error && failure.message !== "Unexpected end of JSON input") throw failure;
+      let apiResult: Record<string, unknown> | null = null;
+      try { apiResult = JSON.parse(responseText) as Record<string, unknown>; } catch { /* Some APIs label plain-text errors as JSON. */ }
+      if (apiResult && (apiResult.ok === false || apiResult.success === false)) {
+        throw new Error(String(apiResult.error || apiResult.message || "The connected service rejected this request."));
       }
     }
     let output: unknown = responseText;
