@@ -165,8 +165,9 @@ test('the compact ChatGPT-style Bot keeps Work in the sidebar without a top swit
   assert.ok(bot.includes("className={cn('bs-s', searchOpen && 'is-open')}"))
 
   assert.ok(operatingSystem.includes('grid-template-columns: minmax(0, 1fr) !important;'))
-  assert.ok(operatingSystem.includes('qbot-has-messages .ast-in.qbot-reference-composer-home'))
+  assert.ok(!operatingSystem.includes('qbot-reference-composer-home'))
   assert.ok(!operatingSystem.includes('qbot-reference-tabs'))
+  assert.ok(!operatingSystem.includes('qbot-network-indicator'))
   assert.ok(!operatingSystem.includes('#f1f0ee'))
   assert.ok(premium.includes('grid-template-columns: 40px minmax(0,1fr) 40px 40px 44px'))
   assert.ok(premium.includes('background: #080808 !important'))
