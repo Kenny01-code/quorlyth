@@ -134,6 +134,163 @@ function conditionMatches(node: AnyRecord, event: AnyRecord) {
   return actual.includes(expected);
 }
 
+function assertSafeApiBase(raw: string) {
+  let target: URL;
+  try { target = new URL(raw); } catch { throw new Error("The saved API connection has an invalid address."); }
+  const host = target.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  if (target.protocol !== "https:" || target.username || target.password || !host.includes(".")
+    || host.includes(":") || /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(host)
+    || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")
+    || host.endsWith(".internal") || host.endsWith(".test") || host === "metadata.google.internal"
+    || target.search || target.hash) {
+    throw new Error("The saved API connection must use a public HTTPS service address.");
+  }
+  return target;
+}
+
+function assertSafeApiPath(baseRaw: string, pathRaw: string) {
+  const base = assertSafeApiBase(baseRaw);
+  const path = String(pathRaw || "/").trim();
+  if (!path.startsWith("/") || path.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(path)) {
+    throw new Error("Use a path on the connected API service, not another website.");
+  }
+  const target = new URL(path, base);
+  if (target.origin !== base.origin || target.protocol !== "https:") {
+    throw new Error("This request must stay on the API address saved in this connection.");
+  }
+  return target;
+}
+
+async function readLimitedResponse(response: Response, limit = 65536) {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (size < limit) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    const part = value.subarray(0, Math.max(0, limit - size));
+    chunks.push(part);
+    size += part.byteLength;
+    if (part.byteLength < value.byteLength || size >= limit) {
+      await reader.cancel().catch(() => undefined);
+      break;
+    }
+  }
+  const joined = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { joined.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(joined);
+}
+
+async function runConnectedApiRequest(
+  ownerId: string,
+  workflow: AnyRecord,
+  event: AnyRecord,
+  action: AnyRecord,
+  nodeId: string,
+) {
+  const connectionId = String(action.connectionId || "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(connectionId)) throw new Error("Choose a valid saved API connection.");
+  const { data, error } = await db.rpc("get_automation_api_connection", {
+    p_user_id: ownerId,
+    p_connection_id: connectionId,
+  });
+  if (error) throw new Error("Quorlyth could not load this encrypted API connection.");
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.decrypted_secret || !row?.base_url) throw new Error("This API connection is no longer available. Reconnect it in Automations.");
+
+  const method = String(action.httpMethod || "GET").toUpperCase();
+  if (!["GET","POST","PUT","PATCH","DELETE"].includes(method)) throw new Error("Choose a supported API request method.");
+  const target = assertSafeApiPath(String(row.base_url), String(action.httpPath || "/"));
+  const headerName = String(row.auth_header_name || "Authorization").trim();
+  if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,80}$/.test(headerName)
+    || ["host","content-length","cookie","set-cookie","connection","transfer-encoding","proxy-authorization","upgrade"].includes(headerName.toLowerCase())) {
+    throw new Error("The saved API connection has an invalid authentication header.");
+  }
+  const secret = String(row.decrypted_secret);
+  const prefix = String(row.auth_prefix || "");
+  if (!secret || /[\\r\\n]/.test(secret) || /[\\r\\n]/.test(prefix)) throw new Error("The saved API credential contains invalid header characters.");
+
+  const values: Record<string, string> = {
+    "event.type": String(event.trigger_type || ""),
+    "event.id": String(event.payload?.id || ""),
+    "event.title": String(event.payload?.title || event.payload?.summary || "Untitled event"),
+    "event.body": String(event.payload?.body || event.payload?.summary || ""),
+    "event.communityId": String(event.payload?.communityId || ""),
+    "event.projectId": String(event.payload?.projectId || ""),
+    "event.taskId": String(event.payload?.taskId || ""),
+    "event.entityType": String(event.payload?.entityType || ""),
+    "workflow.name": String(workflow.name || "Automation"),
+  };
+  const interpolateValue = (value: unknown) => String(value ?? "").replace(/\\{\\{\\s*([a-zA-Z.]+)\\s*\\}\\}/g, (whole, key: string) => values[key] ?? whole).trim();
+  const bodyText = interpolateValue(action.httpBody);
+  let body: string | undefined;
+  if (bodyText && ["POST","PUT","PATCH"].includes(method)) {
+    try { body = JSON.stringify(JSON.parse(bodyText)); }
+    catch { throw new Error("The API request body must contain valid JSON."); }
+    if (new TextEncoder().encode(body).byteLength > 65536) throw new Error("The API request body must be 64 KB or smaller.");
+  }
+
+  const actionKey = await stableId(String(workflow.id) + ":" + String(event.id) + ":" + nodeId);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(target.toString(), {
+      method,
+      redirect: "error",
+      signal: controller.signal,
+      headers: {
+        "Accept": "application/json, text/plain, */*",
+        "Content-Type": "application/json",
+        [headerName]: prefix + secret,
+        "Idempotency-Key": actionKey,
+        "X-Quorlyth-Workflow": String(workflow.id || ""),
+        "X-Quorlyth-Event": String(event.trigger_type || ""),
+      },
+      ...(body ? { body } : {}),
+    });
+    const responseText = await readLimitedResponse(response);
+    const contentType = response.headers.get("content-type") || "";
+    if (!response.ok) throw new Error((String(row.name || "Connected service")) + " returned HTTP " + response.status + " " + response.statusText + (responseText ? ": " + responseText.slice(0,220) : "."));
+    const { error: touchError } = await db.rpc("touch_automation_api_connection", {
+      p_user_id: ownerId,
+      p_connection_id: connectionId,
+    });
+    if (touchError) console.warn("API connection usage timestamp could not be updated.");
+    let responseSummary = "HTTP " + response.status;
+    if (contentType.includes("json") && responseText) {
+      try {
+        const parsed = JSON.parse(responseText);
+        if (parsed && typeof parsed === "object") responseSummary += " · JSON response received";
+      } catch { responseSummary += " · response received"; }
+    } else if (responseText) responseSummary += " · response received";
+    if (responseText.length >= 65536) responseSummary += " · response truncated for safety";
+    return String(row.name || "Connected service") + " accepted the " + method + " request (" + responseSummary + ").";
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function runTeamMessage(ownerId: string, workflow: AnyRecord, event: AnyRecord, action: AnyRecord, nodeId: string) {
+  const projectId = String(action.projectId || "").trim();
+  if (!projectId) throw new Error("Choose a project before sending a team message.");
+  const message = interpolate(action.message || "{{workflow.name}}: {{event.title}}", workflow, event).slice(0, 320);
+  if (!message) throw new Error("Write a message for the project team.");
+  const { data, error } = await db.rpc("send_automation_project_message", {
+    p_owner_id: ownerId,
+    p_project_id: projectId,
+    p_workflow_id: String(workflow.id || ""),
+    p_event_id: String(event.id || "") + ":" + nodeId,
+    p_message: message,
+    p_recipient_ids: Array.isArray(action.recipientIds) && action.recipientIds.length ? action.recipientIds : [],
+  });
+  if (error) throw new Error(error.message || "Could not send the project message.");
+  const result = (data || {}) as AnyRecord;
+  return "Sent the message to " + Number(result.sent || 0) + " active project members.";
+}
+
 function assertSafeWebhook(raw: string) {
   let target: URL;
   try {
@@ -356,6 +513,13 @@ async function runAction(
     }
   }
 
+  if (action.type === "http_request") {
+    return await runConnectedApiRequest(ownerId, workflow, event, action, nodeId);
+  }
+  if (action.type === "send_team_message") {
+    return await runTeamMessage(ownerId, workflow, event, action, nodeId);
+  }
+
   throw new Error("This workflow contains an unsupported action.");
 }
 
@@ -365,6 +529,8 @@ async function executeWorkflow(workflow: AnyRecord, ownerId: string, event: AnyR
   const actionNodes = nodes.filter((node: AnyRecord) => node?.type === "action");
   const webhookNodes = actionNodes.filter((node: AnyRecord) => node?.action?.type === "webhook");
   const publishNodes = actionNodes.filter((node: AnyRecord) => node?.action?.type === "publish_social");
+  const apiNodes = actionNodes.filter((node: AnyRecord) => node?.action?.type === "http_request");
+  const teamMessageNodes = actionNodes.filter((node: AnyRecord) => node?.action?.type === "send_team_message");
   if (actionNodes.length > MAX_WORKFLOW_ACTIONS || nodes.length > MAX_WORKFLOW_ACTIONS + 2 || edges.length > MAX_WORKFLOW_ACTIONS + 1) {
     throw new Error("This workflow exceeds the server action-step limit. Reduce it to 128 action steps or fewer.");
   }
@@ -374,6 +540,8 @@ async function executeWorkflow(workflow: AnyRecord, ownerId: string, event: AnyR
   if (publishNodes.length > MAX_WORKFLOW_PUBLISH_ACTIONS) {
     throw new Error("This workflow exceeds the server social publishing limit. Use no more than 3 social publishing actions per workflow.");
   }
+  if (apiNodes.length > 10) throw new Error("This workflow exceeds the server connected API request limit of 10.");
+  if (teamMessageNodes.length > 5) throw new Error("This workflow exceeds the server team messaging limit of 5.");
   const runDocId = [workflowId, event.trigger_type, event.id].map(safeSegment).filter(Boolean).join("--").slice(0, 180);
   const runPath = "data/users/" + ownerId + "/automation-runs/" + runDocId;
   const workflowPath = "data/users/" + ownerId + "/automations/" + workflowId;
