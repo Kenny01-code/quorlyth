@@ -82,7 +82,7 @@ export function DiscussionThread<T extends DiscussionEntry>({ comments, authorNa
           data-message-id={comment.id}
         >
           <div className="qth-chat-message__row">
-            {!grouped && <button type="button" className="qth-chat-message__avatar" onClick={() => nav('/me/' + encodeURIComponent(comment.authorId))} aria-label={'View ' + name + "'s public profile"} title={'View ' + name + "'s public profile"}><Av id={comment.authorId} size={30} /></button>}
+            {!mine && !grouped && <button type="button" className="qth-chat-message__avatar" onClick={() => nav('/me/' + encodeURIComponent(comment.authorId))} aria-label={'View ' + name + "'s public profile"} title={'View ' + name + "'s public profile"}><Av id={comment.authorId} size={30} /></button>}
             <div className="qth-chat-message__stack">
               {!grouped && <div className="qth-chat-message__author">{mine ? 'You' : <button type="button" onClick={() => nav('/me/' + encodeURIComponent(comment.authorId))}>{name}</button>}</div>}
               <div className="qth-chat-message__bubble">
