@@ -293,6 +293,10 @@ function Workspace() {
   const [mentionPeople, setMentionPeople] = useState<{ id: string; name: string }[]>([])
   const [mentionLoading, setMentionLoading] = useState(false)
   const [discussionMode, setDiscussionMode] = useState<'inline' | 'expanded' | 'minimized'>('inline')
+  const discussionViewport = useRef<HTMLDivElement>(null)
+  const shouldStickToDiscussionBottom = useRef(true)
+  const lastDiscussionMessageId = useRef<string | null>(null)
+  const [newDiscussionMessageCount, setNewDiscussionMessageCount] = useState(0)
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>(() => {
     const requested = new URLSearchParams(loc.search).get('tab')
     return requested === 'plan' || requested === 'evidence' || requested === 'team' ? requested : 'overview'
@@ -308,6 +312,37 @@ function Workspace() {
   }, [workspaceTab, loc.pathname, loc.search, loc.hash, nav])
   const [workspaceSummary, setWorkspaceSummary] = useState('Collaboration workspace ready. Add a project plan and milestones to coordinate the work.')
   const [projectDueDate, setProjectDueDate] = useState('')
+
+  useEffect(() => {
+    const latest = comments.at(-1)
+    if (!latest) return
+    const previousId = lastDiscussionMessageId.current
+    if (!previousId) {
+      lastDiscussionMessageId.current = latest.id
+      const viewport = discussionViewport.current
+      if (viewport && shouldStickToDiscussionBottom.current) viewport.scrollTop = viewport.scrollHeight
+      return
+    }
+    if (latest.id === previousId) return
+    const previousIndex = comments.findIndex(comment => comment.id === previousId)
+    const arrived = previousIndex >= 0 ? comments.slice(previousIndex + 1) : [latest]
+    const incoming = arrived.filter(comment => comment.authorId !== a.me?.id).length
+    if (incoming && !shouldStickToDiscussionBottom.current) setNewDiscussionMessageCount(count => count + incoming)
+    lastDiscussionMessageId.current = latest.id
+    if (shouldStickToDiscussionBottom.current) {
+      requestAnimationFrame(() => {
+        const viewport = discussionViewport.current
+        if (viewport && shouldStickToDiscussionBottom.current) viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'smooth' })
+      })
+    }
+  }, [comments, a.me?.id])
+
+  const jumpToLatestDiscussion = () => {
+    shouldStickToDiscussionBottom.current = true
+    setNewDiscussionMessageCount(0)
+    const viewport = discussionViewport.current
+    if (viewport) viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'smooth' })
+  }
   const [busy, setBusy] = useState(false)
   const [aiPlan, setAiPlan] = useState<AIProjectPlan | null>(() => {
     const incomingPlan = (loc.state as { aiPlan?: unknown } | null)?.aiPlan
@@ -1030,6 +1065,13 @@ function Workspace() {
 
           {discussionMode !== 'minimized' && <>
             <div
+              ref={discussionViewport}
+              onScroll={event => {
+                const viewport = event.currentTarget
+                const nearBottom = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 90
+                shouldStickToDiscussionBottom.current = nearBottom
+                if (nearBottom) setNewDiscussionMessageCount(0)
+              }}
               style={{
                 display: 'grid',
                 gap: 4,
@@ -1044,6 +1086,9 @@ function Workspace() {
               }}
             >
               <DiscussionThread layout="chat" comments={comments} authorName={a.nm} currentUserId={a.me?.id} onReply={beginDiscussionReply} emptyText="No discussion yet. Share the first update." />
+              {newDiscussionMessageCount > 0 && <button type="button" className="ql-discussion-jump" onClick={jumpToLatestDiscussion}>
+                <QuorlythGlyph name="down" size={13}/>{newDiscussionMessageCount > 99 ? '99+' : newDiscussionMessageCount} new {newDiscussionMessageCount === 1 ? 'message' : 'messages'}
+              </button>}
             </div>
 
             <form onSubmit={postReply} style={{ marginTop: 'auto', paddingTop: 8 }}>
