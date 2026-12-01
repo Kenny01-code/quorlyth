@@ -1,6 +1,6 @@
 import '../styles/workspace-shell.css'
 import '../styles/ai-live.css'
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import type { ChatAttachment, Comment, WorkAttachment, WorkSubmission } from '../lib/types'
 import { ChatMediaComposer, VoiceNoteDraft } from '../components/ChatMedia'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
