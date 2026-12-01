@@ -1,6 +1,20 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { RobotApi } from './Robot'
 
+type OrbRendererModule = typeof import('./orb3d')
+let orbRendererPromise: Promise<OrbRendererModule> | null = null
+
+/** Warm the lazy Three.js chunk before a user opens Live Talk. */
+export function preloadOrbRenderer(): Promise<OrbRendererModule> {
+  if (!orbRendererPromise) {
+    orbRendererPromise = import('./orb3d').catch(error => {
+      orbRendererPromise = null
+      throw error
+    })
+  }
+  return orbRendererPromise
+}
+
 /** High-end Three.js voice orb. It shares RobotApi so live voice actions stay in sync. */
 export const Orb = forwardRef<RobotApi | null, { theme?: string; calm?: boolean; drag?: boolean; defer?: boolean; active?: boolean; onReady?: () => void }>(function Orb({ theme = 'burnished', calm, drag, defer = false, active = true, onReady }, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -39,13 +53,18 @@ export const Orb = forwardRef<RobotApi | null, { theme?: string; calm?: boolean;
 
     const initialize = () => {
       if (cancelled) return
-      void import('./orb3d').then(({ orb3d }) => {
+      void preloadOrbRenderer().then(({ orb3d }) => {
         if (cancelled) return
         try {
           const orb = orb3d(canvas, {
             drag: !!dragRef.current,
             theme: themeRef.current,
             onerror: () => { if (!cancelled) setState('fail') },
+            onready: () => {
+              if (cancelled) return
+              setState('ok')
+              onReadyRef.current?.()
+            },
           })
           if (cancelled) { orb.dispose(); return }
           apiRef.current = orb as RobotApi
@@ -60,8 +79,6 @@ export const Orb = forwardRef<RobotApi | null, { theme?: string; calm?: boolean;
             orb.dispose()
             if (apiRef.current === (orb as RobotApi)) apiRef.current = null
           }
-          setState('ok')
-          onReadyRef.current?.()
         } catch {
           if (!cancelled) setState('fail')
         }
@@ -85,7 +102,7 @@ export const Orb = forwardRef<RobotApi | null, { theme?: string; calm?: boolean;
 
   return (
     <>
-      <div className="qbot-orb-fallback" aria-hidden="true" />
+      <div className={state === 'ok' ? 'qbot-orb-fallback is-ready' : 'qbot-orb-fallback'} aria-hidden="true" />
       <canvas ref={canvasRef} aria-label="QuorlythBot animated voice orb" role="img" />
       {state === 'fail' && (
         <button
