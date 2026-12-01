@@ -228,7 +228,7 @@ export async function startRealtime(opts: {
   let inputMeterAnalyser: AnalyserNode | null = null
   let inputMeterFrame = 0
   let lastInputLevelEvent = 0
-  let inputMeterSamples: Uint8Array | null = null
+  let inputMeterSamples: Uint8Array<ArrayBuffer> | null = null
   const stopInputMeter = () => {
     if (inputMeterFrame) cancelAnimationFrame(inputMeterFrame)
     inputMeterFrame = 0
@@ -255,7 +255,7 @@ export async function startRealtime(opts: {
         const samples = inputMeterSamples
         if (!analyser || !samples) return
         if (now - lastInputLevelEvent >= 50) {
-          analyser.getByteTimeDomainData(samples)
+          analyser.getByteTimeDomainData(samples as Uint8Array<ArrayBuffer>)
           let sum = 0
           for (let index = 0; index < samples.length; index += 1) {
             const sample = (samples[index] - 128) / 128
