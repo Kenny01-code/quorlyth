@@ -12,7 +12,7 @@ test('QuorlythBot uses one compact chat surface and mounts its copper Three.js o
 
   assert.ok(bot.includes("view === 'chat' && 'qbot-chat-surface'"))
   assert.doesNotMatch(bot, /qbot-voice-orb-under-composer/)
-  assert.match(bot, /import \\{ Orb, preloadOrbRenderer \\} from '\\.\\/Orb'/)
+  assert.ok(bot.includes("import { Orb, preloadOrbRenderer } from './Orb'"))
   assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
   assert.match(bot, /<Orb ref=\{robot\} theme="burnished" active defer=\{false\} calm=\{false\} drag=\{false\} \/>/)
   assert.ok(bot.includes("className={cn('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home')}"))
