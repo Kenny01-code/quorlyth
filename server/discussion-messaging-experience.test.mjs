@@ -1,0 +1,80 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+
+const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
+
+test('workspace team discussion opts into a chronological chat without changing Idea Discussion', async () => {
+  const [thread, workspace, ideaPage] = await Promise.all([
+    source('src/components/DiscussionThread.tsx'),
+    source('src/screens/StandaloneWorkspaces.tsx'),
+    source('src/screens/IdeaPage.tsx'),
+  ])
+  assert.ok(thread.includes("layout = 'thread'"))
+  assert.ok(thread.includes("layout?: 'thread' | 'chat'"))
+  assert.ok(thread.includes("layout === 'chat'"))
+  assert.ok(thread.includes("[...comments].sort((first, second) => first.at - second.at"))
+  assert.ok(thread.includes('comment.authorId === currentUserId'))
+  assert.ok(thread.includes('qth-chat-message__reply-reference'))
+  assert.ok(workspace.includes('layout="chat"'))
+  assert.ok(workspace.includes("standaloneComments"))
+  assert.doesNotMatch(ideaPage, /layout=["']chat["']/)
+  assert.ok(thread.includes('<div className="qth-discussion-thread" aria-label="Discussion messages">'))
+})
+
+test('workspace sender messages appear optimistically and reconcile with the realtime snapshot', async () => {
+  const [workspace, thread] = await Promise.all([
+    source('src/screens/StandaloneWorkspaces.tsx'),
+    source('src/components/DiscussionThread.tsx'),
+  ])
+  assert.ok(workspace.includes('const [optimisticComments, setOptimisticComments]'))
+  assert.ok(workspace.includes("deliveryState: 'sending'"))
+  assert.ok(workspace.includes("deliveryState: 'sent'"))
+  assert.ok(workspace.includes("await a.backend!.store.create('standaloneComments/' + commentId, comment)"))
+  assert.ok(workspace.includes('persistedIds.has(comment.id)'))
+  assert.ok(thread.includes("comment.deliveryState === 'sending' ? 'Sending…' : '✓ Sent'"))
+})
+
+test('private messages render the current user on the right and remote senders on the left', async () => {
+  const [screen, css] = await Promise.all([
+    source('src/screens/Messages.tsx'),
+    source('src/styles/messages.css'),
+  ])
+  assert.ok(screen.includes('const mine = m.senderId === meId'))
+  assert.ok(css.includes('.chat-page .chat-thread-body > .chat-message-row:not(.mine) .chat-message-line'))
+  assert.ok(css.includes('justify-content:flex-start!important'))
+  assert.ok(css.includes('.chat-page .chat-thread-body > .chat-message-row.mine .chat-message-line'))
+  assert.ok(css.includes('justify-content:flex-end!important'))
+  assert.ok(css.includes('.chat-page .chat-thread-body > .chat-message-row.mine .message-avatar-link'))
+  assert.ok(css.includes('display:none!important'))
+})
+
+test('private messages are placed in the local thread after the server write succeeds', async () => {
+  const screen = await source('src/screens/Messages.tsx')
+  assert.ok(screen.includes("await store.set('messages/' + id"))
+  assert.ok(screen.includes('setMessages(current => current.some(message => message.id === id)'))
+  assert.ok(screen.includes('Message sent'))
+})
+
+test('private conversations preserve scrollback and notify readers about messages below', async () => {
+  const [screen, css] = await Promise.all([
+    source('src/screens/Messages.tsx'),
+    source('src/styles/messages.css'),
+  ])
+  assert.ok(screen.includes('newMessagesCount'))
+  assert.ok(screen.includes('scrollToLatestMessage'))
+  assert.ok(screen.includes('if (nearBottom) setNewMessagesCount(0)'))
+  assert.ok(css.includes('.chat-new-messages-button'))
+})
+
+test('message motion is responsive and respects reduced-motion preferences', async () => {
+  const [messageCss, discussionCss] = await Promise.all([
+    source('src/styles/messages.css'),
+    source('src/styles/discussion-thread.css'),
+  ])
+  assert.ok(messageCss.includes('@keyframes qPrivateMessageEnter'))
+  assert.ok(messageCss.includes('@media(max-width:520px)'))
+  assert.ok(messageCss.includes('@media(prefers-reduced-motion:reduce)'))
+  assert.ok(discussionCss.includes('@keyframes qthWorkspaceMessageEnter'))
+  assert.ok(discussionCss.includes('@media(prefers-reduced-motion:reduce)'))
+})
