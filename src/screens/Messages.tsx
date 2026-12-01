@@ -138,14 +138,6 @@ export function Messages() {
 
   const active = conversations.find(c => c.id === conversationId) || null
 
-  const readTimesByMember = useMemo(() => {
-    const times = new Map<string, number>()
-    for (const read of reads) {
-      if (read.conversationId === active?.id) times.set(read.userId, Math.max(times.get(read.userId) || 0, read.lastReadAt || 0))
-    }
-    return times
-  }, [reads, active?.id])
-
   useEffect(() => {
     if (!conversationId || active) {
       setOpeningTimedOut(false)
@@ -587,11 +579,7 @@ export function Messages() {
                       {reply && <button className="chat-reply-reference" type="button" onClick={() => document.getElementById('chat-message-' + reply.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><span>{a.nm(reply.senderId)}</span><small>{messageText(reply).slice(0, 110)}</small></button>}
                       {editingMessageId === m.id ? <div className="chat-edit-block"><textarea value={editDraft} maxLength={4000} rows={3} onChange={e => setEditDraft(e.target.value)} aria-label="Edit message text" /><LinkPreviewList text={editDraft} compact /><div><button type="button" className="chat-small-action" onClick={() => { setEditingMessageId(null); setEditDraft('') }}>Cancel</button><button type="button" className="chat-small-action is-primary" disabled={!editDraft.trim()} onClick={() => void saveMessageEdit(m)}>Save edit</button></div></div> : <><p>{deleted ? 'This message was deleted.' : messageText(m)}</p>{!deleted && <LinkPreviewList text={messageText(m)} compact />}</>}
                       {!deleted && <ChatAttachmentList attachments={m.attachments} />}
-                      <div className="chat-bubble-footer"><time>{formatTime(m.at)}{messageEdits.some(edit => edit.messageId === m.id) && !deleted && ' · edited'}</time>{mine && (() => {
-                        const seenCount = active.members.filter(memberId => memberId !== meId && (readTimesByMember.get(memberId) || 0) >= m.at).length
-                        const seenLabel = active.type === 'group' && seenCount > 0 ? 'Seen by ' + seenCount : seenCount > 0 ? 'Seen' : 'Sent'
-                        return <span className="chat-message-status" aria-label={seenLabel}>{seenLabel === 'Sent' ? '✓ Sent' : '✓✓ ' + seenLabel}</span>
-                      })()}</div>
+                      <div className="chat-bubble-footer"><time>{formatTime(m.at)}{messageEdits.some(edit => edit.messageId === m.id) && !deleted && ' · edited'}</time>{mine && <span className="chat-message-status" aria-label="Message sent">✓ Sent</span>}</div>
                     </div>
                     
                   </div>
