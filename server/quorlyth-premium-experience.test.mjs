@@ -239,7 +239,7 @@ test('QuorlythBot full-page chat keeps a compact composer and clean collision-fr
 test('the service worker upgrades the shell cache and precaches the public build manifest', async () => {
   const worker = await source('public/sw.js')
   assert.match(worker, /const CACHE = 'quorlyth-shell-v3'/)
-  assert.match(worker, /offline-manifest\\.json/)
+  assert.ok(worker.includes('offline-manifest.json'))
   assert.doesNotMatch(worker, /quorlyth-shell-v1/)
   assert.match(worker, /key\.startsWith\('quorlyth-shell-'\) && key !== CACHE/)
   assert.match(worker, /self\.skipWaiting\(\)/)
