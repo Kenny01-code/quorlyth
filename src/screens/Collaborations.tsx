@@ -790,6 +790,7 @@ function Workspace() {
     if (mediaFiles.some(file => file.size > 25 * 1024 * 1024)) { a.toast('Each attachment must be 25 MB or smaller.'); return }
     setBusy(true)
     const uploaded: ChatAttachment[] = []
+    const commentId = crypto.randomUUID()
     try {
       for (let index = 0; index < mediaFiles.length; index++) {
         const file = mediaFiles[index]
@@ -809,7 +810,6 @@ function Workspace() {
         })
       }
       const messageText = cleanReply || (replyVoiceNote ? 'Sent a voice note.' : 'Shared an attachment.')
-      const commentId = crypto.randomUUID()
       const optimisticMessage: CollaborationDiscussionMessage = {
         id: commentId,
         authorId: a.me?.id || '',
