@@ -1043,7 +1043,7 @@ function Workspace() {
                 overscrollBehavior: 'contain',
               }}
             >
-              <DiscussionThread comments={comments} authorName={a.nm} onReply={beginDiscussionReply} emptyText="No discussion yet. Share the first update." />
+              <DiscussionThread layout="chat" comments={comments} authorName={a.nm} currentUserId={a.me?.id} onReply={beginDiscussionReply} emptyText="No discussion yet. Share the first update." />
             </div>
 
             <form onSubmit={postReply} style={{ marginTop: 'auto', paddingTop: 8 }}>
