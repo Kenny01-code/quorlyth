@@ -74,6 +74,7 @@ export function Messages() {
   const [composerFiles, setComposerFiles] = useState<File[]>([])
   const [voiceNote, setVoiceNote] = useState<VoiceNoteDraft | null>(null)
   const [error, setError] = useState('')
+  const [newMessagesCount, setNewMessagesCount] = useState(0)
   const [workspaceSize, setWorkspaceSize] = useState<'compact' | 'standard' | 'expanded'>(() => (localStorage.getItem('qmessages:size') as 'compact' | 'standard' | 'expanded') || 'standard')
   const [rotatingLine, setRotatingLine] = useState(0)
   const [rotatingIcon, setRotatingIcon] = useState(0)
@@ -81,6 +82,7 @@ export function Messages() {
   const threadBody = useRef<HTMLDivElement>(null)
   const shouldStickToBottom = useRef(true)
   const lastConversationId = useRef<string | undefined>(undefined)
+  const lastObservedMessage = useRef<{ conversationId?: string; messageId?: string }>({})
   const textarea = useRef<HTMLTextAreaElement>(null)
   const conversationSearch = useRef<HTMLInputElement>(null)
   const store = a.backend?.store
@@ -321,6 +323,31 @@ export function Messages() {
   }, [active?.id, store, meId, activeMessages.length])
 
   useEffect(() => {
+    const latest = activeMessages.at(-1)
+    if (lastObservedMessage.current.conversationId !== active?.id) {
+      lastObservedMessage.current = { conversationId: active?.id, messageId: latest?.id }
+      setNewMessagesCount(0)
+      return
+    }
+    if (!latest || latest.id === lastObservedMessage.current.messageId) return
+    const previousId = lastObservedMessage.current.messageId
+    const previousIndex = previousId ? activeMessages.findIndex(message => message.id === previousId) : -1
+    const arrived = previousIndex >= 0
+      ? activeMessages.slice(previousIndex + 1)
+      : [latest]
+    const incomingCount = arrived.filter(message => message.senderId !== meId).length
+    if (incomingCount && !shouldStickToBottom.current) setNewMessagesCount(count => count + incomingCount)
+    lastObservedMessage.current = { conversationId: active?.id, messageId: latest.id }
+  }, [active?.id, activeMessages.at(-1)?.id, activeMessages, meId])
+
+  const scrollToLatestMessage = () => {
+    shouldStickToBottom.current = true
+    setNewMessagesCount(0)
+    const pane = threadBody.current
+    if (pane) pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' })
+  }
+
+  useEffect(() => {
     const pane = threadBody.current
     if (!pane) return
     const conversationChanged = lastConversationId.current !== active?.id
@@ -455,11 +482,28 @@ export function Messages() {
         })
       }
       const messageTextValue = text || (voiceNote ? 'Sent a voice note.' : 'Shared an attachment.')
-      await store.set('messages/' + id, {
-        conversationId: active.id, senderId: meId, text: messageTextValue, at: sentAt,
+      const persistedMessage: Message = {
+        id,
+        conversationId: active.id,
+        senderId: meId,
+        text: messageTextValue,
+        at: sentAt,
         ...(replyToMessageId ? { replyTo: replyToMessageId } : {}),
         ...(uploaded.length ? { attachments: uploaded } : {}),
+      }
+      await store.set('messages/' + id, {
+        conversationId: persistedMessage.conversationId,
+        senderId: persistedMessage.senderId,
+        text: persistedMessage.text,
+        at: persistedMessage.at,
+        ...(persistedMessage.replyTo ? { replyTo: persistedMessage.replyTo } : {}),
+        ...(persistedMessage.attachments?.length ? { attachments: persistedMessage.attachments } : {}),
       })
+      // Realtime may arrive a moment after the successful write. Show the
+      // confirmed message immediately and de-duplicate the eventual live event.
+      setMessages(current => current.some(message => message.id === id)
+        ? current
+        : [...current, persistedMessage].sort((first, second) => first.at - second.at))
       setDraft('')
       setComposerFiles([])
       setVoiceNote(null)
@@ -516,7 +560,7 @@ export function Messages() {
                 <button type="button" className="chat-icon-btn" aria-label="Conversation details" title="Conversation details" onClick={() => { setProfileOpen(value => !value); setPeopleOpen(false); setGroupOpen(false); setSettingsOpen(false) }}><Icon name="info" size={16} /></button>
               </div>
             </header>
-            <div className="chat-thread-body" ref={threadBody} onScroll={e => { const pane = e.currentTarget; shouldStickToBottom.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 150 }}>
+            <div className="chat-thread-body" ref={threadBody} onScroll={e => { const pane = e.currentTarget; const nearBottom = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 150; shouldStickToBottom.current = nearBottom; if (nearBottom) setNewMessagesCount(0) }}>
               {activeMessages.filter(m => !messageHides.some(h => h.messageId === m.id && h.userId === meId)).map((m, i, renderedMessages) => {
                 const mine = m.senderId === meId
                 const prev = renderedMessages[i - 1]
@@ -535,7 +579,7 @@ export function Messages() {
                       {reply && <button className="chat-reply-reference" type="button" onClick={() => document.getElementById('chat-message-' + reply.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><span>{a.nm(reply.senderId)}</span><small>{messageText(reply).slice(0, 110)}</small></button>}
                       {editingMessageId === m.id ? <div className="chat-edit-block"><textarea value={editDraft} maxLength={4000} rows={3} onChange={e => setEditDraft(e.target.value)} aria-label="Edit message text" /><LinkPreviewList text={editDraft} compact /><div><button type="button" className="chat-small-action" onClick={() => { setEditingMessageId(null); setEditDraft('') }}>Cancel</button><button type="button" className="chat-small-action is-primary" disabled={!editDraft.trim()} onClick={() => void saveMessageEdit(m)}>Save edit</button></div></div> : <><p>{deleted ? 'This message was deleted.' : messageText(m)}</p>{!deleted && <LinkPreviewList text={messageText(m)} compact />}</>}
                       {!deleted && <ChatAttachmentList attachments={m.attachments} />}
-                      <time>{formatTime(m.at)}{messageEdits.some(edit => edit.messageId === m.id) && !deleted && ' · edited'}</time>
+                      <div className="chat-bubble-footer"><time>{formatTime(m.at)}{messageEdits.some(edit => edit.messageId === m.id) && !deleted && ' · edited'}</time>{mine && <span className="chat-message-status" aria-label="Message sent">✓ Sent</span>}</div>
                     </div>
                     
                   </div>
@@ -544,6 +588,9 @@ export function Messages() {
               })}
 
               <div ref={bottom} />
+              {newMessagesCount > 0 && <button type="button" className="chat-new-messages-button" onClick={scrollToLatestMessage} aria-label={'Jump to ' + newMessagesCount + ' new messages'}>
+                <Icon name="arrow-down" size={14} />{newMessagesCount > 99 ? '99+' : newMessagesCount} new {newMessagesCount === 1 ? 'message' : 'messages'}
+              </button>}
             </div>
             <form className="chat-composer" onSubmit={sendMessage}>
               {replyToMessageId && <div className="chat-reply-composer"><div><b>Replying to {a.nm(activeMessages.find(m => m.id === replyToMessageId)?.senderId || meId)}</b><small>{messageText(activeMessages.find(m => m.id === replyToMessageId) || ({ id: '', conversationId: active.id, senderId: meId, text: '', at: 0 } as Message)).slice(0, 130)}</small></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyToMessageId(null)}><Icon name="x" size={15} /></button></div>}
