@@ -188,8 +188,9 @@ test('QuorlythBot keeps Live Talk in the composer while offline connection notic
   assert.match(css, /\.qbot-compose-send:is\(:hover,:focus-visible\):not\(:disabled\)/)
   assert.match(css, /qbot-voice-orb-under-composer/)
   assert.doesNotMatch(css, /qbot-network-indicator|qbot-reference-tabs|qbot-share-pill/)
-  assert.doesNotMatch(main, /OfflineStatus|offline-status\\.css/)
-  assert.match(main, /navigator\\.serviceWorker\\.register\\('\\/sw\\.js'\\)/)
+  assert.equal(main.includes('OfflineStatus'), false)
+  assert.equal(main.includes('offline-status.css'), false)
+  assert.ok(main.includes("navigator.serviceWorker.register('/sw.js')"))
 })
 
 test('burnt-orange Three.js cover adds sculptural depth without removing performance guards', async () => {
