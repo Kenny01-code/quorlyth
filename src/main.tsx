@@ -16,7 +16,6 @@ import './styles/contrast-hardening.css'
 import './styles/role-badges.css'
 import './styles/community-creator-name-contrast.css'
 import './styles/precision-contrast-polish.css'
-import './styles/offline-status.css'
 import './styles/idea-discussion-author.css'
 import './styles/landing-motion.css'
 import './styles/request-access-editorial.css'
@@ -26,7 +25,6 @@ import './styles/workspace-ivory-contract.css'
 import { AppProvider } from './data/AppProvider'
 import App from './App'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
-import { OfflineStatus } from './components/OfflineStatus'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -39,7 +37,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <AppErrorBoundary>
       <BrowserRouter>
         <AppProvider>
-          <OfflineStatus />
           <App />
         </AppProvider>
       </BrowserRouter>

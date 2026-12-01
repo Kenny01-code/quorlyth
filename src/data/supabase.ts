@@ -1,6 +1,67 @@
 import { DocStore, Doc, GrowthEvent, SelfTrackedGrowthEventName, isDirectChild, deepMerge } from './docstore'
 import { nextRetryAttempt, retryDelayForAttempt } from './retry-policy.js'
 
+
+const OFFLINE_CHAT_COLLECTIONS = new Set([
+  'conversations', 'messages', 'chatReads', 'chatPreferences',
+  'chatMessageEdits', 'chatMessageTombstones', 'chatMessageHides', 'chatMessageReactions',
+])
+const OFFLINE_CHAT_DB_NAME = 'quorlyth-offline-v1'
+let offlineChatDbPromise: Promise<IDBDatabase | null> | null = null
+
+function openOfflineChatDatabase(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null)
+  if (!offlineChatDbPromise) {
+    offlineChatDbPromise = new Promise(resolve => {
+      try {
+        const request = indexedDB.open(OFFLINE_CHAT_DB_NAME, 1)
+        request.onupgradeneeded = () => {
+          const database = request.result
+          if (!database.objectStoreNames.contains('collections')) database.createObjectStore('collections')
+        }
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => resolve(null)
+        request.onblocked = () => resolve(null)
+      } catch {
+        resolve(null)
+      }
+    })
+  }
+  return offlineChatDbPromise
+}
+
+async function readOfflineChatCollection(userId: string, collection: string): Promise<Doc[] | null> {
+  const database = await openOfflineChatDatabase()
+  if (!database) return null
+  return new Promise(resolve => {
+    try {
+      const transaction = database.transaction('collections', 'readonly')
+      const request = transaction.objectStore('collections').get(userId + ':' + collection)
+      request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result as Doc[] : null)
+      request.onerror = () => resolve(null)
+      transaction.onabort = () => resolve(null)
+    } catch {
+      resolve(null)
+    }
+  })
+}
+
+async function writeOfflineChatCollection(userId: string, collection: string, docs: Doc[]): Promise<void> {
+  const database = await openOfflineChatDatabase()
+  if (!database) return
+  await new Promise<void>(resolve => {
+    try {
+      const transaction = database.transaction('collections', 'readwrite')
+      transaction.objectStore('collections').put(docs, userId + ':' + collection)
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => resolve()
+      transaction.onabort = () => resolve()
+    } catch {
+      resolve()
+    }
+  })
+}
+
 /**
  * Supabase implementation. One table, `docs(path text primary key, data jsonb)`.
  * See supabase/schema.sql for the table and the row level security rules.
@@ -174,6 +235,22 @@ export async function createSupabaseStore(url: string, key: string) {
       let refreshTimer: ReturnType<typeof setTimeout> | undefined
       let loadSequence = 0
       let stopped = false
+      let remoteSnapshotLoaded = false
+      const offlineOwner = OFFLINE_CHAT_COLLECTIONS.has(collection)
+        ? sb.auth.getSession()
+          .then(({ data, error }) => error ? null : data.session?.user?.id || null)
+          .catch(() => null)
+        : Promise.resolve(null)
+
+      if (OFFLINE_CHAT_COLLECTIONS.has(collection)) {
+        void offlineOwner.then(async userId => {
+          if (!userId || stopped) return
+          const cached = await readOfflineChatCollection(userId, collection)
+          if (stopped || remoteSnapshotLoaded) return
+          if (cached) cb(cached)
+          else if (typeof navigator !== 'undefined' && !navigator.onLine) cb([])
+        })
+      }
 
       const reportError = (error: unknown) => {
         const detail = error as { message?: string; code?: string; cause?: unknown } | null
@@ -231,7 +308,13 @@ export async function createSupabaseStore(url: string, key: string) {
           const docs: Doc[] = (data || [])
             .filter(r => isDirectChild(collection, r.path))
             .map(r => ({ id: r.path.slice(collection.length + 1), data: r.data }))
+          remoteSnapshotLoaded = true
           cb(docs)
+          if (OFFLINE_CHAT_COLLECTIONS.has(collection)) {
+            void offlineOwner.then(userId => userId
+              ? writeOfflineChatCollection(userId, collection, docs)
+              : undefined)
+          }
         } catch (error) {
           if (stopped || sequence !== loadSequence) return
           reportError(error)
