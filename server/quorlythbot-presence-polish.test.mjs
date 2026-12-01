@@ -46,7 +46,7 @@ test('Live Talk orb presence responds to local microphone energy and cleans up s
   assert.ok(client.includes("{ type: 'audio_level'; level: number }"))
   assert.ok(client.includes('createMediaStreamSource(mic)'))
   assert.ok(client.includes('createAnalyser()'))
-  assert.ok(client.includes('getByteTimeDomainData(samples)'))
+  assert.ok(client.includes('getByteTimeDomainData(samples as Uint8Array<ArrayBuffer>)'))
   assert.ok(client.includes("type: 'audio_level', level"))
   assert.ok(client.includes('stopInputMeter()'))
   assert.ok(bot.includes("if (event.type === 'audio_level')"))
