@@ -184,6 +184,7 @@ export async function askJson<T = any>(prompt: string, o: {
 export type RealtimeEvent =
   | { type: 'state'; state: 'connecting' | 'listening' | 'thinking' | 'speaking' | 'closed' }
   | { type: 'speech_started' }
+  | { type: 'audio_level'; level: number }
   | { type: 'user_preview'; text: string }
   | { type: 'user'; text: string }
   | { type: 'bot'; text: string; delta?: string; done: boolean }
@@ -219,6 +220,62 @@ export async function startRealtime(opts: {
   pc.ontrack = e => { if (!opts.textOnly) audio.srcObject = e.streams[0] }
   const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
   pc.addTrack(mic.getTracks()[0], mic)
+
+  // A local analyser drives the existing orb gestures from the user's live voice.
+  // It is connected only to an AnalyserNode, never to speakers or an external service.
+  let inputMeterContext: AudioContext | null = null
+  let inputMeterSource: MediaStreamAudioSourceNode | null = null
+  let inputMeterAnalyser: AnalyserNode | null = null
+  let inputMeterFrame = 0
+  let lastInputLevelEvent = 0
+  let inputMeterSamples: Uint8Array | null = null
+  const stopInputMeter = () => {
+    if (inputMeterFrame) cancelAnimationFrame(inputMeterFrame)
+    inputMeterFrame = 0
+    try { inputMeterSource?.disconnect() } catch {}
+    inputMeterSource = null
+    inputMeterAnalyser = null
+    inputMeterSamples = null
+    const context = inputMeterContext
+    inputMeterContext = null
+    if (context && context.state !== 'closed') void context.close().catch(() => undefined)
+  }
+  try {
+    const AudioContextConstructor = window.AudioContext || (window as any).webkitAudioContext
+    if (AudioContextConstructor) {
+      inputMeterContext = new AudioContextConstructor()
+      inputMeterSource = inputMeterContext.createMediaStreamSource(mic)
+      inputMeterAnalyser = inputMeterContext.createAnalyser()
+      inputMeterAnalyser.fftSize = 256
+      inputMeterAnalyser.smoothingTimeConstant = 0.72
+      inputMeterSamples = new Uint8Array(inputMeterAnalyser.fftSize)
+      inputMeterSource.connect(inputMeterAnalyser)
+      const readInputLevel = (now: number) => {
+        const analyser = inputMeterAnalyser
+        const samples = inputMeterSamples
+        if (!analyser || !samples) return
+        if (now - lastInputLevelEvent >= 50) {
+          analyser.getByteTimeDomainData(samples)
+          let sum = 0
+          for (let index = 0; index < samples.length; index += 1) {
+            const sample = (samples[index] - 128) / 128
+            sum += sample * sample
+          }
+          const rms = Math.sqrt(sum / samples.length)
+          const level = Math.max(0, Math.min(1, (rms - 0.012) * 18))
+          opts.onEvent({ type: 'audio_level', level })
+          lastInputLevelEvent = now
+        }
+        inputMeterFrame = requestAnimationFrame(readInputLevel)
+      }
+      if (inputMeterContext.state === 'suspended') void inputMeterContext.resume().catch(() => undefined)
+      inputMeterFrame = requestAnimationFrame(readInputLevel)
+    }
+  } catch {
+    // Live Talk remains functional when a device does not expose Web Audio metering.
+    stopInputMeter()
+  }
+
   const dc = pc.createDataChannel('oai-events')
   let botText = ''
   let userText = ''
@@ -296,6 +353,7 @@ export async function startRealtime(opts: {
     if (!r.ok) throw new Error((await r.text()).slice(0, 500) || 'Could not connect to the live voice service')
     await pc.setRemoteDescription({ type: 'answer', sdp: await r.text() })
   } catch (error) {
+    stopInputMeter()
     try { dc.close() } catch {}
     try { pc.close() } catch {}
     mic.getTracks().forEach(track => track.stop())
@@ -314,7 +372,7 @@ export async function startRealtime(opts: {
       if (!opts.textOnly) send({ type: 'output_audio_buffer.clear' })
     },
     mute: (m: boolean) => mic.getAudioTracks().forEach(t => (t.enabled = !m)),
-    stop: () => { try { dc.close() } catch {} ; try { pc.close() } catch {}; mic.getTracks().forEach(t => t.stop()); audio.srcObject = null; opts.onEvent({ type: 'state', state: 'closed' }) },
+    stop: () => { stopInputMeter(); try { dc.close() } catch {} ; try { pc.close() } catch {}; mic.getTracks().forEach(t => t.stop()); audio.srcObject = null; opts.onEvent({ type: 'audio_level', level: 0 }); opts.onEvent({ type: 'state', state: 'closed' }) },
   }
 }
 
