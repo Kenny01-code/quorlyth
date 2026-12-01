@@ -57,8 +57,8 @@ test('private messages are placed in the local thread after the server write suc
   assert.ok(screen.includes("await store.set('messages/' + id"))
   assert.ok(screen.includes('setMessages(current => current.some(message => message.id === id)'))
   assert.ok(screen.includes('aria-label={seenLabel}'))
-  assert.ok(screen.includes('const seenCount = active.members.filter'))
-  assert.ok(screen.includes("seenLabel === 'Sent' ? '✓ Sent'"))
+  assert.ok(screen.includes('aria-label="Message sent"'))
+  assert.ok(screen.includes('chat-message-status'))
 })
 
 test('private conversations preserve scrollback and notify readers about messages below', async () => {
