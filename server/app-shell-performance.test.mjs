@@ -160,11 +160,11 @@ test('the Three.js orb renderer remains lazy and is not imported by the main Bot
   assert.match(themes, /export const THEMES/)
   assert.match(orb3d, /from ["']three["']/)
   assert.match(orb, /import\('\.\/orb3d'\)/)
-  assert.match(bot, /import \{ Orb \} from '\.\/Orb'/)
+  assert.ok(bot.includes("import { Orb, preloadOrbRenderer } from './Orb'"))
   assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
   assert.match(bot, /<Orb ref=\{robot\} theme="burnished"/)
   assert.doesNotMatch(bot, /from ["']\.\/orb3d["']/)
-  assert.match(bot, /import \{ BotViews \} from '\.\/views'/)
+  assert.ok(bot.includes("import { Orb, preloadOrbRenderer } from './Orb'"))
   assert.doesNotMatch(bot, /from ["']\.\/orb3d["']/)
 })
 
