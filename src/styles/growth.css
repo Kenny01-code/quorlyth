@@ -188,30 +188,3 @@
   outline:2px solid #39D98A !important;
   outline-offset:3px;
 }
-
-
-/* Smooth, iStock-inspired trend presentation: the line is the hero, not a field of dots. */
-.growth-trend-scroll{position:relative;width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:4px 0 2px}
-.growth-trend-chart{display:block;min-width:620px;max-width:none;overflow:visible}
-.growth-trend-gridline{stroke:rgba(255,255,255,.075);stroke-width:1;stroke-dasharray:none}
-.growth-trend-axis-label,.growth-trend-x-label{fill:var(--g3);font-size:10px;font-variant-numeric:tabular-nums}
-.growth-trend-line{fill:none;stroke-width:2.55;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:growth-trend-reveal 1.05s cubic-bezier(.2,.75,.25,1) both}
-.growth-trend-line.is-active-users{stroke:#EF784B;filter:drop-shadow(0 0 4px rgba(239,120,75,.28))}
-.growth-trend-line.is-signups{stroke:#39D98A;filter:drop-shadow(0 0 5px rgba(57,217,138,.25));animation-delay:90ms}
-.growth-trend-area{pointer-events:none}
-.growth-trend-endpoint-halo{stroke:none;opacity:.18}
-.growth-trend-endpoint-halo.is-active-users{fill:#EF784B}
-.growth-trend-endpoint-halo.is-signups{fill:#39D98A}
-.growth-trend-endpoint{stroke:var(--bg);stroke-width:2;vector-effect:non-scaling-stroke}
-.growth-trend-endpoint.is-active-users{fill:#EF784B}
-.growth-trend-endpoint.is-signups{fill:#39D98A}
-.growth-trend-legend{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:10px}
-.growth-trend-legend span{display:flex;align-items:center;gap:7px;color:var(--g4);font-size:11px}
-.growth-trend-legend span i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#EF784B;box-shadow:0 0 8px rgba(239,120,75,.2)}
-.growth-trend-legend span i.is-signups{background:#39D98A;box-shadow:0 0 8px rgba(57,217,138,.2)}
-.growth-trend-legend small{margin-left:auto;color:var(--g3);font-size:10px}
-.growth-trend-chart--expanded{transform:none;transform-origin:center;margin:0!important}
-.growth-trend-scroll--expanded{max-height:calc(100dvh - 230px);padding:8px 2px 18px;overflow:auto;overscroll-behavior:contain}
-@keyframes growth-trend-reveal{from{stroke-dashoffset:1;opacity:.45}to{stroke-dashoffset:0;opacity:1}}
-@media(max-width:600px){.growth-trend-legend small{width:100%;margin-left:0}}
-@media(prefers-reduced-motion:reduce){.growth-trend-line{animation:none;stroke-dashoffset:0}.growth-chart-modal{animation:none}.growth-trend-expand{transition:none}}
