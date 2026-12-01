@@ -18,6 +18,7 @@ import { userFacingMutationError } from '../lib/userFacingErrors'
 
 
 type WorkspaceTab = 'overview' | 'plan' | 'evidence' | 'team'
+type CollaborationDiscussionMessage = Comment & { deliveryState?: 'sending' | 'sent' }
 
 const dateInput = (timestamp?: number | null) => {
   if (!timestamp) return ''
@@ -281,6 +282,11 @@ function Workspace() {
   const nav = useNavigate()
   const loc = useLocation()
   const comments = useComments(id || null)
+  const [optimisticDiscussionMessages, setOptimisticDiscussionMessages] = useState<CollaborationDiscussionMessage[]>([])
+  const discussionMessages = [
+    ...comments,
+    ...optimisticDiscussionMessages.filter(message => !comments.some(comment => comment.id === message.id)),
+  ].sort((first, second) => first.at - second.at || first.id.localeCompare(second.id))
   const [reply, setReply] = useState('')
   const [replyFiles, setReplyFiles] = useState<File[]>([])
   const [replyFileCaptions, setReplyFileCaptions] = useState<string[]>([])
@@ -295,7 +301,7 @@ function Workspace() {
   const [discussionMode, setDiscussionMode] = useState<'inline' | 'expanded' | 'minimized'>('inline')
   const discussionViewport = useRef<HTMLDivElement>(null)
   const shouldStickToDiscussionBottom = useRef(true)
-  const lastDiscussionMessageId = useRef<string | null>(null)
+  const observedDiscussion = useRef<{ projectId: string; initialized: boolean; ids: Set<string> }>({ projectId: id, initialized: false, ids: new Set() })
   const [newDiscussionMessageCount, setNewDiscussionMessageCount] = useState(0)
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>(() => {
     const requested = new URLSearchParams(loc.search).get('tab')
@@ -314,28 +320,45 @@ function Workspace() {
   const [projectDueDate, setProjectDueDate] = useState('')
 
   useEffect(() => {
-    const latest = comments.at(-1)
-    if (!latest) return
-    const previousId = lastDiscussionMessageId.current
-    if (!previousId) {
-      lastDiscussionMessageId.current = latest.id
-      const viewport = discussionViewport.current
-      if (viewport && shouldStickToDiscussionBottom.current) viewport.scrollTop = viewport.scrollHeight
+    const persistedIds = new Set(comments.map(comment => comment.id))
+    if (!persistedIds.size) return
+    setOptimisticDiscussionMessages(current => {
+      const next = current.filter(message => !(persistedIds.has(message.id) && message.deliveryState !== 'sending'))
+      return next.length === current.length ? current : next
+    })
+  }, [comments, optimisticDiscussionMessages])
+
+  useEffect(() => {
+    if (observedDiscussion.current.projectId !== id) {
+      observedDiscussion.current = { projectId: id, initialized: false, ids: new Set() }
+      setNewDiscussionMessageCount(0)
+    }
+    const tracker = observedDiscussion.current
+    if (!tracker.initialized) {
+      if (!discussionMessages.length) return
+      tracker.ids = new Set(discussionMessages.map(message => message.id))
+      tracker.initialized = true
+      setNewDiscussionMessageCount(0)
+      if (shouldStickToDiscussionBottom.current) {
+        requestAnimationFrame(() => {
+          const viewport = discussionViewport.current
+          if (viewport && shouldStickToDiscussionBottom.current) viewport.scrollTop = viewport.scrollHeight
+        })
+      }
       return
     }
-    if (latest.id === previousId) return
-    const previousIndex = comments.findIndex(comment => comment.id === previousId)
-    const arrived = previousIndex >= 0 ? comments.slice(previousIndex + 1) : [latest]
-    const incoming = arrived.filter(comment => comment.authorId !== a.me?.id).length
+    const unseen = discussionMessages.filter(message => !tracker.ids.has(message.id))
+    if (!unseen.length) return
+    unseen.forEach(message => tracker.ids.add(message.id))
+    const incoming = unseen.filter(message => message.authorId !== a.me?.id).length
     if (incoming && !shouldStickToDiscussionBottom.current) setNewDiscussionMessageCount(count => count + incoming)
-    lastDiscussionMessageId.current = latest.id
     if (shouldStickToDiscussionBottom.current) {
       requestAnimationFrame(() => {
         const viewport = discussionViewport.current
         if (viewport && shouldStickToDiscussionBottom.current) viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'smooth' })
       })
     }
-  }, [comments, a.me?.id])
+  }, [discussionMessages, a.me?.id, id])
 
   const jumpToLatestDiscussion = () => {
     shouldStickToDiscussionBottom.current = true
@@ -786,8 +809,21 @@ function Workspace() {
         })
       }
       const messageText = cleanReply || (replyVoiceNote ? 'Sent a voice note.' : 'Shared an attachment.')
-      const ok = await a.addComment(id, messageText, replyTo || undefined, mentionedUserIds, uploaded)
+      const commentId = crypto.randomUUID()
+      const optimisticMessage: CollaborationDiscussionMessage = {
+        id: commentId,
+        authorId: a.me?.id || '',
+        text: messageText,
+        at: Date.now(),
+        ...(replyTo ? { parentId: replyTo } : {}),
+        ...(mentionedUserIds.length ? { mentionedUserIds: [...mentionedUserIds] } : {}),
+        ...(uploaded.length ? { attachments: uploaded } : {}),
+        deliveryState: 'sending',
+      }
+      setOptimisticDiscussionMessages(current => [...current.filter(message => message.id !== commentId), optimisticMessage])
+      const ok = await a.addComment(id, messageText, replyTo || undefined, mentionedUserIds, uploaded, commentId)
       if (ok) {
+        setOptimisticDiscussionMessages(current => current.map(message => message.id === commentId ? { ...message, deliveryState: 'sent' } : message))
         setReply('')
         setReplyFiles([])
         setReplyFileCaptions([])
@@ -797,9 +833,11 @@ function Workspace() {
         setMentionOpen(false)
         setMentionQuery('')
       } else {
+        setOptimisticDiscussionMessages(current => current.filter(message => message.id !== commentId))
         await Promise.all(uploaded.map(file => a.backend?.deleteChatFile?.(file.path).catch(() => undefined)))
       }
     } catch (error) {
+      setOptimisticDiscussionMessages(current => current.filter(message => message.id !== commentId))
       await Promise.all(uploaded.map(file => a.backend?.deleteChatFile?.(file.path).catch(() => undefined)))
       console.error('Quorlyth collaboration reply failed:', error)
       a.toast(error instanceof Error ? error.message : 'Your reply could not be posted. Check your connection and try again.')
@@ -1085,7 +1123,7 @@ function Workspace() {
                 overscrollBehavior: 'contain',
               }}
             >
-              <DiscussionThread layout="chat" comments={comments} authorName={a.nm} currentUserId={a.me?.id} onReply={beginDiscussionReply} emptyText="No discussion yet. Share the first update." />
+              <DiscussionThread layout="chat" comments={discussionMessages} authorName={a.nm} currentUserId={a.me?.id} onReply={beginDiscussionReply} emptyText="No discussion yet. Share the first update." />
               {newDiscussionMessageCount > 0 && <button type="button" className="ql-discussion-jump" onClick={jumpToLatestDiscussion}>
                 {newDiscussionMessageCount > 99 ? '99+' : newDiscussionMessageCount} new {newDiscussionMessageCount === 1 ? 'message' : 'messages'}
               </button>}
