@@ -176,7 +176,7 @@ test('QuorlythBot keeps Live Talk in the composer while offline connection notic
   ])
 
   assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer/)
-  assert.match(bot, /import \{ Orb \} from '\.\/Orb'/)
+  assert.match(bot, /import \\{ Orb, preloadOrbRenderer \\} from '\\.\\/Orb'/)
   assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
   assert.match(bot, /<Orb ref=\{robot\} theme="burnished" active defer=\{false\} calm=\{false\} drag=\{false\} \/>/)
   assert.match(bot, /ChatPendingAttachments files=\{pendingChatFiles\}/)
