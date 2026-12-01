@@ -240,7 +240,7 @@ type GithubRepository = {
   defaultBranch: string; language?: string; stars: number; openIssues: number; sourceVerified: boolean
   lastSyncedAt: number; docId?: string
 }
-type WorkspaceComment = { id: string; projectId: string; authorId: string; text: string; at: number; parentId?: string | null; attachments?: ChatAttachment[]; mentionedUserIds?: string[]; mentionedEveryone?: boolean; poll?: DiscussionPoll; docId?: string }
+type WorkspaceComment = { id: string; projectId: string; authorId: string; text: string; at: number; parentId?: string | null; attachments?: ChatAttachment[]; mentionedUserIds?: string[]; mentionedEveryone?: boolean; poll?: DiscussionPoll; docId?: string; deliveryState?: 'sending' | 'sent' }
 type WorkspacePollVote = DiscussionPollVote & { createdAt: number; updatedAt: number; docId?: string }
 
 function LinkedWorkSubmissionCard({ submission, milestoneTitle, ideaId }: {
@@ -607,7 +607,7 @@ function WorkspaceProjectView() {
   const canWorkOnExecutionTask = !!executionTask && canContribute
     && (!executionTaskAssigneeIds.length || executionTaskAssigneeIds.includes(a.me?.id || ''))
   const projectRepos = repositories.filter(item => item.projectId === id).sort((x,y) => y.lastSyncedAt-x.lastSyncedAt)
-  const projectComments = comments.filter(item => item.projectId === id).sort((x,y) => x.at-y.at)
+  const persistedProjectComments = comments.filter(item => item.projectId === id).sort((x,y) => x.at-y.at)
   const projectPollVotes = pollVotes.filter(item => item.projectId === id)
   const projectActivity = activity.filter(item => item.projectId === id)
   const doneCount = projectTasks.filter(task => task.status === 'done').length
@@ -642,6 +642,7 @@ function WorkspaceProjectView() {
   const selectedEvidenceAssignees = selectedEvidenceTask ? assignedTaskIds(selectedEvidenceTask) : []
   const canSubmitSelectedTaskEvidence = !!selectedEvidenceTask
     && (!selectedEvidenceAssignees.length || selectedEvidenceAssignees.includes(a.me?.id || ''))
+  const [optimisticComments, setOptimisticComments] = useState<WorkspaceComment[]>([])
   const [commentText, setCommentText] = useState('')
   const [commentFiles, setCommentFiles] = useState<File[]>([])
   const [commentFileCaptions, setCommentFileCaptions] = useState<string[]>([])
@@ -662,6 +663,22 @@ function WorkspaceProjectView() {
   const [projectTitle, setProjectTitle] = useState('')
   const [projectSummary, setProjectSummary] = useState('')
   const [projectDueDate, setProjectDueDate] = useState('')
+  const projectComments = useMemo(() => {
+    const persistedIds = new Set(persistedProjectComments.map(comment => comment.id))
+    return [
+      ...persistedProjectComments,
+      ...optimisticComments.filter(comment => comment.projectId === id && !persistedIds.has(comment.id)),
+    ].sort((first, second) => first.at - second.at)
+  }, [persistedProjectComments, optimisticComments, id])
+
+  useEffect(() => {
+    const persistedIds = new Set(comments.filter(comment => comment.projectId === id).map(comment => comment.id))
+    if (!persistedIds.size) return
+    setOptimisticComments(current => {
+      const next = current.filter(comment => !(persistedIds.has(comment.id) && comment.deliveryState !== 'sending'))
+      return next.length === current.length ? current : next
+    })
+  }, [comments, id, optimisticComments])
 
   useEffect(() => {
     if (!deepLinkedTaskId || taskExecutionStage || settingsSection) return
@@ -1587,7 +1604,14 @@ function WorkspaceProjectView() {
           ...(explicitEveryone ? { mentionedEveryone: true } : {}),
           ...(poll ? { poll } : {}),
         }
-        await a.backend!.store.create('standaloneComments/' + commentId, comment)
+        setOptimisticComments(current => [...current.filter(item => item.id !== commentId), { ...comment, deliveryState: 'sending' }])
+        try {
+          await a.backend!.store.create('standaloneComments/' + commentId, comment)
+          setOptimisticComments(current => current.map(item => item.id === commentId ? { ...item, deliveryState: 'sent' } : item))
+        } catch (error) {
+          setOptimisticComments(current => current.filter(item => item.id !== commentId))
+          throw error
+        }
         setCommentText('')
         setCommentFiles([])
         setCommentFileCaptions([])
@@ -2129,6 +2153,7 @@ function WorkspaceProjectView() {
             }}
           >
             <DiscussionThread
+              layout="chat"
               comments={projectComments}
               authorName={a.nm}
               onReply={beginCommentReply}
