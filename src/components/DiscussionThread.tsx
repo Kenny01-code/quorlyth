@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Av } from './ui'
 import { Icon } from '../lib/Icon'
@@ -74,7 +74,7 @@ export function DiscussionThread<T extends DiscussionEntry>({ comments, authorNa
     const name = authorName(comment.authorId) || 'Quorlyth member'
     const parent = comment.parentId ? comments.find(item => item.id === comment.parentId) : undefined
     return (
-      <React.Fragment key={comment.id}>
+      <Fragment key={comment.id}>
         {isNewDay && <div className="qth-chat-date-divider"><span>{conversationDayLabel(comment.at)}</span></div>}
         <article
           id={'qth-chat-message-' + comment.id}
@@ -115,7 +115,7 @@ export function DiscussionThread<T extends DiscussionEntry>({ comments, authorNa
             {mine && !grouped && <button type="button" className="qth-chat-message__avatar is-own" onClick={() => nav('/me/' + encodeURIComponent(comment.authorId))} aria-label="View your public profile"><Av id={comment.authorId} size={30} /></button>}
           </div>
         </article>
-      </React.Fragment>
+      </Fragment>
     )
   }
 
