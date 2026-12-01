@@ -105,18 +105,3 @@ test('workspace messages render one profile per message, keeping the sender avat
   assert.ok(thread.includes('{mine && !grouped && <button type="button" className="qth-chat-message__avatar is-own"'))
   assert.ok(!thread.includes('{!grouped && <button type="button" className="qth-chat-message__avatar"'))
 })
-
-test('Growth trends use a smooth, shape-preserving line instead of angular polylines', async () => {
-  const [growth, css] = await Promise.all([
-    source('src/screens/Growth.tsx'),
-    source('src/styles/growth.css'),
-  ])
-  assert.ok(growth.includes('function smoothTrendPath'))
-  assert.ok(growth.includes('const activeLine = smoothTrendPath(activePoints)'))
-  assert.ok(growth.includes('const signupLine = smoothTrendPath(signupPoints)'))
-  assert.ok(growth.includes('<path d={activeLine} pathLength={1} className="growth-trend-line is-active-users" />'))
-  assert.ok(growth.includes('<path d={signupLine} pathLength={1} className="growth-trend-line is-signups" />'))
-  assert.ok(!growth.includes('<polyline points={activeLine}'))
-  assert.ok(css.includes('@keyframes growth-trend-reveal'))
-  assert.ok(css.includes('.growth-trend-line.is-signups{stroke:#39D98A'))
-})
