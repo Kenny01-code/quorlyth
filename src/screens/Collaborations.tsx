@@ -1087,7 +1087,7 @@ function Workspace() {
             >
               <DiscussionThread layout="chat" comments={comments} authorName={a.nm} currentUserId={a.me?.id} onReply={beginDiscussionReply} emptyText="No discussion yet. Share the first update." />
               {newDiscussionMessageCount > 0 && <button type="button" className="ql-discussion-jump" onClick={jumpToLatestDiscussion}>
-                <QuorlythGlyph name="down" size={13}/>{newDiscussionMessageCount > 99 ? '99+' : newDiscussionMessageCount} new {newDiscussionMessageCount === 1 ? 'message' : 'messages'}
+                {newDiscussionMessageCount > 99 ? '99+' : newDiscussionMessageCount} new {newDiscussionMessageCount === 1 ? 'message' : 'messages'}
               </button>}
             </div>
 
