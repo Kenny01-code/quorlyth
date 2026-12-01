@@ -422,7 +422,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let readErrorShown = false
     const onReadError = (error: unknown) => {
       console.error('Quorlyth shared-data read failed:', error)
-      if (me && !readErrorShown) {
+      if (me && !readErrorShown && (typeof navigator === 'undefined' || navigator.onLine)) {
         readErrorShown = true
         toast('Some shared data could not load. Check your connection and refresh.')
       }
