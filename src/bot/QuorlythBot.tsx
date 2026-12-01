@@ -1894,7 +1894,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
             return
           }
           if (event.type === 'audio_level') {
-            robot.current?.lvl(event.level)
+            robot.current?.lvl?.(event.level)
             return
           }
           if (event.type === 'state') {
@@ -2278,7 +2278,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     setLive(null)
     robot.current?.talk(false)
     robot.current?.listen(false)
-    robot.current?.lvl(0)
+    robot.current?.lvl?.(0)
   }
   useEffect(() => () => {
     liveAbortRef.current?.abort()
