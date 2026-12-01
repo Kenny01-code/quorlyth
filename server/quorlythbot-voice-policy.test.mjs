@@ -130,7 +130,7 @@ test('LiveTalk tolerates natural pauses and starts speech from shorter response 
   assert.match(bot, /recognition\.continuous = true/)
   assert.match(bot, /prefetchElevenLabsSpeech\(chunk, v\.ai/)
   assert.match(bot, /liveSilenceTimer\.current = window\.setTimeout/)
-  assert.match(bot, /const threshold = firstChunk \? 24 : 54/)
+  assert.match(bot, /const threshold = firstChunk \\? 20 : 54/)
   assert.match(bot, /}, 650\)/)
   assert.match(bot, /tier: 'quick'/)
   assert.match(server, /readTtsStreamChunk\(reader, controller, 4200\)/)
