@@ -1,9 +1,9 @@
 const CACHE = 'quorlyth-shell-v3'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/quorlyth-logo.svg']
-const ASSET_PATTERN = /\\.(?:m?js|css|svg|png|jpe?g|webp|gif|avif|ico|woff2?|ttf|otf)$/i
+const ASSET_PATTERN = /\.(?:m?js|css|svg|png|jpe?g|webp|gif|avif|ico|woff2?|ttf|otf)$/i
 
 function localAssetPath(file) {
-  if (typeof file !== 'string' || /^(?:https?:)?\\/\\//i.test(file)) return null
+  if (typeof file !== 'string' || file.startsWith('//') || /^https?:/i.test(file)) return null
   const url = new URL(file.startsWith('/') ? file : '/' + file, self.location.origin)
   return url.origin === self.location.origin ? url.pathname + url.search : null
 }
