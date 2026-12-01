@@ -13,7 +13,7 @@ test('QuorlythBot uses one compact black-white-burnt-orange conversation surface
 
   assert.ok(bot.includes("const theme = 'burnished'"))
   assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer/)
-  assert.match(bot, /import \\{ Orb, preloadOrbRenderer \\} from '\\.\\/Orb'/)
+  assert.ok(bot.includes("import { Orb, preloadOrbRenderer } from './Orb'"))
   assert.ok(!bot.includes("import '../styles/bot-obsidian-glass.css'"))
   assert.ok(!bot.includes("import '../styles/bot-liquid-glass.css'"))
   assert.ok(!bot.includes("import '../styles/bot-redesign.css'"))
