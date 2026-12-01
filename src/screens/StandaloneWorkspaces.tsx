@@ -658,7 +658,7 @@ function WorkspaceProjectView() {
   const commentInput = useRef<HTMLTextAreaElement>(null)
   const discussionViewport = useRef<HTMLDivElement>(null)
   const shouldStickToDiscussionBottom = useRef(true)
-  const lastDiscussionMessageId = useRef<string | null>(null)
+  const observedDiscussion = useRef<{ projectId: string; initialized: boolean; ids: Set<string> }>({ projectId: id, initialized: false, ids: new Set() })
   const [newDiscussionMessageCount, setNewDiscussionMessageCount] = useState(0)
   // Keep discussion interactions consistent with the collaboration workspace panel.
   const [discussionMode, setDiscussionMode] = useState<'inline' | 'expanded' | 'minimized'>('inline')
@@ -685,28 +685,36 @@ function WorkspaceProjectView() {
   }, [comments, id, optimisticComments])
 
   useEffect(() => {
-    const latest = projectComments.at(-1)
-    if (!latest) return
-    const previousId = lastDiscussionMessageId.current
-    if (!previousId) {
-      lastDiscussionMessageId.current = latest.id
-      const viewport = discussionViewport.current
-      if (viewport && shouldStickToDiscussionBottom.current) viewport.scrollTop = viewport.scrollHeight
+    if (observedDiscussion.current.projectId !== id) {
+      observedDiscussion.current = { projectId: id, initialized: false, ids: new Set() }
+      setNewDiscussionMessageCount(0)
+    }
+    const tracker = observedDiscussion.current
+    if (!tracker.initialized) {
+      if (!projectComments.length) return
+      tracker.ids = new Set(projectComments.map(comment => comment.id))
+      tracker.initialized = true
+      setNewDiscussionMessageCount(0)
+      if (shouldStickToDiscussionBottom.current) {
+        requestAnimationFrame(() => {
+          const viewport = discussionViewport.current
+          if (viewport && shouldStickToDiscussionBottom.current) viewport.scrollTop = viewport.scrollHeight
+        })
+      }
       return
     }
-    if (latest.id === previousId) return
-    const previousIndex = projectComments.findIndex(comment => comment.id === previousId)
-    const arrived = previousIndex >= 0 ? projectComments.slice(previousIndex + 1) : [latest]
-    const incoming = arrived.filter(comment => comment.authorId !== a.me?.id).length
+    const unseen = projectComments.filter(comment => !tracker.ids.has(comment.id))
+    if (!unseen.length) return
+    unseen.forEach(comment => tracker.ids.add(comment.id))
+    const incoming = unseen.filter(comment => comment.authorId !== a.me?.id).length
     if (incoming && !shouldStickToDiscussionBottom.current) setNewDiscussionMessageCount(count => count + incoming)
-    lastDiscussionMessageId.current = latest.id
     if (shouldStickToDiscussionBottom.current) {
       requestAnimationFrame(() => {
         const viewport = discussionViewport.current
         if (viewport && shouldStickToDiscussionBottom.current) viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'smooth' })
       })
     }
-  }, [projectComments, a.me?.id])
+  }, [projectComments, a.me?.id, id])
 
   const jumpToLatestDiscussion = () => {
     shouldStickToDiscussionBottom.current = true
