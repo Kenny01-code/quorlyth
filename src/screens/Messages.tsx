@@ -82,7 +82,7 @@ export function Messages() {
   const threadBody = useRef<HTMLDivElement>(null)
   const shouldStickToBottom = useRef(true)
   const lastConversationId = useRef<string | undefined>(undefined)
-  const lastObservedMessage = useRef<{ conversationId?: string; messageId?: string }>({})
+  const observedMessages = useRef<{ conversationId?: string; initialized: boolean; ids: Set<string> }>({ initialized: false, ids: new Set() })
   const textarea = useRef<HTMLTextAreaElement>(null)
   const conversationSearch = useRef<HTMLInputElement>(null)
   const store = a.backend?.store
@@ -323,22 +323,23 @@ export function Messages() {
   }, [active?.id, store, meId, activeMessages.length])
 
   useEffect(() => {
-    const latest = activeMessages.at(-1)
-    if (lastObservedMessage.current.conversationId !== active?.id) {
-      lastObservedMessage.current = { conversationId: active?.id, messageId: latest?.id }
+    if (observedMessages.current.conversationId !== active?.id) {
+      observedMessages.current = { conversationId: active?.id, initialized: false, ids: new Set() }
+    }
+    const tracker = observedMessages.current
+    if (!tracker.initialized) {
+      if (!active?.id) return
+      tracker.ids = new Set(activeMessages.map(message => message.id))
+      tracker.initialized = true
       setNewMessagesCount(0)
       return
     }
-    if (!latest || latest.id === lastObservedMessage.current.messageId) return
-    const previousId = lastObservedMessage.current.messageId
-    const previousIndex = previousId ? activeMessages.findIndex(message => message.id === previousId) : -1
-    const arrived = previousIndex >= 0
-      ? activeMessages.slice(previousIndex + 1)
-      : [latest]
-    const incomingCount = arrived.filter(message => message.senderId !== meId).length
+    const unseen = activeMessages.filter(message => !tracker.ids.has(message.id))
+    if (!unseen.length) return
+    unseen.forEach(message => tracker.ids.add(message.id))
+    const incomingCount = unseen.filter(message => message.senderId !== meId).length
     if (incomingCount && !shouldStickToBottom.current) setNewMessagesCount(count => count + incomingCount)
-    lastObservedMessage.current = { conversationId: active?.id, messageId: latest.id }
-  }, [active?.id, activeMessages.at(-1)?.id, activeMessages, meId])
+  }, [active?.id, activeMessages, meId])
 
   const scrollToLatestMessage = () => {
     shouldStickToBottom.current = true
@@ -370,7 +371,7 @@ export function Messages() {
       window.cancelAnimationFrame(firstFrame)
       if (secondFrame) window.cancelAnimationFrame(secondFrame)
     }
-  }, [active?.id, activeMessages.length, activeMessages.at(-1)?.id])
+  }, [active?.id, activeMessages])
 
   async function startDirect(personId: string) {
     if (!store || !meId || !personId || personId === meId || startingPerson) return
