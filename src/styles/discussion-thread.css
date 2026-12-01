@@ -329,3 +329,197 @@
   .sw-team-discussion .qth-chat-message__bubble,
   .sw-team-discussion .qth-chat-message__reply{animation:none!important;transition:none!important}
 }
+
+
+/* Collaboration team room uses the same conversation semantics, in its native dark surface. */
+.ql-team-discussion .qth-discussion-thread--chat{
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  min-width:0;
+  padding:4px 2px 12px;
+}
+.ql-team-discussion .qth-chat-date-divider{display:flex;justify-content:center;margin:8px 0 5px}
+.ql-team-discussion .qth-chat-date-divider span{
+  padding:5px 11px;
+  border:1px solid rgba(255,255,255,.11);
+  border-radius:999px;
+  background:rgba(255,255,255,.045);
+  color:#D7CBB9;
+  font-size:9px;
+  font-weight:600;
+  letter-spacing:.045em;
+}
+.ql-team-discussion .qth-chat-message{
+  display:flex;
+  width:100%;
+  min-width:0;
+  margin:0;
+  animation:qthCollaborationMessageEnter .3s cubic-bezier(.2,.8,.2,1) both;
+}
+.ql-team-discussion .qth-chat-message__row{
+  display:flex;
+  align-items:flex-end;
+  gap:8px;
+  width:100%;
+  min-width:0;
+}
+.ql-team-discussion .qth-chat-message.is-other .qth-chat-message__row{justify-content:flex-start}
+.ql-team-discussion .qth-chat-message.is-mine .qth-chat-message__row{justify-content:flex-end}
+.ql-team-discussion .qth-chat-message__avatar{
+  display:grid;
+  place-items:center;
+  flex:0 0 30px;
+  width:30px;
+  height:30px;
+  margin-bottom:2px;
+  padding:0;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:50%;
+  background:#211d19;
+  cursor:pointer;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.ql-team-discussion .qth-chat-message__avatar:hover{transform:translateY(-2px);border-color:rgba(249,115,22,.6)}
+.ql-team-discussion .qth-chat-message__stack{
+  display:flex;
+  flex:0 1 auto;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:4px;
+  width:fit-content;
+  min-width:0;
+  max-width:min(82%,720px);
+}
+.ql-team-discussion .qth-chat-message.is-mine .qth-chat-message__stack{align-items:flex-end}
+.ql-team-discussion .qth-chat-message__author{
+  max-width:100%;
+  padding-inline:5px;
+  color:#D7CBB9;
+  font-size:9px;
+  font-weight:650;
+  letter-spacing:.015em;
+  overflow-wrap:anywhere;
+}
+.ql-team-discussion .qth-chat-message__author button{
+  padding:0;
+  border:0;
+  background:transparent;
+  color:#F0EAD9;
+  font:inherit;
+  cursor:pointer;
+}
+.ql-team-discussion .qth-chat-message__author button:hover{color:#F7A06A;text-decoration:underline;text-underline-offset:3px}
+.ql-team-discussion .qth-chat-message__bubble{
+  position:relative;
+  isolation:isolate;
+  width:fit-content;
+  min-width:0;
+  max-width:100%;
+  padding:11px 14px 8px;
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:17px 17px 17px 5px;
+  background:
+    radial-gradient(ellipse 110% 100% at 0% 0%,rgba(255,255,255,.08),transparent 72%),
+    linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 70%),
+    #171717;
+  color:#F4F1EC;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 9px 26px -23px rgba(0,0,0,.95);
+  overflow-wrap:anywhere;
+  transition:transform .2s ease,border-color .22s ease,box-shadow .22s ease;
+}
+.ql-team-discussion .qth-chat-message.is-other .qth-chat-message__bubble{border-top-left-radius:5px}
+.ql-team-discussion .qth-chat-message.is-mine .qth-chat-message__bubble{
+  border-color:rgba(255,199,161,.52);
+  border-radius:17px 17px 5px 17px;
+  background:
+    radial-gradient(ellipse 115% 95% at 14% -24%,rgba(255,242,229,.28),transparent 62%),
+    linear-gradient(145deg,rgba(255,226,204,.12),rgba(255,255,255,0) 48%,rgba(74,22,8,.15)),
+    linear-gradient(135deg,#E98F5D 0%,#D46B42 48%,#B44D2D 100%);
+  color:#FFF8F1;
+  box-shadow:inset 0 1px 0 rgba(255,245,234,.38),inset 0 -7px 18px rgba(79,23,9,.17),0 12px 31px -23px rgba(224,104,57,.6);
+}
+.ql-team-discussion .qth-chat-message__text{
+  margin:0;
+  color:inherit;
+  font-size:12px;
+  line-height:1.68;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.ql-team-discussion .qth-chat-message__reply-reference{
+  display:grid;
+  gap:3px;
+  width:100%;
+  min-width:0;
+  margin:0 0 8px;
+  padding:7px 9px;
+  border:0;
+  border-left:2px solid rgba(255,255,255,.45);
+  border-radius:4px 9px 9px 4px;
+  background:rgba(255,255,255,.065);
+  color:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+.ql-team-discussion .qth-chat-message__reply-reference strong{font-size:9px;font-weight:700}
+.ql-team-discussion .qth-chat-message__reply-reference span{overflow:hidden;color:inherit;font-size:10px;opacity:.76;text-overflow:ellipsis;white-space:nowrap}
+.ql-team-discussion .qth-chat-message.is-mine .qth-chat-message__reply-reference{border-left-color:rgba(255,248,241,.78);background:rgba(67,23,10,.14)}
+.ql-team-discussion .qth-chat-message__footer{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:7px;
+  min-height:14px;
+  margin-top:6px;
+  color:#A69A8D;
+  font-size:9px;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+.ql-team-discussion .qth-chat-message.is-mine .qth-chat-message__footer{color:rgba(255,248,241,.8)}
+.ql-team-discussion .qth-chat-message__delivery{font-size:8px;font-weight:600;letter-spacing:.015em}
+.ql-team-discussion .qth-chat-message__reply{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  min-height:23px;
+  padding:3px 7px;
+  border:1px solid rgba(255,255,255,.11);
+  border-radius:8px;
+  background:rgba(255,255,255,.045);
+  color:#D7CBB9;
+  font-size:9px;
+  opacity:0;
+  cursor:pointer;
+  transition:opacity .16s ease,background .16s ease,border-color .16s ease,transform .16s ease;
+}
+.ql-team-discussion .qth-chat-message:hover .qth-chat-message__reply,
+.ql-team-discussion .qth-chat-message:focus-within .qth-chat-message__reply{opacity:1}
+.ql-team-discussion .qth-chat-message__reply:hover{transform:translateY(-1px);border-color:rgba(249,115,22,.28);background:rgba(255,255,255,.09);color:#FFF}
+.ql-team-discussion .qth-chat-message.is-mine .qth-chat-message__reply{align-self:flex-end}
+.ql-team-discussion .qth-chat-message.is-mine .qth-discussion-poll{border-color:rgba(255,245,234,.23);background:rgba(74,22,8,.13)}
+.ql-team-discussion .qth-chat-message.is-mine .qth-discussion-poll h4,
+.ql-team-discussion .qth-chat-message.is-mine .qth-discussion-poll__option-copy,
+.ql-team-discussion .qth-chat-message.is-mine .qth-discussion-poll__footer small{color:#FFF8F1}
+.ql-team-discussion .qth-chat-message.is-mine .qth-discussion-poll__option{border-color:rgba(255,245,234,.2);background:rgba(74,22,8,.12)}
+.ql-team-discussion .qth-chat-message.is-mine .qth-discussion-poll__option.is-selected{background:rgba(255,245,234,.14)}
+.ql-team-discussion .qth-chat-message.is-mine .qth-discussion-poll__option-copy small{color:rgba(255,248,241,.72)}
+@keyframes qthCollaborationMessageEnter{
+  from{opacity:0;transform:translateY(8px) scale(.992)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(max-width:560px){
+  .ql-team-discussion .qth-chat-message__stack{max-width:88%}
+  .ql-team-discussion .qth-chat-message__avatar{flex-basis:27px;width:27px;height:27px}
+  .ql-team-discussion .qth-chat-message__bubble{padding:10px 12px 8px}
+  .ql-team-discussion .qth-chat-message__text{font-size:12px}
+  .ql-team-discussion .qth-chat-message__reply{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .ql-team-discussion .qth-chat-message,
+  .ql-team-discussion .qth-chat-message__avatar,
+  .ql-team-discussion .qth-chat-message__bubble,
+  .ql-team-discussion .qth-chat-message__reply{animation:none!important;transition:none!important}
+}
