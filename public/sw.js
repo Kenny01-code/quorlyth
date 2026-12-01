@@ -78,19 +78,18 @@ self.addEventListener('fetch', event => {
   }
 
   if (ASSET_PATTERN.test(url.pathname) || url.pathname === '/manifest.webmanifest') {
+    const refresh = fetch(request).then(async response => {
+      if (response.ok && response.type !== 'opaque') {
+        const cache = await caches.open(CACHE)
+        await cache.put(request, response.clone())
+      }
+      return response
+    })
+    // Extend the fetch event before the first await; return cached assets immediately.
+    event.waitUntil(refresh.catch(() => undefined))
     event.respondWith((async () => {
       const cached = await caches.match(request)
-      const refresh = fetch(request).then(async response => {
-        if (response.ok && response.type !== 'opaque') {
-          const cache = await caches.open(CACHE)
-          await cache.put(request, response.clone())
-        }
-        return response
-      })
-      if (cached) {
-        event.waitUntil(refresh.catch(() => undefined))
-        return cached
-      }
+      if (cached) return cached
       return refresh.catch(async () => (await caches.match(request)) || Response.error())
     })())
   }
