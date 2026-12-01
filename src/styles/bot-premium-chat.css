@@ -1120,3 +1120,126 @@
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage,
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-pending-attachment {transition:none!important}
 }
+
+
+/* QuorlythBot header controls: keep the menu on the left and the close action
+   pinned to the far edge at every viewport width. */
+#ast #bot.qbot-ultra .bh {
+  position:relative!important;
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  min-width:0!important;
+  padding-right:58px!important;
+}
+#ast #bot.qbot-ultra .bh > .bha {
+  order:0!important;
+  flex:0 0 auto!important;
+  justify-content:flex-start!important;
+  margin-left:0!important;
+  min-width:0!important;
+}
+#ast #bot.qbot-ultra .bh > .bht {
+  order:1!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  padding-right:4px!important;
+}
+#ast #bot.qbot-ultra .bh .bha > .bib:last-child {
+  margin-left:0!important;
+}
+#ast #bot.qbot-ultra .bh > .qbot-header-close {
+  position:absolute!important;
+  top:50%!important;
+  right:clamp(10px,1.5vw,18px)!important;
+  z-index:40!important;
+  display:inline-grid!important;
+  flex:0 0 34px!important;
+  place-items:center!important;
+  width:34px!important;
+  min-width:34px!important;
+  height:34px!important;
+  min-height:34px!important;
+  margin:0!important;
+  padding:0!important;
+  border:1px solid rgba(255,255,255,.14)!important;
+  border-radius:10px!important;
+  color:#F5EDE6!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025)),#171513!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;
+  transform:translateY(-50%)!important;
+}
+#ast #bot.qbot-ultra .bh > .qbot-header-close:is(:hover,:focus-visible) {
+  border-color:rgba(223,126,83,.62)!important;
+  color:#FFD0B5!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.025)),#271811!important;
+  outline:2px solid rgba(224,126,82,.42)!important;
+  outline-offset:2px!important;
+  transform:translateY(-50%)!important;
+}
+@media(max-width:600px) {
+  #ast #bot.qbot-ultra .bh {
+    flex-wrap:nowrap!important;
+    gap:6px!important;
+    padding-left:9px!important;
+    padding-right:48px!important;
+  }
+  #ast #bot.qbot-ultra .bh > .bha {gap:3px!important}
+  #ast #bot.qbot-ultra .bh > .bht {flex:1 1 0!important; min-width:0!important}
+  #ast #bot.qbot-ultra .bh > .qbot-header-close {
+    right:8px!important;
+    width:32px!important;
+    min-width:32px!important;
+    height:32px!important;
+    min-height:32px!important;
+  }
+}
+
+/* A confident burnt-orange sender bubble: solid, warm and glass-polished.
+   Only the user's messages change; QuorlythBot's response surface is preserved. */
+#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-user-message {
+  position:relative!important;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid rgba(255,199,161,.5)!important;
+  border-radius:17px 17px 5px 17px!important;
+  color:#FFF8F1!important;
+  -webkit-text-fill-color:#FFF8F1!important;
+  background:
+    radial-gradient(ellipse 115% 95% at 14% -24%,rgba(255,242,229,.27),transparent 62%),
+    linear-gradient(145deg,rgba(255,226,204,.10),rgba(255,255,255,0) 48%,rgba(74,22,8,.13)),
+    linear-gradient(135deg,#E98F5D 0%,#D46B42 48%,#B44D2D 100%)!important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,245,234,.34),
+    inset 0 -7px 18px rgba(79,23,9,.17),
+    0 12px 30px -23px rgba(224,104,57,.78)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(1.14)!important;
+  backdrop-filter:blur(10px) saturate(1.14)!important;
+}
+#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-user-message > span {
+  color:#FFF8F1!important;
+  -webkit-text-fill-color:#FFF8F1!important;
+}
+#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-user-message .qbot-chat-attachments,
+#ast #bot.qbot-ultra.qbot-reference-layout.qbot-has-messages .qbot-user-message .qbot-chat-attachment {
+  position:relative;
+  z-index:1;
+}
+
+/* Keep the temporary orb skin visible only until the real Three.js frame lands. */
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual .qbot-orb-fallback {
+  opacity:1;
+  visibility:visible;
+  transition:opacity .14s ease,visibility 0s linear .14s;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual .qbot-orb-fallback.is-ready {
+  opacity:0;
+  visibility:hidden;
+  animation:none!important;
+  pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce) {
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual .qbot-orb-fallback {
+    transition:none!important;
+  }
+}

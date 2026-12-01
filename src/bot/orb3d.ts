@@ -23,7 +23,7 @@ import {
 import { THEMES } from './robot-themes'
 export { THEMES }
 
-type OrbOptions = { drag?: boolean; theme?: string; onerror?: (error: unknown) => void }
+type OrbOptions = { drag?: boolean; theme?: string; onerror?: (error: unknown) => void; onready?: () => void }
 
 type OrbApi = {
   theme: (name: string) => void
@@ -282,6 +282,7 @@ export function orb3d(canvas: HTMLCanvasElement, options: OrbOptions = {}): OrbA
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   let alive = true
   let active = true
+  let firstFrameRendered = false
   let raf = 0
   let start = performance.now()
   let last = start
@@ -411,6 +412,10 @@ export function orb3d(canvas: HTMLCanvasElement, options: OrbOptions = {}): OrbA
     }
 
     renderer.render(scene, camera)
+    if (!firstFrameRendered) {
+      firstFrameRendered = true
+      options.onready?.()
+    }
     if (!reducedMotion) schedule()
   }
 

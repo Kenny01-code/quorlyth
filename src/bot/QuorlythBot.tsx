@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { BotIcon as Icon } from './BotIcon'
-import { Orb } from './Orb'
+import { Orb, preloadOrbRenderer } from './Orb'
 import { Logo } from '../lib/Logo'
 import { Av } from '../components/ui'
 import { useApp } from '../data/AppProvider'
@@ -811,6 +811,25 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     audio.current?.stop()
     if (thinkingExitTimer.current !== null) window.clearTimeout(thinkingExitTimer.current)
   }, [])
+
+  useEffect(() => {
+    if (!open) return
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    if (connection?.saveData || connection?.effectiveType === '2g' || connection?.effectiveType === 'slow-2g') return
+    const idleWindow = window as unknown as {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number
+      cancelIdleCallback?: (handle: number) => void
+    }
+    let idleHandle: number | null = null
+    let timer: number | null = null
+    const warmOrb = () => { void preloadOrbRenderer().catch(() => undefined) }
+    if (idleWindow.requestIdleCallback) idleHandle = idleWindow.requestIdleCallback(warmOrb, { timeout: 1400 })
+    else timer = window.setTimeout(warmOrb, 360)
+    return () => {
+      if (idleHandle !== null) idleWindow.cancelIdleCallback?.(idleHandle)
+      if (timer !== null) window.clearTimeout(timer)
+    }
+  }, [open])
 
   function transitionThinkingOut() {
     if (thinkingExitTimer.current !== null) window.clearTimeout(thinkingExitTimer.current)
@@ -1748,7 +1767,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                 elevenLabsOnly: false,
                 preferElevenLabsVoice: true,
                 allowBrowserFallback: true,
-                browserFallbackTimeoutMs: 900,
+                browserFallbackTimeoutMs: 650,
                 liveTalk: true,
               },
             )
@@ -1808,9 +1827,9 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
       // Later chunks can be a little longer because they are prefetched while the
       // previous phrase is playing.
       const firstChunk = speechChunkCount === 0
-      const threshold = firstChunk ? 24 : 54
-      const cutLimit = firstChunk ? 46 : 58
-      const minCut = firstChunk ? 20 : 32
+      const threshold = firstChunk ? 20 : 54
+      const cutLimit = firstChunk ? 42 : 58
+      const minCut = firstChunk ? 16 : 32
       if (speechTail.length >= threshold) {
         const commaCut = speechTail.lastIndexOf(',', cutLimit)
         const wordCut = speechTail.lastIndexOf(' ', cutLimit)
@@ -1872,6 +1891,10 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
               robot.current?.talk(false)
             }
             flushSync(() => setLive(l => l ? { ...l, state: 'listening', user: '', bot: '' } : l))
+            return
+          }
+          if (event.type === 'audio_level') {
+            robot.current?.lvl?.(event.level)
             return
           }
           if (event.type === 'state') {
@@ -2254,6 +2277,8 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     try { window.speechSynthesis?.cancel() } catch {}
     setLive(null)
     robot.current?.talk(false)
+    robot.current?.listen(false)
+    robot.current?.lvl?.(0)
   }
   useEffect(() => () => {
     liveAbortRef.current?.abort()
@@ -4217,8 +4242,8 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                   {!fullPage && <button className="bib" aria-label="Hide QuorlythBot. Press Ctrl+J to reopen." title="Hide QuorlythBot · press Ctrl+J to reopen" onClick={() => { setMinimized(true); setSide(false); setOpen(false) }}><Icon name="minimize" size={18} /></button>}
                   {!fullPage && <button className="bib" aria-label="Resize" title="Expand" onClick={() => { const next = mode === 'compact' ? 'large' : mode === 'large' ? 'full' : 'compact'; setSize(null); setPosition(null); setMode(next) }}><Icon name={mode === 'full' ? 'shrink' : 'expand'} size={18} /></button>}
                   <button ref={sidebarToggleRef} type="button" className="bib" aria-label={sideShown ? 'Collapse sidebar' : 'Open sidebar'} title={sideShown ? 'Collapse sidebar' : 'Open sidebar'} aria-expanded={sideShown} aria-controls="qbot-sidebar" onClick={e => { e.stopPropagation(); setSide(value => !value) }}><Icon name="menu" size={18} /></button>
-                  <button className="bib" aria-label={fullPage ? 'Return to Quorlyth' : 'Close'} title={fullPage ? 'Return to previous page' : 'Close QuorlythBot'} onClick={() => { setMinimized(false); stopLive(); stopVoice(); setOpen(false); if (fullPage) onClose?.() }}><Icon name="decline" size={18} /></button>
                 </div>
+                <button type="button" className="bib qbot-header-close" aria-label={fullPage ? 'Return to Quorlyth' : 'Close'} title={fullPage ? 'Return to previous page' : 'Close QuorlythBot'} onClick={() => { setMinimized(false); stopLive(); stopVoice(); setOpen(false); if (fullPage) onClose?.() }}><Icon name="decline" size={18} /></button>
               </header>
               <div
                 className={cn('qbot-conversation', view === 'chat' && 'qbot-chat-surface', view === 'robot-studio' && 'qbot-robot-studio-shell')}
@@ -4396,7 +4421,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                     <textarea rows={1} value={input} placeholder={ph || 'How can I help you today?'} aria-label="Message" onChange={e => setInput(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (slash.length) { const s = slash[slashSel] || slash[0]; setInput(''); if (s.id === 'find' || s.id === 'improve') setInput('/' + s.id + ' '); else skill(s.id) } else send() } }} />
                     <button className={cn('btn', 'qbot-compose-mic', recordingNote && 'rec')} aria-label={recordingNote ? 'Stop voice note' : 'Record voice note'} title={recordingNote ? 'Recording - click to stop and send' : 'Record a voice note'} onClick={dictate}><Icon name="mic" size={16} /></button>
-                    <button className={cn('btn', 'qbot-compose-live', live && 'rec')} aria-label={live ? 'End Live Talk' : 'Start Live Talk'} title={live ? 'End Live Talk' : 'Start Live Talk'} onClick={startLive}><Icon name="voice" size={16} /></button>
+                    <button className={cn('btn', 'qbot-compose-live', live && 'rec')} aria-label={live ? 'End Live Talk' : 'Start Live Talk'} title={live ? 'End Live Talk' : 'Start Live Talk'} onPointerEnter={() => { void preloadOrbRenderer().catch(() => undefined) }} onFocus={() => { void preloadOrbRenderer().catch(() => undefined) }} onClick={startLive}><Icon name="voice" size={16} /></button>
                     <button className="btn p qbot-compose-send" aria-label="Send" title={busy ? 'QuorlythBot is responding' : 'Send message'} disabled={busy || uploadingChatFiles || (!input.trim() && pendingChatFiles.length === 0)} onClick={() => send()}><Icon name="arrow-up" size={17} /></button>
                   </div>
                   <p className="dim qbot-disclaimer">{uploadingChatFiles ? 'Uploading your files securely…' : 'QuorlythBot can make mistakes. Check important details.'}</p>

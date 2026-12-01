@@ -4,7 +4,7 @@ export interface RobotApi {
   set(n: string): void; wave(ms?: number): void; welcome(): void; cheer(ms?: number): void
   think(on: boolean): void; listen(on: boolean): void; talk(on: boolean): void; bump(): void
   no(): void; theme(n: string): void; spin(): void; turn(on: boolean): void; calm(on: boolean): void
-  active(on: boolean): void; dispose(): void
+  active(on: boolean): void; lvl?(value: number): void; dispose(): void
 }
 
 /** The 3D QuorlythBot. Shows a retry button if the 3D scene cannot start. */
