@@ -11,7 +11,7 @@ function localAssetPath(file) {
 async function precacheBuildAssets(cache) {
   await cache.addAll(SHELL)
   try {
-    const response = await fetch('/.vite/manifest.json', { cache: 'no-cache' })
+    const response = await fetch('/offline-manifest.json', { cache: 'no-cache' })
     if (!response.ok) return
     const manifest = await response.json()
     const assets = new Set()
