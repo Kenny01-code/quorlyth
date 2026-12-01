@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
 const readSource = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 
@@ -25,6 +27,7 @@ test('Vite emits a public manifest and the worker precaches all built route asse
   assert.ok(worker.includes('cache.put(path, asset)'))
   assert.ok(worker.includes("caches.match('/index.html')"))
   assert.ok(worker.includes("url.pathname.startsWith('/api/')"))
+  execFileSync(process.execPath, ['--check', fileURLToPath(new URL('../public/sw.js', import.meta.url))])
 })
 
 test('regular chat snapshots are cached in IndexedDB by authenticated account and collection', async () => {
