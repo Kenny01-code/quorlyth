@@ -97,7 +97,7 @@ test('Live Talk renders only the centered orb while preserving voice-state anima
     source('src/bot/orb3d.ts'),
     source('src/styles/bot-premium-chat.css'),
   ])
-  assert.match(bot, /import \\{ Orb, preloadOrbRenderer \\} from '\\.\\/Orb'/)
+  assert.ok(bot.includes("import { Orb, preloadOrbRenderer } from './Orb'"))
   assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
   assert.match(bot, /<Orb ref=\{robot\} theme="burnished" active defer=\{false\} calm=\{false\} drag=\{false\} \/>/)
   assert.match(bot, /data-state=\{live\.state\}/)
