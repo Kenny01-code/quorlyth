@@ -28,7 +28,6 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Report dependency audit findings
-        continue-on-error: true
         run: |
           npm audit --json > /tmp/quorlyth-audit.json || true
           node --input-type=module <<'NODE'
