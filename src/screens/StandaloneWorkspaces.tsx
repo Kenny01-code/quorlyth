@@ -656,6 +656,10 @@ function WorkspaceProjectView() {
   const [commentReplyTo, setCommentReplyTo] = useState<string | null>(null)
   const [mentionQuery, setMentionQuery] = useState<{ start: number; end: number; query: string } | null>(null)
   const commentInput = useRef<HTMLTextAreaElement>(null)
+  const discussionViewport = useRef<HTMLDivElement>(null)
+  const shouldStickToDiscussionBottom = useRef(true)
+  const lastDiscussionMessageId = useRef<string | null>(null)
+  const [newDiscussionMessageCount, setNewDiscussionMessageCount] = useState(0)
   // Keep discussion interactions consistent with the collaboration workspace panel.
   const [discussionMode, setDiscussionMode] = useState<'inline' | 'expanded' | 'minimized'>('inline')
   const [reviewNotes, setReviewNotes] = useState<Record<string,string>>({})
@@ -679,6 +683,37 @@ function WorkspaceProjectView() {
       return next.length === current.length ? current : next
     })
   }, [comments, id, optimisticComments])
+
+  useEffect(() => {
+    const latest = projectComments.at(-1)
+    if (!latest) return
+    const previousId = lastDiscussionMessageId.current
+    if (!previousId) {
+      lastDiscussionMessageId.current = latest.id
+      const viewport = discussionViewport.current
+      if (viewport && shouldStickToDiscussionBottom.current) viewport.scrollTop = viewport.scrollHeight
+      return
+    }
+    if (latest.id === previousId) return
+    const previousIndex = projectComments.findIndex(comment => comment.id === previousId)
+    const arrived = previousIndex >= 0 ? projectComments.slice(previousIndex + 1) : [latest]
+    const incoming = arrived.filter(comment => comment.authorId !== a.me?.id).length
+    if (incoming && !shouldStickToDiscussionBottom.current) setNewDiscussionMessageCount(count => count + incoming)
+    lastDiscussionMessageId.current = latest.id
+    if (shouldStickToDiscussionBottom.current) {
+      requestAnimationFrame(() => {
+        const viewport = discussionViewport.current
+        if (viewport && shouldStickToDiscussionBottom.current) viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'smooth' })
+      })
+    }
+  }, [projectComments, a.me?.id])
+
+  const jumpToLatestDiscussion = () => {
+    shouldStickToDiscussionBottom.current = true
+    setNewDiscussionMessageCount(0)
+    const viewport = discussionViewport.current
+    if (viewport) viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'smooth' })
+  }
 
   useEffect(() => {
     if (!deepLinkedTaskId || taskExecutionStage || settingsSection) return
@@ -2142,6 +2177,13 @@ function WorkspaceProjectView() {
         {discussionMode !== 'minimized' && <>
           <div
             className="sw-comments"
+            ref={discussionViewport}
+            onScroll={event => {
+              const viewport = event.currentTarget
+              const nearBottom = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 90
+              shouldStickToDiscussionBottom.current = nearBottom
+              if (nearBottom) setNewDiscussionMessageCount(0)
+            }}
             style={{
               flex: discussionMode === 'expanded' ? 1 : undefined,
               minHeight: 0,
@@ -2163,6 +2205,9 @@ function WorkspaceProjectView() {
               onPollVote={(commentId, optionIds) => void voteOnPoll(commentId, optionIds)}
               pollBusyId={busy.startsWith('poll-') ? busy.slice(5) : undefined}
             />
+            {newDiscussionMessageCount > 0 && <button type="button" className="sw-discussion-jump" onClick={jumpToLatestDiscussion}>
+              <QuorlythGlyph name="down" size={13}/>{newDiscussionMessageCount > 99 ? '99+' : newDiscussionMessageCount} new {newDiscussionMessageCount === 1 ? 'message' : 'messages'}
+            </button>}
           </div>
           {commentReplyTo && <div className="chip qth-discussion-replying">Replying to {a.nm(projectComments.find(comment => comment.id === commentReplyTo)?.authorId || '')}<button type="button" className="lk" onClick={() => setCommentReplyTo(null)}>Cancel</button></div>}
           {canContribute && <form className="sw-comment-form" onSubmit={postComment} style={{ marginTop: 'auto' }}>
