@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Gate } from '../components/Gate'
 import { Head } from '../components/ui'
@@ -38,6 +38,66 @@ function dateLabel(value: string, options: Intl.DateTimeFormatOptions = { month:
 
 function shortId(value: string) {
   return value ? value.slice(0, 8) + '…' : 'Unknown account'
+}
+
+/**
+ * Draw a monotone cubic Hermite curve through the observed values.
+ * This smooths the visual connection without changing the underlying data
+ * or creating overshoots between adjacent buckets.
+ */
+function smoothTrendPath(points: Array<{ x: number; y: number }>) {
+  if (!points.length) return ''
+  const format = (value: number) => Number(value.toFixed(2))
+  if (points.length === 1) return `M${format(points[0].x)} ${format(points[0].y)}`
+
+  const slopes = points.slice(0, -1).map((point, index) => {
+    const next = points[index + 1]
+    return (next.y - point.y) / Math.max(1, next.x - point.x)
+  })
+  const tangents = new Array<number>(points.length).fill(0)
+  tangents[0] = slopes[0]
+  tangents[points.length - 1] = slopes[slopes.length - 1]
+
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const previousSlope = slopes[index - 1]
+    const nextSlope = slopes[index]
+    if (!previousSlope || !nextSlope || Math.sign(previousSlope) !== Math.sign(nextSlope)) {
+      tangents[index] = 0
+    } else {
+      tangents[index] = (2 * previousSlope * nextSlope) / (previousSlope + nextSlope)
+    }
+  }
+
+  // Fritsch-Carlson limiting keeps every segment between its real endpoints.
+  for (let index = 0; index < slopes.length; index += 1) {
+    const slope = slopes[index]
+    if (Math.abs(slope) < 1e-8) {
+      tangents[index] = 0
+      tangents[index + 1] = 0
+      continue
+    }
+    const alpha = tangents[index] / slope
+    const beta = tangents[index + 1] / slope
+    const magnitude = alpha * alpha + beta * beta
+    if (magnitude > 9) {
+      const scale = 3 / Math.sqrt(magnitude)
+      tangents[index] = scale * alpha * slope
+      tangents[index + 1] = scale * beta * slope
+    }
+  }
+
+  let path = `M${format(points[0].x)} ${format(points[0].y)}`
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const current = points[index]
+    const next = points[index + 1]
+    const width = next.x - current.x
+    const control1X = current.x + width / 3
+    const control2X = next.x - width / 3
+    const control1Y = current.y + tangents[index] * width / 3
+    const control2Y = next.y - tangents[index + 1] * width / 3
+    path += ` C${format(control1X)} ${format(control1Y)} ${format(control2X)} ${format(control2Y)} ${format(next.x)} ${format(next.y)}`
+  }
+  return path
 }
 
 function Metric({ label, value, detail, icon }: { label: string; value: string | number; detail: string; icon: string }) {
@@ -236,13 +296,22 @@ function GrowthDashboard() {
     }
   }, [events, range])
 
-  const chartWidth = Math.max(620, derived.trend.length * 48)
+  const trendChartId = useId().replace(/:/g, '')
+  const chartWidth = Math.max(620, Math.min(2400, derived.trend.length * 48))
   const chartHeight = 236
+  const chartBottom = 188
   const chartMax = Math.max(1, ...derived.trend.map(point => Math.max(point.active, point.signups)))
   const chartX = (index: number) => 34 + (derived.trend.length <= 1 ? 0 : index * (chartWidth - 68) / (derived.trend.length - 1))
-  const chartY = (value: number) => 188 - (value / chartMax) * 142
-  const activeLine = derived.trend.map((point, index) => chartX(index) + ',' + chartY(point.active)).join(' ')
-  const signupLine = derived.trend.map((point, index) => chartX(index) + ',' + chartY(point.signups)).join(' ')
+  const chartY = (value: number) => chartBottom - (value / chartMax) * 142
+  const activePoints = derived.trend.map((point, index) => ({ x: chartX(index), y: chartY(point.active) }))
+  const signupPoints = derived.trend.map((point, index) => ({ x: chartX(index), y: chartY(point.signups) }))
+  const activeLine = smoothTrendPath(activePoints)
+  const signupLine = smoothTrendPath(signupPoints)
+  const areaPath = (line: string, points: Array<{ x: number; y: number }>) => points.length
+    ? line + ` L${chartX(points.length - 1)} ${chartBottom} L${chartX(0)} ${chartBottom} Z`
+    : ''
+  const activeArea = areaPath(activeLine, activePoints)
+  const signupArea = areaPath(signupLine, signupPoints)
 
   const renderTrendControls = () => (
     <div className="growth-trend-controls" role="group" aria-label="Filter trend metrics">
@@ -256,26 +325,58 @@ function GrowthDashboard() {
     </div>
   )
 
-  const renderTrendChart = (expanded = false) => (
-    <svg className={'growth-trend-chart' + (expanded ? ' growth-trend-chart--expanded' : '')} viewBox={'0 0 ' + chartWidth + ' ' + chartHeight} width={chartWidth} height={chartHeight} role="img" aria-label="Line chart of active accounts and new signups over time">
-      <title>Quorlyth growth trends</title>
-      {[0, 1, 2, 3].map(tick => {
-        const y = 188 - tick * (142 / 3)
-        const value = Math.round(chartMax * tick / 3)
-        return <g key={tick}>
-          <line x1="34" x2={chartWidth - 34} y1={y} y2={y} className="growth-trend-gridline" />
-          <text x="26" y={y + 4} textAnchor="end" className="growth-trend-axis-label">{value}</text>
-        </g>
-      })}
-      {trendMetric !== 'signups' && <polyline points={activeLine} className="growth-trend-line is-active-users" />}
-      {trendMetric !== 'active' && <polyline points={signupLine} className="growth-trend-line is-signups" />}
-      {derived.trend.map((point, index) => <g key={point.key}>
-        {trendMetric !== 'signups' && <circle cx={chartX(index)} cy={chartY(point.active)} r="3.5" className="growth-trend-point is-active-users"><title>{point.label}: {point.active} active accounts</title></circle>}
-        {trendMetric !== 'active' && <circle cx={chartX(index)} cy={chartY(point.signups)} r="3.5" className="growth-trend-point is-signups"><title>{point.label}: {point.signups} new signups</title></circle>}
-        {(index === 0 || index === derived.trend.length - 1 || index === Math.floor((derived.trend.length - 1) / 2)) && <text x={chartX(index)} y="218" textAnchor="middle" className="growth-trend-x-label">{point.label}</text>}
-      </g>)}
-    </svg>
-  )
+  const renderTrendChart = (expanded = false) => {
+    const chartKey = trendChartId + (expanded ? '-expanded' : '-inline')
+    const activeGradientId = chartKey + '-active-area'
+    const signupGradientId = chartKey + '-signup-area'
+    const lastIndex = derived.trend.length - 1
+    const lastPoint = derived.trend[lastIndex]
+    return (
+      <svg className={'growth-trend-chart' + (expanded ? ' growth-trend-chart--expanded' : '')} viewBox={'0 0 ' + chartWidth + ' ' + chartHeight} width={chartWidth} height={chartHeight} role="img" aria-label="Line chart of active accounts and new signups over time">
+        <title>Quorlyth growth trends</title>
+        <defs>
+          <linearGradient id={activeGradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#EF784B" stopOpacity=".16" />
+            <stop offset="100%" stopColor="#EF784B" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id={signupGradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#39D98A" stopOpacity=".13" />
+            <stop offset="100%" stopColor="#39D98A" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[0, 1, 2, 3].map(tick => {
+          const y = chartBottom - tick * (142 / 3)
+          const value = Math.round(chartMax * tick / 3)
+          return <g key={tick}>
+            <line x1="34" x2={chartWidth - 34} y1={y} y2={y} className="growth-trend-gridline" />
+            <text x="26" y={y + 4} textAnchor="end" className="growth-trend-axis-label">{value}</text>
+          </g>
+        })}
+        {trendMetric === 'active' && <path d={activeArea} className="growth-trend-area is-active-users" fill={`url(#${activeGradientId})`} />}
+        {trendMetric === 'signups' && <path d={signupArea} className="growth-trend-area is-signups" fill={`url(#${signupGradientId})`} />}
+        {trendMetric === 'both' && <path d={activeArea} className="growth-trend-area is-active-users" fill={`url(#${activeGradientId})`} />}
+        {trendMetric !== 'signups' && <path d={activeLine} pathLength={1} className="growth-trend-line is-active-users" />}
+        {trendMetric !== 'active' && <path d={signupLine} pathLength={1} className="growth-trend-line is-signups" />}
+        {lastPoint && trendMetric !== 'signups' && <>
+          <circle cx={chartX(lastIndex)} cy={chartY(lastPoint.active)} r="7" className="growth-trend-endpoint-halo is-active-users" />
+          <circle cx={chartX(lastIndex)} cy={chartY(lastPoint.active)} r="3.5" className="growth-trend-endpoint is-active-users">
+            <title>{lastPoint.label}: {lastPoint.active} active accounts</title>
+          </circle>
+        </>}
+        {lastPoint && trendMetric !== 'active' && <>
+          <circle cx={chartX(lastIndex)} cy={chartY(lastPoint.signups)} r="7" className="growth-trend-endpoint-halo is-signups" />
+          <circle cx={chartX(lastIndex)} cy={chartY(lastPoint.signups)} r="3.5" className="growth-trend-endpoint is-signups">
+            <title>{lastPoint.label}: {lastPoint.signups} new signups</title>
+          </circle>
+        </>}
+        {derived.trend.map((point, index) => (
+          (index === 0 || index === derived.trend.length - 1 || index === Math.floor((derived.trend.length - 1) / 2))
+            ? <text key={point.key} x={chartX(index)} y="218" textAnchor="middle" className="growth-trend-x-label">{point.label}</text>
+            : null
+        ))}
+      </svg>
+    )
+  }
 
   const renderTrendLegend = () => (
     <div className="growth-trend-legend">
