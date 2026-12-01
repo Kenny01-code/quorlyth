@@ -72,6 +72,22 @@ test('private conversations preserve scrollback and notify readers about message
   assert.ok(css.includes('.chat-new-messages-button'))
 })
 
+test('workspace and collaboration discussions support safe scroll-follow and new-message jumps', async () => {
+  const [workspace, collaboration, css] = await Promise.all([
+    source('src/screens/StandaloneWorkspaces.tsx'),
+    source('src/screens/Collaborations.tsx'),
+    source('src/styles/discussion-thread.css'),
+  ])
+  assert.ok(workspace.includes('discussionViewport'))
+  assert.ok(workspace.includes('newDiscussionMessageCount'))
+  assert.ok(workspace.includes('jumpToLatestDiscussion'))
+  assert.ok(collaboration.includes('discussionViewport'))
+  assert.ok(collaboration.includes('newDiscussionMessageCount'))
+  assert.ok(collaboration.includes('jumpToLatestDiscussion'))
+  assert.ok(css.includes('.sw-discussion-jump'))
+  assert.ok(css.includes('.ql-discussion-jump'))
+})
+
 test('message motion is responsive and respects reduced-motion preferences', async () => {
   const [messageCss, discussionCss] = await Promise.all([
     source('src/styles/messages.css'),
