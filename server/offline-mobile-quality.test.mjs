@@ -6,8 +6,9 @@ const readSource = path => readFile(new URL('../' + path, import.meta.url), 'utf
 
 test('the offline connection notice is not mounted while the service worker remains enabled', async () => {
   const main = await readSource('src/main.tsx')
-  assert.doesNotMatch(main, /OfflineStatus|offline-status\\.css/)
-  assert.match(main, /navigator\\.serviceWorker\\.register\\('\\/sw\\.js'\\)/)
+  assert.equal(main.includes('OfflineStatus'), false)
+  assert.equal(main.includes('offline-status.css'), false)
+  assert.ok(main.includes("navigator.serviceWorker.register('/sw.js')"))
 })
 
 test('Vite emits a public manifest and the worker precaches all built route assets', async () => {
@@ -15,15 +16,15 @@ test('Vite emits a public manifest and the worker precaches all built route asse
     readSource('vite.config.ts'),
     readSource('public/sw.js'),
   ])
-  assert.match(vite, /manifest:\\s*'offline-manifest\\.json'/)
-  assert.match(worker, /quorlyth-shell-v3/)
-  assert.match(worker, /fetch\\('\\/offline-manifest\\.json'/)
-  assert.match(worker, /entry\\.file/)
-  assert.match(worker, /entry\\.css/)
-  assert.match(worker, /entry\\.assets/)
-  assert.match(worker, /cache\\.put\\(path, asset\\)/)
-  assert.match(worker, /caches\\.match\\('\\/index\\.html'\\)/)
-  assert.match(worker, /url\\.pathname\\.startsWith\\('\\/api\\/'\\)/)
+  assert.ok(vite.includes("manifest: 'offline-manifest.json'"))
+  assert.ok(worker.includes("const CACHE = 'quorlyth-shell-v3'"))
+  assert.ok(worker.includes("fetch('/offline-manifest.json'"))
+  assert.ok(worker.includes('entry.file'))
+  assert.ok(worker.includes('entry.css'))
+  assert.ok(worker.includes('entry.assets'))
+  assert.ok(worker.includes('cache.put(path, asset)'))
+  assert.ok(worker.includes("caches.match('/index.html')"))
+  assert.ok(worker.includes("url.pathname.startsWith('/api/')"))
 })
 
 test('regular chat snapshots are cached in IndexedDB by authenticated account and collection', async () => {
@@ -32,13 +33,13 @@ test('regular chat snapshots are cached in IndexedDB by authenticated account an
     'conversations', 'messages', 'chatReads', 'chatPreferences',
     'chatMessageEdits', 'chatMessageTombstones', 'chatMessageHides', 'chatMessageReactions',
   ]) assert.ok(store.includes("'" + collection + "'"), collection + ' is cached')
-  assert.match(store, /quorlyth-offline-v1/)
-  assert.match(store, /indexedDB\\.open/)
-  assert.match(store, /userId \\+ ':' \\+ collection/)
-  assert.match(store, /sb\\.auth\\.getSession\\(\\)/)
-  assert.match(store, /remoteSnapshotLoaded = true/)
-  assert.match(store, /writeOfflineChatCollection/)
-  assert.match(store, /readOfflineChatCollection/)
+  assert.ok(store.includes('quorlyth-offline-v1'))
+  assert.ok(store.includes('indexedDB.open'))
+  assert.ok(store.includes("userId + ':' + collection"))
+  assert.ok(store.includes('sb.auth.getSession()'))
+  assert.ok(store.includes('remoteSnapshotLoaded = true'))
+  assert.ok(store.includes('writeOfflineChatCollection'))
+  assert.ok(store.includes('readOfflineChatCollection'))
 })
 
 test('offline workspace and chat sync failures do not replace cached views with warning banners', async () => {
@@ -46,26 +47,26 @@ test('offline workspace and chat sync failures do not replace cached views with 
     readSource('src/data/AppProvider.tsx'),
     readSource('src/screens/Messages.tsx'),
   ])
-  assert.match(provider, /typeof navigator === 'undefined' \\|\\| navigator\\.onLine/)
-  assert.match(messages, /if \\(typeof navigator === 'undefined' \\|\\| navigator\\.onLine\\) setError/)
+  assert.ok(provider.includes("typeof navigator === 'undefined' || navigator.onLine"))
+  assert.ok(messages.includes("if (typeof navigator === 'undefined' || navigator.onLine) setError("))
 })
 
 test('Backup & Restore hero uses a full-width mobile copy row rather than a squeezed flex column', async () => {
   const css = await readSource('src/styles/backup-restore.css')
-  assert.match(css, /grid-template-areas:"mark copy live"/)
-  assert.match(css, /grid-template-areas:"mark live" "copy copy"/)
-  assert.match(css, /grid-column:1 \\/ -1/)
-  assert.match(css, /max-width:none/)
-  assert.match(css, /word-break:normal/)
-  assert.match(css, /overflow-wrap:break-word/)
-  assert.doesNotMatch(css, /\.q-backup-hero \\{ flex-wrap:wrap/)
+  assert.ok(css.includes('grid-template-areas:"mark copy live"'))
+  assert.ok(css.includes('grid-template-areas:"mark live" "copy copy"'))
+  assert.ok(css.includes('grid-column:1 / -1'))
+  assert.ok(css.includes('max-width:none'))
+  assert.ok(css.includes('word-break:normal'))
+  assert.ok(css.includes('overflow-wrap:break-word'))
+  assert.equal(css.includes('.q-backup-hero { flex-wrap:wrap'), false)
 })
 
 test('Growth trend labels use black ink and solid fills without replacing the green accent', async () => {
   const css = await readSource('src/styles/growth.css')
-  assert.match(css, /color:#171310 !important/)
-  assert.match(css, /background:#FFFCF6 !important/)
-  assert.match(css, /background:#39D98A !important/)
-  assert.match(css, /growth-trend-expand/)
-  assert.match(css, /growth-chart-modal__panel/)
+  assert.ok(css.includes('color:#171310 !important'))
+  assert.ok(css.includes('background:#FFFCF6 !important'))
+  assert.ok(css.includes('background:#39D98A !important'))
+  assert.ok(css.includes('growth-trend-expand'))
+  assert.ok(css.includes('growth-chart-modal__panel'))
 })
