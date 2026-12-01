@@ -168,13 +168,11 @@ test('community cover styles provide eight burnt-copper Three.js scenes with sav
   assert.ok(css.includes('prefers-reduced-motion: reduce'))
 })
 
-test('QuorlythBot keeps Live Talk in the composer and uses the app-level transient offline notice', async () => {
-  const [bot, css, main, offline, offlineCss] = await Promise.all([
+test('QuorlythBot keeps Live Talk in the composer while offline connection notices stay hidden', async () => {
+  const [bot, css, main] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
     source('src/styles/bot-premium-chat.css'),
     source('src/main.tsx'),
-    source('src/components/OfflineStatus.tsx'),
-    source('src/styles/offline-status.css'),
   ])
 
   assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer/)
@@ -190,11 +188,8 @@ test('QuorlythBot keeps Live Talk in the composer and uses the app-level transie
   assert.match(css, /\.qbot-compose-send:is\(:hover,:focus-visible\):not\(:disabled\)/)
   assert.match(css, /qbot-voice-orb-under-composer/)
   assert.doesNotMatch(css, /qbot-network-indicator|qbot-reference-tabs|qbot-share-pill/)
-  assert.match(main, /<OfflineStatus \/>/)
-  assert.match(offline, /setTimeout\(\(\) => setLeaving\(true\), visibleFor\)/)
-  assert.match(offline, /visibleFor = next === 'offline' \? 3600 : 1800/)
-  assert.match(offlineCss, /linear-gradient\(138deg, rgba\(111, 48, 28/)
-  assert.match(offlineCss, /\.is-leaving/)
+  assert.doesNotMatch(main, /OfflineStatus|offline-status\\.css/)
+  assert.match(main, /navigator\\.serviceWorker\\.register\\('\\/sw\\.js'\\)/)
 })
 
 test('burnt-orange Three.js cover adds sculptural depth without removing performance guards', async () => {
@@ -240,9 +235,10 @@ test('QuorlythBot full-page chat keeps a compact composer and clean collision-fr
   assert.match(css, /@media \(max-width: 390px\)/)
 })
 
-test('the service worker drops the previous cache-first style bundle on update', async () => {
+test('the service worker upgrades the shell cache and precaches the public build manifest', async () => {
   const worker = await source('public/sw.js')
-  assert.match(worker, /const CACHE = 'quorlyth-shell-v2'/)
+  assert.match(worker, /const CACHE = 'quorlyth-shell-v3'/)
+  assert.match(worker, /offline-manifest\\.json/)
   assert.doesNotMatch(worker, /quorlyth-shell-v1/)
   assert.match(worker, /key\.startsWith\('quorlyth-shell-'\) && key !== CACHE/)
   assert.match(worker, /self\.skipWaiting\(\)/)
