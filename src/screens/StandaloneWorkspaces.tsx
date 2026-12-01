@@ -2206,7 +2206,7 @@ function WorkspaceProjectView() {
               pollBusyId={busy.startsWith('poll-') ? busy.slice(5) : undefined}
             />
             {newDiscussionMessageCount > 0 && <button type="button" className="sw-discussion-jump" onClick={jumpToLatestDiscussion}>
-              <QuorlythGlyph name="down" size={13}/>{newDiscussionMessageCount > 99 ? '99+' : newDiscussionMessageCount} new {newDiscussionMessageCount === 1 ? 'message' : 'messages'}
+              {newDiscussionMessageCount > 99 ? '99+' : newDiscussionMessageCount} new {newDiscussionMessageCount === 1 ? 'message' : 'messages'}
             </button>}
           </div>
           {commentReplyTo && <div className="chip qth-discussion-replying">Replying to {a.nm(projectComments.find(comment => comment.id === commentReplyTo)?.authorId || '')}<button type="button" className="lk" onClick={() => setCommentReplyTo(null)}>Cancel</button></div>}
