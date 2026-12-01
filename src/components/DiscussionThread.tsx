@@ -32,9 +32,11 @@ export type DiscussionEntry = {
   mentionedUserIds?: string[]
   mentionedEveryone?: boolean
   poll?: DiscussionPoll
+  /** Ephemeral client-side state. Never persisted with a discussion record. */
+  deliveryState?: 'sending' | 'sent'
 }
 
-export function DiscussionThread<T extends DiscussionEntry>({ comments, authorName, onReply, renderAuthor, emptyText = 'No discussion yet.', pollVotes = [], currentUserId, onPollVote, pollBusyId }: {
+export function DiscussionThread<T extends DiscussionEntry>({ comments, authorName, onReply, renderAuthor, emptyText = 'No discussion yet.', pollVotes = [], currentUserId, onPollVote, pollBusyId, layout = 'thread' }: {
   comments: T[]
   authorName: (userId: string) => string
   onReply?: (commentId: string) => void
@@ -44,9 +46,78 @@ export function DiscussionThread<T extends DiscussionEntry>({ comments, authorNa
   currentUserId?: string
   onPollVote?: (commentId: string, optionIds: string[]) => void
   pollBusyId?: string
+  /** Chat layout is opt-in for workspace conversations; Idea Discussion keeps the original thread layout. */
+  layout?: 'thread' | 'chat'
 }) {
   const nav = useNavigate()
   const roots = comments.filter(comment => !comment.parentId || !comments.some(parent => parent.id === comment.parentId))
+
+  const conversationComments = layout === 'chat'
+    ? [...comments].sort((first, second) => first.at - second.at || first.id.localeCompare(second.id))
+    : []
+  const formatConversationTime = (timestamp: number) => new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const conversationDayLabel = (timestamp: number) => {
+    const date = new Date(timestamp)
+    const now = new Date()
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+    const difference = Math.round((today.getTime() - day.getTime()) / 86400000)
+    if (difference === 0) return 'Today'
+    if (difference === 1) return 'Yesterday'
+    return date.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric', ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' as const } : {}) })
+  }
+  const renderConversationMessage = (comment: T, index: number): ReactNode => {
+    const mine = !!currentUserId && comment.authorId === currentUserId
+    const previous = conversationComments[index - 1]
+    const isNewDay = !previous || new Date(previous.at).toDateString() !== new Date(comment.at).toDateString()
+    const grouped = !!previous && previous.authorId === comment.authorId && !isNewDay && comment.at - previous.at < 5 * 60 * 1000
+    const name = authorName(comment.authorId) || 'Quorlyth member'
+    const parent = comment.parentId ? comments.find(item => item.id === comment.parentId) : undefined
+    return (
+      <React.Fragment key={comment.id}>
+        {isNewDay && <div className="qth-chat-date-divider"><span>{conversationDayLabel(comment.at)}</span></div>}
+        <article
+          id={'qth-chat-message-' + comment.id}
+          className={'qth-chat-message' + (mine ? ' is-mine' : ' is-other') + (grouped ? ' is-grouped' : '')}
+          data-message-id={comment.id}
+        >
+          <div className="qth-chat-message__row">
+            {!grouped && <button type="button" className="qth-chat-message__avatar" onClick={() => nav('/me/' + encodeURIComponent(comment.authorId))} aria-label={'View ' + name + "'s public profile"} title={'View ' + name + "'s public profile"}><Av id={comment.authorId} size={30} /></button>}
+            <div className="qth-chat-message__stack">
+              {!grouped && <div className="qth-chat-message__author">{mine ? 'You' : <button type="button" onClick={() => nav('/me/' + encodeURIComponent(comment.authorId))}>{name}</button>}</div>}
+              <div className="qth-chat-message__bubble">
+                {parent && <button
+                  type="button"
+                  className="qth-chat-message__reply-reference"
+                  onClick={() => document.getElementById('qth-chat-message-' + parent.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                >
+                  <strong>{parent.authorId === currentUserId ? 'You' : authorName(parent.authorId)}</strong>
+                  <span>{parent.text.slice(0, 120)}</span>
+                </button>}
+                {comment.text && comment.text !== comment.poll?.question && <><p className="q-writeup qth-chat-message__text">{comment.text}</p><LinkPreviewList text={comment.text} compact /></>}
+                {comment.poll && <DiscussionPollCard
+                  commentId={comment.id}
+                  poll={comment.poll}
+                  votes={pollVotes.filter(vote => vote.commentId === comment.id)}
+                  currentUserId={currentUserId}
+                  onVote={onPollVote ? optionIds => onPollVote(comment.id, optionIds) : undefined}
+                  busy={pollBusyId === comment.id}
+                />}
+                {comment.attachments?.length ? <ChatAttachmentList attachments={comment.attachments} /> : null}
+                {!!comment.mentionedUserIds?.length && <p className="qth-chat-message__mentions">Tagged: {comment.mentionedEveryone ? '@everyone' : comment.mentionedUserIds.map(userId => authorName(userId)).join(', ')}</p>}
+                <div className="qth-chat-message__footer">
+                  <time dateTime={new Date(comment.at).toISOString()}>{formatConversationTime(comment.at)}</time>
+                  {mine && <span className="qth-chat-message__delivery" aria-label={comment.deliveryState === 'sending' ? 'Sending message' : 'Message sent'}>{comment.deliveryState === 'sending' ? 'Sending…' : '✓ Sent'}</span>}
+                </div>
+              </div>
+              {onReply && <button type="button" className="qth-chat-message__reply" onClick={() => onReply(comment.id)}><Icon name="message-square" size={12} />Reply</button>}
+            </div>
+            {mine && !grouped && <button type="button" className="qth-chat-message__avatar is-own" onClick={() => nav('/me/' + encodeURIComponent(comment.authorId))} aria-label="View your public profile"><Av id={comment.authorId} size={30} /></button>}
+          </div>
+        </article>
+      </React.Fragment>
+    )
+  }
 
   const renderEntry = (comment: T, depth = 0): ReactNode => {
     const replies = comments.filter(item => item.parentId === comment.id)
@@ -77,6 +148,16 @@ export function DiscussionThread<T extends DiscussionEntry>({ comments, authorNa
         </div>
         {replies.map(reply => renderEntry(reply, depth + 1))}
       </article>
+    )
+  }
+
+  if (layout === 'chat') {
+    return (
+      <div className="qth-discussion-thread qth-discussion-thread--chat" role="log" aria-label="Team discussion messages" aria-live="polite" aria-relevant="additions text">
+        {conversationComments.length
+          ? conversationComments.map(renderConversationMessage)
+          : <div className="qth-discussion-empty"><Icon name="message-square" size={20} /><span>{emptyText}</span></div>}
+      </div>
     )
   }
 
