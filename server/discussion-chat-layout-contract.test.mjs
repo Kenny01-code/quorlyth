@@ -45,12 +45,15 @@ test('Private Messages has explicit two-sided message alignment and sent confirm
 })
 
 test('Workspace discussion posts appear immediately and only gain sent state after the write succeeds', async () => {
-  const workspace = await source('src/screens/StandaloneWorkspaces.tsx')
+  const [workspace, thread] = await Promise.all([
+    source('src/screens/StandaloneWorkspaces.tsx'),
+    source('src/components/DiscussionThread.tsx'),
+  ])
   assert.match(workspace, /deliveryState\?: 'sending' \| 'sent'/)
   assert.match(workspace, /setOptimisticComments\(current => \[\.\.\.current\.filter\(item => item\.id !== commentId\), \{ \.\.\.comment, deliveryState: 'sending' \}\]\)/)
   assert.match(workspace, /await a\.backend!\.store\.create\('standaloneComments\/' \+ commentId, comment\)[\s\S]*?deliveryState: 'sent'/)
   assert.match(workspace, /setOptimisticComments\(current => current\.filter\(item => item\.id !== commentId\)\)/)
-  assert.match(workspace, /deliveryState: comment\.deliveryState === 'sending' \? 'Sending…' : '✓ Sent'/)
+  assert.match(thread, /comment\.deliveryState === 'sending' \? 'Sending…' : '✓ Sent'/)
 })
 
 test('Both messaging surfaces track incoming messages while preserving scrollback', async () => {
@@ -73,7 +76,7 @@ test('Chat animations remain responsive and respect reduced-motion preferences w
     source('src/styles/discussion-thread.css'),
   ])
   assert.match(privateCss, /@keyframes qPrivateMessageEnter/)
-  assert.match(privateCss, /@media\(prefers-reduced-motion:reduce\)[\s\S]*?qPrivateMessageEnter/)
+  assert.match(privateCss, /@media\\(prefers-reduced-motion:reduce\\)[\\s\\S]*?chat-thread-body > \\.chat-message-row/)
   assert.match(discussionCss, /@keyframes qthWorkspaceMessageEnter/)
   assert.match(discussionCss, /@media\(max-width:560px\)/)
   assert.match(discussionCss, /@media\(prefers-reduced-motion:reduce\)/)
