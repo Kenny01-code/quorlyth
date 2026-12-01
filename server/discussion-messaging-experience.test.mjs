@@ -5,9 +5,10 @@ import { readFile } from 'node:fs/promises'
 const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 
 test('workspace team discussion opts into a chronological chat without changing Idea Discussion', async () => {
-  const [thread, workspace, ideaPage] = await Promise.all([
+  const [thread, workspace, collaboration, ideaPage] = await Promise.all([
     source('src/components/DiscussionThread.tsx'),
     source('src/screens/StandaloneWorkspaces.tsx'),
+    source('src/screens/Collaborations.tsx'),
     source('src/screens/IdeaPage.tsx'),
   ])
   assert.ok(thread.includes("layout = 'thread'"))
@@ -18,6 +19,8 @@ test('workspace team discussion opts into a chronological chat without changing 
   assert.ok(thread.includes('qth-chat-message__reply-reference'))
   assert.ok(workspace.includes('layout="chat"'))
   assert.ok(workspace.includes("standaloneComments"))
+  assert.ok(collaboration.includes('<DiscussionThread layout="chat"'))
+  assert.ok(collaboration.includes('currentUserId={a.me?.id}'))
   assert.doesNotMatch(ideaPage, /layout=["']chat["']/)
   assert.ok(thread.includes('<div className="qth-discussion-thread" aria-label="Discussion messages">'))
 })
@@ -54,6 +57,8 @@ test('private messages are placed in the local thread after the server write suc
   assert.ok(screen.includes("await store.set('messages/' + id"))
   assert.ok(screen.includes('setMessages(current => current.some(message => message.id === id)'))
   assert.ok(screen.includes('Message sent'))
+  assert.ok(screen.includes('const seenCount = active.members.filter'))
+  assert.ok(screen.includes("seenLabel === 'Sent' ? '✓ Sent'"))
 })
 
 test('private conversations preserve scrollback and notify readers about messages below', async () => {
