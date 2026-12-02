@@ -704,8 +704,10 @@ function AutomationWorkspace() {
       catch { throw new Error('The workflow definition was incomplete. Try again with a more specific request.') }
 
       const allowedTriggers = Object.keys(TRIGGER_INFO) as WorkflowTrigger[]
-      const normalizedTrigger = normalizeWorkflowTrigger(spec.trigger)
-      const inferredTrigger = normalizedTrigger ? null : inferWorkflowTriggerFromRequest(userRequest)
+      const inferredTrigger = inferWorkflowTriggerFromRequest(userRequest)
+      const normalizedCandidate = normalizeWorkflowTrigger(spec.trigger)
+      // Never accept a model-selected manual trigger unless the user explicitly asked for a manual run.
+      const normalizedTrigger = normalizedCandidate === 'manual' && inferredTrigger !== 'manual' ? null : normalizedCandidate
       const resolvedTrigger = normalizedTrigger || inferredTrigger
       if (aiFields.includes('trigger') && (!resolvedTrigger || !allowedTriggers.includes(resolvedTrigger))) {
         const triggerChoices = Object.values(TRIGGER_INFO).filter(item => item.title !== TRIGGER_INFO.manual.title).map(item => item.title).join('; ')
