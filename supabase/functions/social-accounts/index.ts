@@ -391,6 +391,61 @@ Deno.serve(async (req: Request) => {
       return reply(req, 200, { ok: true, provider, configured: true });
     }
 
+    if (action === "diagnose_x_client") {
+      const { data: isOwner, error: roleError } = await userClient.rpc("current_user_is_platform_owner");
+      if (roleError || isOwner !== true) return reply(req, 403, { error: "Only the Quorlyth platform owner can run the X credential diagnostic." });
+
+      const { data: configRows, error: configError } = await admin.rpc("get_social_oauth_provider_config", { p_provider: "x" });
+      if (configError) throw new Error("Could not load the saved X OAuth configuration.");
+      const config = Array.isArray(configRows) ? configRows[0] : configRows;
+      if (!config?.client_id || !config?.client_secret) return reply(req, 409, { error: "The X OAuth 2.0 Client ID and Client Secret are not configured." });
+
+      // A deliberately invalid authorization code isolates client authentication.
+      // It cannot create a connection or publish anything.
+      const callback = PROJECT_URL.replace(/\\/+$/g, "") + "/functions/v1/social-oauth-callback";
+      const probeBody = new URLSearchParams({
+        grant_type: "authorization_code",
+        code: "quorlyth-invalid-client-auth-diagnostic",
+        redirect_uri: callback,
+        code_verifier: "q".repeat(64),
+      });
+      const probe = await fetch("https://api.x.com/2/oauth2/token", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Authorization: basicAuth(String(config.client_id), String(config.client_secret)),
+        },
+        body: probeBody,
+        redirect: "manual",
+      });
+      const payload = await probe.json().catch(() => ({})) as Json;
+      const providerError = String(payload.error_description || payload.message || payload.error || "");
+      const providerCode = String(payload.error || "").toLowerCase();
+      const clientAuthentication = probe.status === 400 && providerCode === "invalid_grant"
+        ? "accepted"
+        : (probe.status === 401 || providerCode === "invalid_client" || providerCode === "unauthorized_client")
+          ? "rejected"
+          : "inconclusive";
+
+      console.info("X OAuth client diagnostic completed", {
+        status: probe.status,
+        providerCode,
+        clientAuthentication,
+        transactionId: probe.headers.get("x-transaction-id") || "",
+        clientIdLength: String(config.client_id).length,
+        clientSecretLength: String(config.client_secret).length,
+      });
+
+      return reply(req, 200, {
+        ok: true,
+        clientAuthentication,
+        httpStatus: probe.status,
+        providerCode: providerCode || "none",
+        providerMessage: providerError.slice(0, 140),
+        transactionId: probe.headers.get("x-transaction-id") || "",
+      });
+    }
+
     if (action === "start") {
       const provider = clean(body.provider, 30);
       if (!allowedProviders.has(provider)) return reply(req, 400, { error: "Choose a supported social platform." });
