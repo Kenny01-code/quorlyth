@@ -18,6 +18,87 @@ function basicAuth(clientId: string, clientSecret: string) {
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return "Basic " + btoa(binary);
 }
+
+async function requestXToken(body: URLSearchParams, config: { clientId: string; clientSecret: string }) {
+  const endpoint = "https://api.x.com/2/oauth2/token";
+  const confidentialResponse = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Authorization: basicAuth(config.clientId, config.clientSecret),
+    },
+    body,
+    // Do not silently follow a cross-host redirect that could strip Authorization.
+    redirect: "manual",
+  });
+  if (confidentialResponse.status >= 300 && confidentialResponse.status < 400) {
+    console.error("X OAuth token endpoint returned a redirect", {
+      status: confidentialResponse.status,
+      locationHost: (() => {
+        try { return new URL(confidentialResponse.headers.get("location") || "").host || "unknown"; }
+        catch { return "unknown"; }
+      })(),
+    });
+    throw new Error("X's OAuth token endpoint redirected the request. The request was stopped rather than forwarding confidential credentials to another host.");
+  }
+  const confidentialPayload = await confidentialResponse.json().catch(() => ({})) as Json;
+  const confidentialError = String(confidentialPayload.error_description || confidentialPayload.message || confidentialPayload.error || "");
+  const missingConfidentialHeader = confidentialResponse.status === 401
+    && String(confidentialPayload.error || "").toLowerCase() === "unauthorized_client"
+    && /missing valid authorization header/i.test(confidentialError);
+
+  if (missingConfidentialHeader) {
+    // X supports public clients too. Retry only on its explicit "missing valid
+    // authorization header" response, using the documented public-client form.
+    const publicBody = new URLSearchParams(body);
+    publicBody.set("client_id", config.clientId);
+    const publicResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: publicBody,
+      redirect: "manual",
+    });
+    if (publicResponse.status >= 300 && publicResponse.status < 400) {
+      throw new Error("X's public-client token request was redirected unexpectedly. Check the X OAuth endpoint configuration.");
+    }
+    const publicPayload = await publicResponse.json().catch(() => ({})) as Json;
+    if (!publicResponse.ok || !publicPayload.access_token) {
+      const publicError = String(publicPayload.error_description || publicPayload.message || publicPayload.error || "No token was returned.");
+      console.error("X OAuth rejected both supported client-authentication modes", {
+        confidentialStatus: confidentialResponse.status,
+        confidentialError: confidentialError.slice(0, 160),
+        publicStatus: publicResponse.status,
+        publicError: publicError.slice(0, 160),
+        clientIdLength: config.clientId.length,
+        clientSecretLength: config.clientSecret.length,
+      });
+      throw new Error("X rejected both OAuth 2.0 client-authentication methods. Check that the app type and credentials match: Web App/Automated App/Bot requires the OAuth 2.0 Client ID and OAuth 2.0 Client Secret (not the API Key or API Secret); Native App/Single Page App uses public-client authentication. X response: " + publicError.slice(0, 120));
+    }
+    console.info("X OAuth token exchange succeeded with public-client authentication", {
+      status: publicResponse.status,
+      clientIdLength: config.clientId.length,
+    });
+    return publicPayload;
+  }
+
+  if (!confidentialResponse.ok || !confidentialPayload.access_token) {
+    console.error("X OAuth confidential-client token exchange failed", {
+      status: confidentialResponse.status,
+      error: String(confidentialPayload.error || ""),
+      description: confidentialError.slice(0, 160),
+      authorizationHeaderSent: true,
+      clientIdLength: config.clientId.length,
+      clientSecretLength: config.clientSecret.length,
+      transactionId: confidentialResponse.headers.get("x-transaction-id") || "",
+    });
+    throw new Error("X OAuth token exchange failed (HTTP " + confidentialResponse.status + "): " + (confidentialError.slice(0, 160) || "No access token was returned."));
+  }
+  console.info("X OAuth token exchange succeeded with confidential-client authentication", {
+    status: confidentialResponse.status,
+    clientIdLength: config.clientId.length,
+  });
+  return confidentialPayload;
+}
 function expiry(seconds: unknown) {
   const value=Number(seconds);
   return Number.isFinite(value)&&value>0?new Date(Date.now()+value*1000).toISOString():null;
@@ -55,11 +136,7 @@ async function exchange(provider: string, code: string, callback: string, state:
       redirect_uri:callback,
       code_verifier:String(state.pkce_verifier||""),
     });
-    response=await fetch("https://api.x.com/2/oauth2/token",{
-      method:"POST",
-      headers:{"Content-Type":"application/x-www-form-urlencoded",Authorization:basicAuth(config.clientId,config.clientSecret)},
-      body,
-    });
+    return await requestXToken(body,config) as Json;
   } else if(provider==="linkedin") {
     const body=new URLSearchParams({
       grant_type:"authorization_code",code,redirect_uri:callback,
