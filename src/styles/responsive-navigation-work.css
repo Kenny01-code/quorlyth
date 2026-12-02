@@ -830,3 +830,120 @@
   #nav .navend .bl svg,#nav .navend .srch svg {width:15px!important;height:15px!important}
   #nav .navend .navav .av {width:23px!important;height:23px!important}
 }
+
+
+/* Desktop navigation: destinations stay visible in the top bar.
+   The central Menu and dropdown are deliberately mobile/tablet-only. */
+@media(min-width:901px) {
+  .nav-shell {
+    width:min(1180px,calc(100% - 32px))!important;
+    max-width:min(1180px,calc(100% - 32px))!important;
+    margin:8px auto 0!important;
+  }
+  #nav {
+    width:100%!important;
+    max-width:100%!important;
+    min-height:58px!important;
+    padding:5px 8px!important;
+    gap:7px!important;
+  }
+  #nav .lgb {
+    flex-basis:38px!important;width:38px!important;min-width:38px!important;
+    height:38px!important;min-height:38px!important;padding:5px!important;
+  }
+  #nav .navwrap {
+    display:flex!important;
+    flex:1 1 auto!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    overflow:hidden!important;
+  }
+  #nav .navmain {
+    display:flex!important;
+    flex:1 1 auto!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    gap:2px!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    scrollbar-width:none!important;
+    -ms-overflow-style:none!important;
+  }
+  #nav .navmain::-webkit-scrollbar {display:none!important}
+  #nav .navmain .nav-item {
+    display:inline-flex!important;
+    flex:0 0 auto!important;
+    align-items:center!important;
+    justify-content:center!important;
+    min-height:36px!important;
+    gap:5px!important;
+    padding:7px 9px!important;
+    border-radius:999px!important;
+    font-size:11px!important;
+    white-space:nowrap!important;
+  }
+  #nav .navmain .nav-item > svg {width:15px!important;height:15px!important}
+  #nav .navmain .nav-item > span {display:inline!important}
+  #nav .nav-mobile-current {display:none!important}
+  .nav-shell > .nav-mobile-panel,
+  .nav-shell > .nav-mobile-panel:not([hidden]) {display:none!important}
+  #nav .navend {gap:3px!important;margin-left:3px!important}
+  #nav .navend .bl,
+  #nav .navend .srch,
+  #nav .navend .navav {
+    flex-basis:34px!important;width:34px!important;min-width:34px!important;
+    height:34px!important;min-height:34px!important;padding:5px!important;
+  }
+  #nav .navend .navav .av {width:26px!important;height:26px!important}
+  #nav .navend .srch {min-width:34px!important}
+}
+@media(max-width:900px) {
+  #nav .navwrap {display:none!important}
+  #nav .nav-mobile-current {display:flex!important}
+  .nav-shell > .nav-mobile-panel {
+    left:0!important;right:0!important;
+    width:min(740px,100%)!important;
+    max-width:100%!important;
+    max-height:min(70dvh,540px)!important;
+    margin-inline:auto!important;
+    padding:10px!important;
+    border-radius:22px!important;
+  }
+  .nav-shell > .nav-mobile-panel:not([hidden]) {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(62px,auto)!important;
+    gap:7px!important;
+  }
+  .nav-mobile-item {
+    min-height:62px!important;
+    padding:12px 16px!important;
+    gap:10px!important;
+    border-radius:17px!important;
+    font-size:13px!important;
+  }
+  .nav-mobile-item > svg {flex-basis:20px!important;width:20px!important;height:20px!important}
+}
+@media(max-width:600px) {
+  .nav-shell > .nav-mobile-panel {
+    top:calc(100% + 7px)!important;
+    width:100%!important;
+    max-height:min(68dvh,480px)!important;
+    padding:8px!important;
+    border-radius:17px!important;
+  }
+  .nav-shell > .nav-mobile-panel:not([hidden]) {
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-rows:minmax(48px,auto)!important;
+    gap:5px!important;
+  }
+  .nav-mobile-item {
+    min-height:48px!important;
+    padding:9px 12px!important;
+    gap:9px!important;
+    border-radius:13px!important;
+    font-size:12px!important;
+  }
+  .nav-mobile-item > svg {flex-basis:18px!important;width:18px!important;height:18px!important}
+}
