@@ -122,6 +122,113 @@ export const TRIGGER_INFO: Record<WorkflowTrigger, { title: string; description:
   'deadline.reached': { title: 'A project, task, or milestone deadline arrives', description: 'Runs once when an active project, unfinished task, or unfinished milestone reaches its due date.' },
 }
 
+const workflowTriggerKey = (value: unknown) => String(value ?? '')
+  .normalize('NFKC')
+  .trim()
+  .toLocaleLowerCase()
+  .replace(/&/g, ' and ')
+  .replace(/[^a-z0-9.]+/g, '.')
+  .replace(/\.+/g, '.')
+  .replace(/^\.|\.$/g, '')
+
+const WORKFLOW_TRIGGER_ALIASES: Record<string, WorkflowTrigger> = {
+  'run.on.demand': 'manual',
+  'on.demand': 'manual',
+  'manual.run': 'manual',
+  'manual.trigger': 'manual',
+  'idea.submitted': 'idea.created',
+  'idea.submission': 'idea.created',
+  'ideas.created': 'idea.created',
+  'ideas.submitted': 'idea.created',
+  'new.idea': 'idea.created',
+  'new.idea.submitted': 'idea.created',
+  'new.idea.created': 'idea.created',
+  'idea.shared': 'idea.created',
+  'idea.posted': 'idea.created',
+  'task.finished': 'task.completed',
+  'task.done': 'task.completed',
+  'task.marked.complete': 'task.completed',
+  'workspace.task.completed': 'task.completed',
+  'task.begins': 'task.started',
+  'task.begin': 'task.started',
+  'task.start': 'task.started',
+  'new.workspace': 'workspace.created',
+  'project.workspace.created': 'workspace.created',
+  'new.project.workspace': 'workspace.created',
+  'milestone.begins': 'milestone.started',
+  'milestone.begin': 'milestone.started',
+  'collaboration.milestone.started': 'milestone.started',
+  'work.evidence.submitted': 'evidence.submitted',
+  'evidence.uploaded': 'evidence.submitted',
+  'deliverable.submitted': 'evidence.submitted',
+  'work.submitted': 'evidence.submitted',
+  'evidence.approved': 'evidence.reviewed',
+  'evidence.rejected': 'evidence.reviewed',
+  'evidence.changes.requested': 'evidence.reviewed',
+  'review.completed': 'evidence.reviewed',
+  'deadline.arrived': 'deadline.reached',
+  'due.date.reached': 'deadline.reached',
+  'due.date.arrived': 'deadline.reached',
+  'task.deadline.reached': 'deadline.reached',
+  'project.deadline.reached': 'deadline.reached',
+  'milestone.deadline.reached': 'deadline.reached',
+}
+
+const TRIGGER_TITLE_KEYS = new Map(
+  (Object.entries(TRIGGER_INFO) as Array<[WorkflowTrigger, { title: string }]>)
+    .map(([id, item]) => [workflowTriggerKey(item.title), id]),
+)
+
+/**
+ * Accepts the canonical trigger id, a displayed trigger label, or a known
+ * provider/model synonym. It never guesses an unsupported event.
+ */
+export function normalizeWorkflowTrigger(value: unknown): WorkflowTrigger | null {
+  const key = workflowTriggerKey(value)
+  if (!key) return null
+  if (Object.prototype.hasOwnProperty.call(TRIGGER_INFO, key)) return key as WorkflowTrigger
+  return TRIGGER_TITLE_KEYS.get(key) || WORKFLOW_TRIGGER_ALIASES[key] || null
+}
+
+/** Infer a trigger only when the user's request names a supported event clearly. */
+export function inferWorkflowTriggerFromRequest(request: string): WorkflowTrigger | null {
+  const text = String(request || '').normalize('NFKC').toLocaleLowerCase()
+  const has = (pattern: RegExp) => pattern.test(text)
+
+  if (has(/\b(manually|manual run|run manually|on demand|when i click|when i run it)\b/)) return 'manual'
+
+  if (has(/\b(deadline|due date|past due|overdue)\b/) &&
+      has(/\b(reach(?:es|ed)?|arriv(?:e|es|ed)|pass(?:es|ed)?|becomes? overdue|is overdue|is due)\b/)) {
+    return 'deadline.reached'
+  }
+
+  if (has(/\b(evidence|deliverable|proof of work|work submission)\b/)) {
+    if (has(/\b(review(?:ed|s)?|approve(?:d|s)?|reject(?:ed|s)?|request(?:ed)? changes|changes requested)\b/)) return 'evidence.reviewed'
+    if (has(/\b(submit(?:ted|s)?|upload(?:ed|s)?|send(?:s|ing)? for review)\b/)) return 'evidence.submitted'
+  }
+
+  if (has(/\b(milestone)\b/) && has(/\b(start(?:s|ed)?|begin(?:s|ning)?|kick off|kick-off)\b/)) {
+    return 'milestone.started'
+  }
+
+  if (has(/\b(task|assigned task|workspace task)\b/)) {
+    if (has(/\b(complet(?:e|es|ed|ion)|finish(?:es|ed)?|mark(?:ed)? as done|done)\b/)) return 'task.completed'
+    if (has(/\b(start(?:s|ed)?|begin(?:s|ning)?|pick(?:s|ed)? up|work(?:s|ing)? on)\b/)) return 'task.started'
+  }
+
+  if (has(/\b(idea|ideas|suggestion|suggestions)\b/) &&
+      has(/\b(new|submit(?:ted|s)?|share(?:d|s)?|post(?:ed|s)?|creat(?:e|es|ed)|publish(?:ed|es)?|add(?:ed|s)?)\b/)) {
+    return 'idea.created'
+  }
+
+  if (has(/\b(workspace|project workspace|independent project|new project)\b/) &&
+      has(/\b(creat(?:e|es|ed)|open(?:ed|s)?|set up)\b/)) {
+    return 'workspace.created'
+  }
+
+  return null
+}
+
 export const ACTION_INFO: Record<WorkflowActionType, { title: string; description: string }> = {
   notify: { title: 'Send me a Quorlyth notification', description: 'Save an in-app automation notice and show a toast when Quorlyth is open.' },
   create_task: { title: 'Create a workspace task', description: 'Add a real task to one of your independent project workspaces.' },
