@@ -305,15 +305,17 @@ function geminiUrl(model, stream = false) {
   return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`
 }
 
+function shouldUseGoogleSearch(text) {
+  return /\b(latest|current|today|tonight|right now|live|breaking|recent|news|weather|forecast|temperature|price today|this week|opening hours|near me|nearby|search the web|search online|look up online|source links|sources)\b/i.test(String(text || ''))
+}
+
 async function requestGeminiChat(body) {
   const { messages = [], system, tier } = body
   const lastMessage = Array.isArray(messages) ? messages[messages.length - 1]?.content || '' : ''
   const requestBody = JSON.stringify({
     ...(system ? { systemInstruction: { parts: [{ text: String(system) }] } } : {}),
     contents: geminiContents(Array.isArray(messages) ? messages : []),
-    ...((String(lastMessage).match(/\b(latest|current|today|tonight|right now|live|breaking|recent|news|weather|forecast|temperature|price today|this week|opening hours|near me|nearby|search the web|look up online|source links)\b/i))
-      ? { tools: [{ google_search: {} }] }
-      : {}),
+    ...(shouldUseGoogleSearch(lastMessage) ? { tools: [{ google_search: {} }] } : {}),
     generationConfig: { temperature: 0.55, maxOutputTokens: tier === 'quick' ? 768 : 1536 },
   })
   return fetchGeminiWithFallback(tier, model => fetchWithHeaderTimeout(geminiUrl(model, true), {
@@ -617,13 +619,31 @@ async function streamGeminiResponse(r, res) {
   res.flushHeaders?.()
   const dec = new TextDecoder()
   let buf = ''
+  const sources = new Map()
+  let searchEntryPoint = ''
   const emit = line => {
     const l = line.trim()
     if (!l.startsWith('data:')) return
     try {
       const event = JSON.parse(l.slice(5).trim())
-      const text = event.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('')
+      const candidate = event.candidates?.[0]
+      const text = candidate?.content?.parts?.map(p => p.text || '').join('')
       if (text) res.write('data: ' + JSON.stringify({ t: text }) + '\n\n')
+      const grounding = candidate?.groundingMetadata
+      if (grounding && typeof grounding === 'object') {
+        for (const chunk of Array.isArray(grounding.groundingChunks) ? grounding.groundingChunks : []) {
+          const web = chunk?.web
+          const url = typeof web?.uri === 'string' ? web.uri.trim() : ''
+          if (!/^https?:\/\//i.test(url) || sources.has(url)) continue
+          const title = typeof web?.title === 'string' ? web.title.trim().slice(0, 180) : ''
+          sources.set(url, { title: title || url, url })
+          if (sources.size >= 16) break
+        }
+        const rendered = grounding.searchEntryPoint?.renderedContent
+        if (typeof rendered === 'string' && rendered.trim()) {
+          searchEntryPoint = rendered.slice(0, 18000)
+        }
+      }
     } catch {}
   }
   try {
@@ -634,6 +654,17 @@ async function streamGeminiResponse(r, res) {
       lines.forEach(emit)
     })
     if (buf) emit(buf)
+    if (sources.size || searchEntryPoint) {
+      // Grounding metadata is delivered only to this live response. It is not
+      // written to chat storage; the client renders Google's supplied search
+      // suggestion markup in an isolated frame when it is present.
+      res.write('data: ' + JSON.stringify({
+        grounding: {
+          sources: [...sources.values()],
+          ...(searchEntryPoint ? { searchEntryPoint } : {}),
+        },
+      }) + '\n\n')
+    }
     res.write('data: {"done":true}\n\n')
     res.end()
   } catch (error) {
@@ -783,7 +814,13 @@ export async function chat(req, res) {
     const recentUserQuery = body.messages.filter(message => message.role === 'user').slice(-3).map(message => message.content.slice(-1200)).join('\n')
     body.system = addTrainingGuidance(body.system, recentUserQuery)
     const providers = needText()
-    const failure = await chooseProvider(providers, provider => requestProviderChat(provider, body), true)
+    const lastUserMessage = body.messages.filter(message => message.role === 'user').slice(-1)[0]?.content || ''
+    // For explicit live-information requests, prefer Gemini when available so
+    // verified Google Search grounding sources can accompany the streamed answer.
+    const routingProviders = shouldUseGoogleSearch(lastUserMessage) && GEMINI_KEY()
+      ? ['gemini', ...providers.filter(provider => provider !== 'gemini')]
+      : providers
+    const failure = await chooseProvider(routingProviders, provider => requestProviderChat(provider, body), true)
     if (!failure?.response?.ok || !failure.response.body) {
       const recoveredReply = await recoverChatWithStructuredJson(providers, body)
       if (recoveredReply) return sendRecoveredChatReply(res, recoveredReply)
