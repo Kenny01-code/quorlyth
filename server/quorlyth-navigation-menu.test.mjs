@@ -31,8 +31,8 @@ test('desktop shows inline destinations while only smaller screens use the compa
   assert.match(desktop, /grid-auto-rows:minmax\(62px,auto\)!important/)
   assert.match(desktop, /@media\(max-width:600px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important/)
   assert.match(desktop, /grid-auto-rows:minmax\(48px,auto\)!important/)
-  assert.match(desktop, /navPanelPremiumReveal/)
-  assert.match(desktop, /@media\(prefers-reduced-motion:reduce\)/)
+  assert.match(css, /navPanelPremiumReveal/)
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)/)
 })
 
 test('QuorlythBot answers use plain text with an icon-only action rail and true source records', async () => {
