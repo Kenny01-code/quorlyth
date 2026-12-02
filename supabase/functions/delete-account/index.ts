@@ -1,16 +1,24 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const APP_ORIGIN = "https://quorlyth.vercel.app";
 
-function reply(status: number, body: Record<string, unknown>) {
+function corsHeaders(origin: string | null) {
+  const allowed = origin === APP_ORIGIN
+    || origin === "https://quorlyth-ighiledivine77-5079s-projects.vercel.app"
+    || /^https:\/\/quorlyth-[a-z0-9-]+-ighiledivine77-5079s-projects\.vercel\.app$/i.test(origin || "");
+  return {
+    "Access-Control-Allow-Origin": allowed && origin ? origin : APP_ORIGIN,
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
+function reply(status: number, body: Record<string, unknown>, origin: string | null = null) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders(origin), "Content-Type": "application/json" },
   });
 }
 
@@ -19,17 +27,19 @@ function asArray(value: unknown): string[] {
 }
 
 Deno.serve(async (request: Request) => {
-  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (request.method !== "POST") return reply(405, { error: "Use POST to delete an account." });
+  const send = (status: number, body: Record<string, unknown>) =>
+    send(status, body, request.headers.get("origin"));
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(request.headers.get("origin")) });
+  if (request.method !== "POST") return send(405, { error: "Use POST to delete an account." });
 
   const authorization = request.headers.get("Authorization");
-  if (!authorization?.startsWith("Bearer ")) return reply(401, { error: "Sign in again before deleting your account." });
+  if (!authorization?.startsWith("Bearer ")) return send(401, { error: "Sign in again before deleting your account." });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-    return reply(500, { error: "Account deletion is not configured on this project." });
+    return send(500, { error: "Account deletion is not configured on this project." });
   }
 
   const caller = createClient(supabaseUrl, anonKey, {
@@ -38,7 +48,7 @@ Deno.serve(async (request: Request) => {
   });
   const { data: authData, error: authError } = await caller.auth.getUser();
   const user = authData.user;
-  if (authError || !user) return reply(401, { error: "Your sign-in session is not valid. Sign in again and retry." });
+  if (authError || !user) return send(401, { error: "Your sign-in session is not valid. Sign in again and retry." });
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -65,7 +75,7 @@ Deno.serve(async (request: Request) => {
       record.path.startsWith("standaloneProjects/") && record.data?.createdBy === userId
     );
     if (rootOwner || ownedCommunities.length || ownedStandaloneProjects.length) {
-      return reply(409, {
+      return send(409, {
         error: "Transfer platform, community, or project ownership before deleting this account. This prevents shared spaces from being left without an owner.",
         ownershipTransferRequired: true,
         ownedCommunities: ownedCommunities.length,
@@ -188,7 +198,7 @@ Deno.serve(async (request: Request) => {
     const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
     if (deleteError) throw new Error("Could not delete the authentication account: " + deleteError.message);
 
-    return reply(200, {
+    return send(200, {
       ok: true,
       deleted: true,
       privateFilesRemoved: ownedObjects.length,
@@ -196,6 +206,6 @@ Deno.serve(async (request: Request) => {
       sharedHistoryPreserved: true,
     });
   } catch (error) {
-    return reply(500, { error: error instanceof Error ? error.message : "Account deletion failed. Please contact support." });
+    return send(500, { error: error instanceof Error ? error.message : "Account deletion failed. Please contact support." });
   }
 });
