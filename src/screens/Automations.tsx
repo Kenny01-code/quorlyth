@@ -701,9 +701,10 @@ function AutomationWorkspace() {
       try { spec = JSON.parse(streamed.slice(firstBrace, lastBrace + 1)) as AIWorkflowSpec }
       catch { throw new Error('The workflow definition was incomplete. Try again with a more specific request.') }
 
+      const allowedTriggers = Object.keys(TRIGGER_INFO) as WorkflowTrigger[]
       const resolvedTrigger = normalizeWorkflowTrigger(spec.trigger, userRequest)
       if (aiFields.includes('trigger') && !resolvedTrigger) {
-        const choices = Object.entries(TRIGGER_INFO).map(([id, item]) => item.title + ' (' + id + ')').join(', ')
+        const choices = allowedTriggers.map(id => TRIGGER_INFO[id].title + ' (' + id + ')').join(', ')
         throw new Error('QuorlythBot could not identify the event that should start this workflow. Please describe what happens first, or choose one of these supported events: ' + choices + '.')
       }
       const chosenTrigger = aiFields.includes('trigger') ? resolvedTrigger as WorkflowTrigger : base.trigger
