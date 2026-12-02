@@ -830,3 +830,182 @@
   #nav .navend .bl svg,#nav .navend .srch svg {width:15px!important;height:15px!important}
   #nav .navend .navav .av {width:23px!important;height:23px!important}
 }
+
+
+
+/* Large screens keep the destinations visible in the main navigation.
+   Only compact screens collapse them behind the Menu control. */
+@media(min-width:1025px) {
+  .nav-shell {
+    width:min(1180px,calc(100% - 32px))!important;
+    max-width:min(1180px,calc(100% - 32px))!important;
+    align-items:center!important;
+  }
+  #nav {
+    display:flex!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    min-height:58px!important;
+    gap:6px!important;
+    overflow:hidden!important;
+  }
+  #nav .nav-wordmark {display:none!important}
+  #nav .navwrap {
+    display:flex!important;
+    position:relative!important;
+    flex:1 1 auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    overflow:hidden!important;
+  }
+  #nav .navmain {
+    display:flex!important;
+    flex:1 1 auto!important;
+    align-items:center!important;
+    gap:2px!important;
+    min-width:0!important;
+    width:100%!important;
+    padding:0 2px!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    overscroll-behavior-x:contain!important;
+    scrollbar-width:none!important;
+    -ms-overflow-style:none!important;
+  }
+  #nav .navmain::-webkit-scrollbar {display:none!important;width:0!important;height:0!important}
+  #nav .navmain .nav-item {
+    display:inline-flex!important;
+    flex:0 0 auto!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:5px!important;
+    min-width:0!important;
+    min-height:38px!important;
+    height:38px!important;
+    padding:7px 8px!important;
+    border-radius:12px!important;
+    white-space:nowrap!important;
+    font-size:10.5px!important;
+    line-height:1!important;
+  }
+  #nav .navmain .nav-item > svg {
+    display:block!important;
+    flex:none!important;
+    width:15px!important;
+    height:15px!important;
+  }
+  #nav .navmain .nav-item > span {
+    display:inline!important;
+    flex:none!important;
+    max-width:none!important;
+    overflow:visible!important;
+    font-size:10.5px!important;
+    font-weight:620!important;
+    line-height:1!important;
+    white-space:nowrap!important;
+  }
+  #nav .navmain .nav-item.on {
+    background:linear-gradient(105deg,#FBF5EA 0%,#F4EBDD 100%)!important;
+    border-color:rgba(255,247,236,.9)!important;
+    color:#171412!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 7px 17px -15px rgba(246,225,202,.55)!important;
+  }
+  #nav .navmain .nav-item.on > svg {color:#171412!important}
+  #nav .navmain .nav-item .nav-count {
+    position:absolute!important;
+    top:0!important;
+    right:0!important;
+    transform:translate(22%,-20%)!important;
+  }
+  #nav .nav-mobile-current {display:none!important}
+  .nav-shell > .nav-mobile-panel,
+  .nav-shell > .nav-mobile-panel:not([hidden]) {
+    display:none!important;
+    visibility:hidden!important;
+    pointer-events:none!important;
+  }
+  #nav .navend {
+    display:flex!important;
+    flex:0 0 auto!important;
+    align-items:center!important;
+    gap:4px!important;
+    margin-left:3px!important;
+    padding-left:6px!important;
+    border-left:1px solid rgba(255,255,255,.11)!important;
+  }
+}
+
+@media(max-width:1024px) {
+  .nav-shell {
+    width:calc(100% - 24px)!important;
+    max-width:calc(100% - 24px)!important;
+  }
+  #nav .navwrap {display:none!important}
+  #nav .nav-mobile-current {display:flex!important}
+  #nav .navmain {display:none!important}
+  .nav-shell > .nav-mobile-panel {
+    left:auto!important;
+    right:0!important;
+    width:min(560px,100%)!important;
+    max-width:calc(100vw - 24px)!important;
+    max-height:min(68dvh,540px)!important;
+    padding:11px!important;
+    border-radius:21px!important;
+  }
+  .nav-shell > .nav-mobile-panel:not([hidden]) {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(64px,auto)!important;
+    gap:7px!important;
+  }
+  .nav-mobile-item {
+    min-height:64px!important;
+    padding:11px 14px!important;
+    gap:10px!important;
+    border-radius:17px!important;
+    font-size:12px!important;
+  }
+  .nav-mobile-item > svg {
+    flex:0 0 20px!important;
+    width:20px!important;
+    height:20px!important;
+  }
+}
+
+@media(max-width:600px) {
+  .nav-shell {
+    width:calc(100% - 16px)!important;
+    max-width:calc(100% - 16px)!important;
+  }
+  .nav-shell > .nav-mobile-panel {
+    top:calc(100% + 7px)!important;
+    width:100%!important;
+    max-width:100%!important;
+    max-height:min(64dvh,470px)!important;
+    padding:8px!important;
+    border-radius:17px!important;
+  }
+  .nav-shell > .nav-mobile-panel:not([hidden]) {
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-rows:minmax(48px,auto)!important;
+    gap:5px!important;
+  }
+  .nav-mobile-item {
+    min-height:48px!important;
+    padding:9px 12px!important;
+    gap:10px!important;
+    border-radius:13px!important;
+    font-size:11.5px!important;
+  }
+  .nav-mobile-item > svg {
+    flex:0 0 18px!important;
+    width:18px!important;
+    height:18px!important;
+  }
+  .nav-mobile-item > span {white-space:normal!important}
+}
+
+@media(prefers-reduced-motion:reduce) {
+  #nav .navmain .nav-item {transition:none!important}
+}
