@@ -6,7 +6,9 @@ function aiApiUrl(path: string): string {
 }
 
 export interface BotContextRequest { route?: string; pageContext?: string; projectId?: string; tone?: string; length?: string; emojis?: boolean; browserContext?: string; liveContext?: string; /** Marks requests as part of continuous Live Talk, never as a privileged role. */ liveTalk?: boolean }
-export interface StreamOpts { system?: string; tier?: 'quick' | 'smart'; signal?: AbortSignal; onText?: (full: string, piece: string) => void; accessToken?: string; context?: BotContextRequest }
+export interface GroundedSource { title: string; url: string }
+export interface GroundingData { sources: GroundedSource[]; searchEntryPoint?: string }
+export interface StreamOpts { system?: string; tier?: 'quick' | 'smart'; signal?: AbortSignal; onText?: (full: string, piece: string) => void; onGrounding?: (data: GroundingData) => void; accessToken?: string; context?: BotContextRequest }
 
 const SPEECH_PRESETS: Record<string, { gender: 'female' | 'male'; rate: number; pitch: number; names: RegExp }> = {
   marin: { gender: 'female', rate: 0.97, pitch: 1.02, names: /jenny|samantha|aria|ava|allison|siri.*female/i },
@@ -140,6 +142,20 @@ export async function streamChat(messages: { role: 'user' | 'assistant'; content
       const j = JSON.parse(line.slice(5).trim())
       if (typeof j.error === 'string' && j.error.trim()) streamError = j.error
       if (j.t && !streamError) { full += j.t; o.onText?.(full, j.t) }
+      if (j.grounding && typeof j.grounding === 'object' && !streamError) {
+        const sourceList = Array.isArray(j.grounding.sources) ? j.grounding.sources : []
+        const sources = sourceList
+          .filter((source: any) => source && typeof source.url === 'string' && /^https?:\/\//i.test(source.url))
+          .slice(0, 16)
+          .map((source: any) => ({
+            url: String(source.url).slice(0, 2048),
+            title: typeof source.title === 'string' && source.title.trim() ? source.title.trim().slice(0, 180) : String(source.url).slice(0, 180),
+          }))
+        const searchEntryPoint = typeof j.grounding.searchEntryPoint === 'string'
+          ? j.grounding.searchEntryPoint.slice(0, 18000)
+          : ''
+        if (sources.length || searchEntryPoint) o.onGrounding?.({ sources, ...(searchEntryPoint ? { searchEntryPoint } : {}) })
+      }
       if (j.done) completed = true
     } catch {}
   }
