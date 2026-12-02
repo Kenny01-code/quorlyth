@@ -43,7 +43,7 @@
     overflow: visible !important;
     border-radius: 999px !important;
   }
-  #nav.menu-open { overflow: visible !important; }
+  #nav[data-menu-open="true"] { overflow: visible !important; }
 
   #nav .nav-menu-toggle {
     all: unset;
@@ -112,7 +112,7 @@
     -webkit-backdrop-filter: blur(28px) saturate(125%);
     backdrop-filter: blur(28px) saturate(125%);
   }
-  #nav.menu-open .navwrap { display: flex !important; }
+  #nav[data-menu-open="true"] .navwrap { display: flex !important; }
 
   #nav .navmain {
     display: grid !important;
