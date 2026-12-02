@@ -4519,7 +4519,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                                       ? 'This starts the task but does not mark it complete. A completed status requires evidence approval through the existing workflow.'
                                       : 'Review every field above. Nothing has been saved yet. QuorlythBot will recheck your signed-in permissions before applying the action.'}</p></div><div className="acts" style={{ marginTop: 14 }}><button className="btn p" disabled={busy} onClick={() => { void confirmPendingAction() }}>{pendingAction.type === 'batchActions' ? 'Apply all ' + pendingAction.actions.length + ' changes' : pendingAction.type === 'publishSocial' ? 'Publish now' : 'Confirm action'}</button><button className="btn" disabled={busy} onClick={() => setPendingAction(null)}>Cancel</button></div></div>}
               </div>
-              {live && <div className={cn('qbot-live-orb-stage', stage === 'big' && 'is-immersive')} data-state={live.state} role="group" aria-label="Live Talk">
+              {live && <div className={cn('qbot-live-orb-stage', stage === 'big' && 'is-immersive')} data-state={live.state} role="group" aria-label="Live Talk active">
                 <div className="qbot-live-orb-visual"><Orb ref={robot} theme="burnished" active defer={false} calm={false} drag={false} /></div>
                 <div className="qbot-live-transcript" data-state={live.state} aria-live="polite" aria-atomic="true">
                   <div className="qbot-live-transcript__eyebrow">
