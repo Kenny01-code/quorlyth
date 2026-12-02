@@ -187,7 +187,7 @@ export function normalizeWorkflowTrigger(value: unknown): WorkflowTrigger | null
   const key = workflowTriggerKey(value)
   if (!key) return null
   if (Object.prototype.hasOwnProperty.call(TRIGGER_INFO, key)) return key as WorkflowTrigger
-  return TRIGGER_TITLE_KEYS.get(key) || WORKFLOW_TRIGGER_ALIASES[key] || null
+  return TRIGGER_TITLE_KEYS.get(key) || (Object.prototype.hasOwnProperty.call(WORKFLOW_TRIGGER_ALIASES, key) ? WORKFLOW_TRIGGER_ALIASES[key] : null)
 }
 
 /** Infer a trigger only when the user's request names a supported event clearly. */
