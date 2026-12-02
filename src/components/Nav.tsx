@@ -235,7 +235,7 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
         <span className="nav-mobile-current__icon"><Icon name="menu" size={19} /></span>
         <span className="nav-mobile-current__label">Menu</span>
         <strong>{currentNavItem?.label || 'Navigate'}</strong>
-        <Icon className="nav-mobile-current__chevron" name={mobileMenuOpen ? 'chevron-up' : 'chevron-down'} size={16} />
+        <span className="nav-mobile-current__chevron"><Icon name="arrow" size={15} /></span>
       </button>
       <div className="navend">
         {loading ? (
