@@ -12,12 +12,11 @@ function redirect(returnTo: string, values: Record<string, string>) {
   for (const [key,value] of Object.entries(values)) url.searchParams.set(key,value);
   return Response.redirect(url.toString(),303);
 }
-function formEncodeOAuthValue(value: string) {
-  return new URLSearchParams({ value }).toString().slice("value=".length);
-}
 function basicAuth(clientId: string, clientSecret: string) {
-  const credentials = formEncodeOAuthValue(clientId) + ":" + formEncodeOAuthValue(clientSecret);
-  return "Basic " + btoa(credentials);
+  const bytes = new TextEncoder().encode(clientId + ":" + clientSecret);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return "Basic " + btoa(binary);
 }
 function expiry(seconds: unknown) {
   const value=Number(seconds);
@@ -55,7 +54,6 @@ async function exchange(provider: string, code: string, callback: string, state:
       code,
       redirect_uri:callback,
       code_verifier:String(state.pkce_verifier||""),
-      client_id:config.clientId,
     });
     response=await fetch("https://api.x.com/2/oauth2/token",{
       method:"POST",
