@@ -190,10 +190,11 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
         aria-controls="nav-destination-list"
         onClick={() => setMenuOpen(open => !open)}
       >
-        <Icon name={menuOpen ? "x" : "menu"} size={18} />
-        <span>Menu</span>
+        <span className="nav-menu-glyph" aria-hidden="true"><i /><i /><i /></span>
+        <span className="nav-menu-label">Menu</span>
+        <span className="nav-menu-separator" aria-hidden="true">·</span>
         <span className="nav-menu-current">{activeMenuItem?.label || "Explore"}</span>
-        <span className="nav-menu-separator" aria-hidden="true">−</span>
+        <span className="nav-menu-chevron" aria-hidden="true" />
       </button>
       <div className="navwrap" ref={wrap}>
         <div className="navmain" id="nav-destination-list" ref={main}>
