@@ -101,6 +101,8 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
   const wrap = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLElement>(null)
   const navRoot = useRef<HTMLDivElement>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
+  const menuPanelRef = useRef<HTMLDivElement>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const active = (p: string) => p === '/' ? loc.pathname === '/' : loc.pathname === p || loc.pathname.startsWith(p + '/')
   const visibleItems = ITEMS.filter(i => {
@@ -122,7 +124,10 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
       if (!navRoot.current?.contains(event.target as Node)) setMobileMenuOpen(false)
     }
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileMenuOpen(false)
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false)
+        menuTriggerRef.current?.focus()
+      }
     }
     document.addEventListener('pointerdown', closeOnOutsidePress)
     document.addEventListener('keydown', closeOnEscape)
@@ -175,6 +180,8 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
     if (a && main.current) { const l = a.offsetLeft - main.current.clientWidth / 2 + a.offsetWidth / 2; if (main.current.scrollTo) main.current.scrollTo({ left: l, behavior: 'smooth' }); else main.current.scrollLeft = l }
   }, [loc.pathname, owner])
 
+  const openDestinationMenu = () => setMobileMenuOpen(open => !open)
+
   const goToItem = (item: typeof ITEMS[number]) => {
     setMobileMenuOpen(false)
     if (item.path === '/demo') onDemo()
@@ -187,7 +194,7 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
       <button className="lgb" onClick={onReplay} disabled={loading} title="Replay intro" aria-label="Replay Quorlyth introduction"><Logo size={26} breathe /></button>
       <b className="nav-wordmark">{'QUORLYTH'.split('').map((c, i) => <span key={i} style={{ ['--word-index' as any]: i }}>{c}</span>)}</b>
       <div className={cn('navwrap', mobileMenuOpen && 'is-mobile-open')} ref={wrap}>
-        <div className="navmain" id="nav-mobile-menu" ref={main}>
+        <div className="navmain" id="nav-primary-links" ref={main}>
           {loading ? (
             <>
               <span className="nav-loading-pill nav-loading-pill-home" />
@@ -208,10 +215,28 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
         </div>
         <div className="nsl"><i ref={thumb} /></div>
       </div>
-      <div className="nav-mobile-current" aria-live="polite" aria-atomic="true">
-        <Icon name={currentNavItem?.icon || 'menu'} size={15} />
-        <span>{currentNavItem?.label || 'Navigate'}</span>
-      </div>
+      <button
+        ref={menuTriggerRef}
+        type="button"
+        className={cn('nav-mobile-current', mobileMenuOpen && 'is-open')}
+        aria-haspopup="true"
+        aria-expanded={mobileMenuOpen}
+        aria-controls="nav-destination-menu"
+        aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        title="Open navigation menu"
+        onClick={openDestinationMenu}
+        onKeyDown={event => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault()
+            menuPanelRef.current?.querySelector<HTMLButtonElement>('.nav-mobile-item')?.focus()
+          }
+        }}
+      >
+        <span className="nav-mobile-current__icon"><Icon name="menu" size={19} /></span>
+        <span className="nav-mobile-current__label">Menu</span>
+        <strong>{currentNavItem?.label || 'Navigate'}</strong>
+        <Icon className="nav-mobile-current__chevron" name={mobileMenuOpen ? 'chevron-up' : 'chevron-down'} size={16} />
+      </button>
       <div className="navend">
         {loading ? (
           <div className="nav-loading-end" aria-hidden="true">
@@ -232,23 +257,12 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
         )}
       </div>
       </nav>
-      <button
-        type="button"
-        className="nav-mobile-trigger"
-        aria-controls="nav-mobile-menu"
-        aria-haspopup="true"
-        aria-expanded={mobileMenuOpen}
-        aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-        title="Menu"
-        onClick={() => setMobileMenuOpen(open => !open)}
-      >
-        <Icon name="search" size={19} />
-        <span>Menu</span>
-      </button>
       <div
         className="nav-mobile-panel"
-        id="nav-mobile-menu"
+        ref={menuPanelRef}
+        id="nav-destination-menu"
         aria-label="Quorlyth navigation destinations"
+        role="group"
         hidden={!mobileMenuOpen}
       >
         {visibleItems.map(item => (
