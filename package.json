@@ -10,7 +10,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-reporter=spec server/*.test.mjs",
+    "test": "node --test server/*.test.mjs",
     "dev:vite": "node scripts/dev.mjs --frontend-only",
     "start": "node server/railway-server.mjs",
     "ai:data:generate": "node scripts/generate-ai-training-data.mjs",
