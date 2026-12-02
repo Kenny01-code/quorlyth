@@ -1,8 +1,6 @@
-/* Responsive Quorlyth navigation menu.
-   Desktop keeps destinations inline. Smaller screens get a rounded two-column panel. */
-#nav .nav-menu-toggle {
-  display: none;
-}
+/* Quorlyth responsive navigation.
+   Desktop remains inline; compact layouts use a solid, readable rounded menu. */
+#nav .nav-menu-toggle { display: none; }
 
 @media (min-width: 861px) {
   #nav .nav-menu-toggle { display: none !important; }
@@ -13,116 +11,168 @@
     gap: 7px !important;
     border-radius: 999px !important;
     font-size: 14px !important;
-    font-weight: 500 !important;
-    line-height: 1.2;
+    font-weight: 550 !important;
+    line-height: 1.2 !important;
   }
   #nav .navmain .nav-item > svg {
     width: 17px !important;
     height: 17px !important;
-    flex: 0 0 17px;
+    flex: 0 0 17px !important;
   }
   #nav .navmain .nav-item > span {
     display: inline !important;
     font-size: 14px !important;
-    line-height: 1.2;
-    font-weight: 500;
+    line-height: 1.2 !important;
+    font-weight: 550 !important;
   }
 }
 
 @media (max-width: 860px) {
   #nav {
     position: sticky !important;
-    z-index: 80 !important;
+    z-index: 120 !important;
     width: calc(100% - 24px) !important;
     max-width: 760px !important;
-    min-height: 56px;
+    min-height: 58px !important;
     display: flex !important;
     align-items: center !important;
-    gap: 7px !important;
-    padding: 6px 8px !important;
+    gap: 8px !important;
+    padding: 7px 9px !important;
     overflow: visible !important;
     border-radius: 999px !important;
   }
-  #nav[data-menu-open="true"] { overflow: visible !important; }
 
   #nav .nav-menu-toggle {
     all: unset;
     box-sizing: border-box;
     display: inline-flex !important;
-    flex: 1 1 auto;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 9px;
-    min-width: 0;
-    max-width: 250px;
-    min-height: 40px;
-    padding: 8px 13px;
-    border: 1px solid rgba(255,255,255,.13);
-    border-radius: 999px;
-    background: rgba(255,255,255,.055);
-    color: rgba(255,255,255,.88);
-    font: 500 14px/1.2 Inter, "SF Pro Display", -apple-system, "Helvetica Neue", Arial, sans-serif;
-    letter-spacing: 0;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 9px !important;
+    width: auto !important;
+    min-width: 118px !important;
+    max-width: 230px !important;
+    min-height: 42px !important;
+    padding: 9px 13px !important;
+    border: 1px solid rgba(249, 145, 91, .34) !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, rgba(249, 115, 22, .14), rgba(255,255,255,.045)) !important;
+    color: #F7F2EA !important;
+    font: 550 14px/1.2 Inter, "SF Pro Display", -apple-system, "Helvetica Neue", Arial, sans-serif !important;
+    letter-spacing: 0 !important;
     cursor: pointer;
+    white-space: nowrap !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
     -webkit-tap-highlight-color: transparent;
   }
-  #nav .nav-menu-toggle > svg {
-    width: 18px !important;
-    height: 18px !important;
-    flex: 0 0 18px;
-    color: #e58b5b;
+  #nav .nav-menu-toggle > span {
+    display: inline-flex !important;
+    align-items: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    white-space: nowrap !important;
   }
-  #nav .nav-menu-toggle > span { white-space: nowrap; }
+  #nav .nav-menu-glyph {
+    position: relative;
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    height: 16px !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    color: #F29A68 !important;
+  }
+  #nav .nav-menu-glyph i {
+    display: block !important;
+    width: 17px;
+    height: 1.7px;
+    border-radius: 99px;
+    background: currentColor;
+    transition: transform 180ms ease, width 180ms ease, opacity 180ms ease;
+  }
+  #nav .nav-menu-glyph i:nth-child(2) { width: 12px; }
+  #nav[data-menu-open="true"] .nav-menu-glyph i:first-child {
+    transform: translateY(5.7px) rotate(45deg);
+  }
+  #nav[data-menu-open="true"] .nav-menu-glyph i:nth-child(2) { opacity: 0; width: 0; }
+  #nav[data-menu-open="true"] .nav-menu-glyph i:last-child {
+    transform: translateY(-5.7px) rotate(-45deg);
+  }
+  #nav .nav-menu-label { color: #FFF8EF !important; font-weight: 600 !important; }
   #nav .nav-menu-current {
-    min-width: 0;
+    max-width: 104px;
     overflow: hidden;
-    color: rgba(255,255,255,.62);
-    font-weight: 450;
+    color: #D9D2C9 !important;
+    font-size: 13px !important;
+    font-weight: 450 !important;
     text-overflow: ellipsis;
   }
   #nav .nav-menu-separator {
-    color: rgba(255,255,255,.38);
-    margin-left: -4px;
+    margin: 0 -3px;
+    color: rgba(255,255,255,.38) !important;
+    font-size: 15px !important;
+  }
+  #nav .nav-menu-chevron {
+    display: block !important;
+    flex: 0 0 7px !important;
+    width: 7px !important;
+    height: 7px !important;
+    margin-left: auto;
+    border-right: 1.7px solid #E9A078;
+    border-bottom: 1.7px solid #E9A078;
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform 180ms ease;
+  }
+  #nav[data-menu-open="true"] .nav-menu-chevron {
+    transform: rotate(225deg) translateY(-1px);
   }
   #nav .nav-menu-toggle[aria-expanded="true"] {
-    border-color: rgba(229,139,91,.48);
-    background: rgba(229,139,91,.1);
+    border-color: rgba(249, 145, 91, .62) !important;
+    background: linear-gradient(135deg, rgba(249, 115, 22, .22), rgba(255,255,255,.065)) !important;
   }
 
   #nav b.nav-wordmark { display: none !important; }
   #nav .navwrap {
     display: none !important;
     position: absolute !important;
-    top: calc(100% + 10px) !important;
+    top: calc(100% + 11px) !important;
     left: 0 !important;
     right: 0 !important;
-    z-index: 90 !important;
+    z-index: 130 !important;
     flex: none !important;
     width: 100% !important;
     min-width: 0 !important;
     max-width: 100% !important;
-    padding: 10px !important;
+    padding: 12px !important;
     overflow: hidden !important;
-    border: 1px solid rgba(255,255,255,.16);
-    border-radius: 30px !important;
-    background:
-      linear-gradient(145deg, rgba(255,255,255,.055), transparent 42%),
-      rgba(18,18,18,.97) !important;
-    box-shadow: 0 24px 72px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.12);
-    -webkit-backdrop-filter: blur(28px) saturate(125%);
-    backdrop-filter: blur(28px) saturate(125%);
+    isolation: isolate;
+    border: 1px solid rgba(255,255,255,.2) !important;
+    border-radius: 28px !important;
+    background: linear-gradient(145deg, #252628 0%, #191A1C 48%, #121315 100%) !important;
+    box-shadow: 0 24px 64px rgba(0,0,0,.72), inset 0 1px 0 rgba(255,255,255,.13) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(120%) !important;
+    backdrop-filter: blur(16px) saturate(120%) !important;
   }
+  #nav[data-menu-open="true"] { overflow: visible !important; }
   #nav[data-menu-open="true"] .navwrap { display: flex !important; }
+  #nav[data-menu-open="true"] .navwrap,
+  #nav[data-menu-open="true"] .navmain {
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
 
   #nav .navmain {
+    position: relative;
+    z-index: 1;
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     align-items: stretch !important;
-    gap: 8px !important;
+    gap: 10px !important;
     width: 100% !important;
     min-width: 0 !important;
-    max-height: min(72dvh, 610px);
-    padding: 4px !important;
+    max-height: min(72dvh, 620px) !important;
+    padding: 2px !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
@@ -130,73 +180,84 @@
     -webkit-mask-image: none !important;
     mask-image: none !important;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255,255,255,.22) transparent;
+    scrollbar-color: rgba(255,255,255,.25) transparent;
   }
   #nav .navmain::-webkit-scrollbar { display: block !important; width: 4px; }
   #nav .navmain::-webkit-scrollbar-thumb {
     border-radius: 999px;
-    background: rgba(255,255,255,.2);
+    background: rgba(255,255,255,.28);
   }
+
   #nav .navmain .nav-item {
     display: flex !important;
     flex: initial !important;
     align-items: center !important;
     justify-content: flex-start !important;
-    gap: 10px !important;
+    gap: 11px !important;
     width: 100% !important;
     min-width: 0 !important;
-    min-height: 58px !important;
-    padding: 13px 15px !important;
-    border: 1px solid rgba(255,255,255,.105) !important;
-    border-radius: 999px !important;
-    background: rgba(255,255,255,.035) !important;
-    color: rgba(255,255,255,.8) !important;
+    min-height: 62px !important;
+    padding: 14px 16px !important;
+    border: 1px solid rgba(255,255,255,.16) !important;
+    border-radius: 22px !important;
+    background: #222426 !important;
+    color: #F4F1EA !important;
     font-size: 15px !important;
-    font-weight: 500 !important;
-    line-height: 1.22 !important;
+    font-weight: 550 !important;
+    line-height: 1.3 !important;
     letter-spacing: 0 !important;
     text-align: left !important;
     white-space: normal !important;
-    overflow: visible !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+    overflow: hidden !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 5px 14px rgba(0,0,0,.13) !important;
     scroll-snap-align: none !important;
   }
   #nav .navmain .nav-item > svg {
     display: block !important;
-    flex: 0 0 19px !important;
-    width: 19px !important;
-    height: 19px !important;
-    color: #e58b5b !important;
+    flex: 0 0 20px !important;
+    width: 20px !important;
+    height: 20px !important;
+    color: #F19A68 !important;
+    opacity: 1 !important;
   }
-  #nav .navmain .nav-item > span {
+
+  /* The menu-open state deliberately defeats the old icon-only mobile rules. */
+  #nav[data-menu-open="true"] .navmain .nav-item > span,
+  #nav[data-menu-open="true"] .navmain .nav-item:not(.on) > span,
+  #nav[data-menu-open="true"] .navmain .nav-item.on > span {
     display: block !important;
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
     max-width: none !important;
     overflow: visible !important;
-    color: inherit !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    color: #F4F1EA !important;
     font-size: 15px !important;
-    font-weight: 500 !important;
-    line-height: 1.22 !important;
-    text-align: left;
+    font-weight: 550 !important;
+    line-height: 1.3 !important;
+    text-align: left !important;
     text-overflow: clip !important;
     white-space: normal !important;
-    overflow-wrap: normal !important;
+    overflow-wrap: break-word !important;
+    text-shadow: none !important;
   }
-  #nav .navmain .nav-item:is(:hover, :focus-visible) {
-    color: #fff !important;
-    border-color: rgba(229,139,91,.35) !important;
-    background: rgba(229,139,91,.085) !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 24px rgba(0,0,0,.2);
+  #nav[data-menu-open="true"] .navmain .nav-item:is(:hover, :focus-visible) {
+    color: #FFF !important;
+    border-color: rgba(249,145,91,.48) !important;
+    background: #30251F !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 8px 22px rgba(0,0,0,.24) !important;
   }
-  #nav .navmain .nav-item.on {
-    color: #20170f !important;
-    border-color: rgba(229,139,91,.5) !important;
-    background: #f7f0e6 !important;
-    box-shadow: 0 8px 26px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.95) !important;
+  #nav[data-menu-open="true"] .navmain .nav-item.on {
+    color: #20170F !important;
+    border-color: #F4D2B5 !important;
+    background: #F8F1E7 !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.96) !important;
   }
-  #nav .navmain .nav-item.on > svg { color: #20170f !important; }
-  #nav .navmain .nav-item.on > span { color: #20170f !important; }
+  #nav[data-menu-open="true"] .navmain .nav-item.on > svg,
+  #nav[data-menu-open="true"] .navmain .nav-item.on > span {
+    color: #20170F !important;
+  }
   #nav .navmain .nav-item::before,
   #nav .navmain .nav-item::after { display: none !important; }
   #nav .nsl { display: none !important; }
@@ -208,15 +269,14 @@
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   #nav .nav-menu-current,
   #nav .nav-menu-separator { display: none !important; }
   #nav .nav-menu-toggle {
-    max-width: 112px;
-    flex: 0 1 auto;
-    padding-inline: 11px;
+    min-width: 108px !important;
+    max-width: 122px !important;
+    padding-inline: 12px !important;
   }
-  #nav .nav-menu-toggle > span:first-of-type { display: inline; }
-  #nav .navmain .nav-item { min-height: 56px !important; padding: 12px !important; }
-  #nav .navmain .nav-item > span { font-size: 14px !important; }
+  #nav .navmain { grid-template-columns: minmax(0, 1fr) !important; }
+  #nav .navmain .nav-item { min-height: 58px !important; }
 }
