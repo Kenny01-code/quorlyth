@@ -491,9 +491,10 @@
   flex:none!important;
   margin-left:2px!important;
   color:#D59B79!important;
+  transform:rotate(90deg)!important;
   transition:transform .22s ease!important;
 }
-#nav .nav-mobile-current.is-open .nav-mobile-current__chevron {transform:rotate(180deg)!important}
+#nav .nav-mobile-current.is-open .nav-mobile-current__chevron {transform:rotate(-90deg)!important}
 #nav .navend {
   display:flex!important;
   flex:0 0 auto!important;
