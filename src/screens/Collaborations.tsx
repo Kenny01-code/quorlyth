@@ -1103,6 +1103,7 @@ function Workspace() {
 
           {discussionMode !== 'minimized' && <>
             <div
+              className="ql-team-discussion__messages"
               ref={discussionViewport}
               onScroll={event => {
                 const viewport = event.currentTarget
