@@ -708,7 +708,9 @@ function AutomationWorkspace() {
       const normalizedCandidate = normalizeWorkflowTrigger(spec.trigger)
       // Never accept a model-selected manual trigger unless the user explicitly asked for a manual run.
       const normalizedTrigger = normalizedCandidate === 'manual' && inferredTrigger !== 'manual' ? null : normalizedCandidate
-      const resolvedTrigger = normalizedTrigger || inferredTrigger
+      const requestClearlyChangesTrigger = /\\b(trigger|start when|starts when|whenever|on each|every time|when (?:a|an|someone|somebody|the))\\b/i.test(userRequest)
+      const preservedExistingTrigger = existing && !requestClearlyChangesTrigger ? base.trigger : null
+      const resolvedTrigger = normalizedTrigger || inferredTrigger || preservedExistingTrigger
       if (aiFields.includes('trigger') && (!resolvedTrigger || !allowedTriggers.includes(resolvedTrigger))) {
         const triggerChoices = Object.values(TRIGGER_INFO).filter(item => item.title !== TRIGGER_INFO.manual.title).map(item => item.title).join('; ')
         const proposed = String(spec.trigger ?? '').trim().slice(0, 100)
