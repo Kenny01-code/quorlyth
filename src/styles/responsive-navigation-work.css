@@ -717,3 +717,116 @@
   .nav-mobile-item {transition:none!important}
   .nav-shell > .nav-mobile-panel:not([hidden]) {animation:none!important;filter:none!important}
 }
+
+
+/* Keep the top navigation at the earlier compact scale.
+   The dropdown keeps its own wider shell for comfortable destination spacing. */
+#nav {
+  width:min(1180px,calc(100% - 32px))!important;
+  max-width:min(1180px,calc(100% - 32px))!important;
+  min-height:58px!important;
+  margin:0 auto!important;
+  padding:5px 8px!important;
+  gap:7px!important;
+}
+#nav .lgb {
+  flex-basis:40px!important;
+  width:40px!important;
+  min-width:40px!important;
+  height:40px!important;
+  min-height:40px!important;
+  padding:6px!important;
+}
+#nav .nav-mobile-current {
+  min-height:46px!important;
+  gap:9px!important;
+  padding:0 16px!important;
+  border-radius:17px!important;
+}
+#nav .nav-mobile-current__icon {
+  flex-basis:29px!important;
+  width:29px!important;
+  height:29px!important;
+}
+#nav .nav-mobile-current__label {font-size:12px!important}
+#nav .nav-mobile-current > strong {font-size:15px!important}
+#nav .navend {gap:5px!important}
+#nav .navend .bl,
+#nav .navend .srch,
+#nav .navend .navav {
+  flex-basis:40px!important;
+  width:40px!important;
+  min-width:40px!important;
+  height:40px!important;
+  min-height:40px!important;
+  padding:6px!important;
+}
+#nav .navend .navav .av {width:29px!important;height:29px!important}
+#nav .navend .navav .ring {inset:1px!important}
+@media(max-width:900px) {
+  #nav {
+    width:100%!important;
+    max-width:100%!important;
+    min-height:54px!important;
+    padding:5px!important;
+    gap:5px!important;
+  }
+  #nav .lgb {
+    flex-basis:36px!important;width:36px!important;min-width:36px!important;
+    height:36px!important;min-height:36px!important;
+  }
+  #nav .nav-mobile-current {
+    min-height:42px!important;
+    gap:7px!important;
+    padding-inline:11px!important;
+    border-radius:14px!important;
+  }
+  #nav .nav-mobile-current__icon {
+    flex-basis:26px!important;width:26px!important;height:26px!important;
+  }
+  #nav .nav-mobile-current__label {font-size:11px!important}
+  #nav .nav-mobile-current > strong {font-size:13px!important}
+  #nav .navend {gap:3px!important}
+  #nav .navend .bl,
+  #nav .navend .srch,
+  #nav .navend .navav {
+    flex-basis:36px!important;width:36px!important;min-width:36px!important;
+    height:36px!important;min-height:36px!important;padding:5px!important;
+  }
+  #nav .navend .navav .av {width:26px!important;height:26px!important}
+}
+@media(max-width:600px) {
+  #nav {
+    min-height:48px!important;
+    padding:4px!important;
+    gap:4px!important;
+    border-radius:19px!important;
+  }
+  #nav .lgb {
+    flex-basis:33px!important;width:33px!important;min-width:33px!important;
+    height:33px!important;min-height:33px!important;padding:4px!important;
+  }
+  #nav .lgb svg {width:21px!important;height:21px!important}
+  #nav .nav-mobile-current {
+    min-height:40px!important;
+    gap:6px!important;
+    padding:0 8px!important;
+    border-radius:12px!important;
+  }
+  #nav .nav-mobile-current__icon {
+    flex-basis:24px!important;width:24px!important;height:24px!important;
+  }
+  #nav .nav-mobile-current__icon svg {width:14px!important;height:14px!important}
+  #nav .nav-mobile-current__label {font-size:10px!important}
+  #nav .nav-mobile-current > strong {font-size:12px!important}
+  #nav .nav-mobile-current__chevron {width:12px!important;height:12px!important}
+  #nav .navend {gap:1px!important}
+  #nav .navend .bl,
+  #nav .navend .srch,
+  #nav .navend .navav {
+    flex-basis:30px!important;width:30px!important;min-width:30px!important;
+    height:30px!important;min-height:30px!important;padding:4px!important;
+  }
+  #nav .navend .bl svg,#nav .navend .srch svg {width:15px!important;height:15px!important}
+  #nav .navend .navav .av {width:23px!important;height:23px!important}
+}
