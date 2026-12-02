@@ -12,7 +12,13 @@ function redirect(returnTo: string, values: Record<string, string>) {
   for (const [key,value] of Object.entries(values)) url.searchParams.set(key,value);
   return Response.redirect(url.toString(),303);
 }
-function basicAuth(clientId: string, clientSecret: string) { return "Basic " + btoa(clientId + ":" + clientSecret); }
+function formEncodeOAuthValue(value: string) {
+  return new URLSearchParams({ value }).toString().slice("value=".length);
+}
+function basicAuth(clientId: string, clientSecret: string) {
+  const credentials = formEncodeOAuthValue(clientId) + ":" + formEncodeOAuthValue(clientSecret);
+  return "Basic " + btoa(credentials);
+}
 function expiry(seconds: unknown) {
   const value=Number(seconds);
   return Number.isFinite(value)&&value>0?new Date(Date.now()+value*1000).toISOString():null;
