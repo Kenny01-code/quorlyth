@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../lib/Icon'
 import { Logo } from '../lib/Logo'
@@ -100,7 +100,37 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
   const main = useRef<HTMLDivElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLElement>(null)
+  const navRoot = useRef<HTMLElement>(null)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const active = (p: string) => p === '/' ? loc.pathname === '/' : loc.pathname === p || loc.pathname.startsWith(p + '/')
+  const visibleItems = ITEMS.filter(i => {
+    if (me && (!app.dataReady || !app.platformRolesReady)) return false
+    if (i.platformAdminOnly) return !!platformAdmin && !demo
+    if (i.platformOwnerOnly) return !!platformOwner && !demo
+    if (i.path === '/access' && me && app.data.decisions[me.id]?.status === 'approved' && !accessSent) return false
+    if (demo) return !i.guest && (!i.owner || workspaceManager) && (!i.communityOwner || workspaceManager)
+    if (me) return !i.guest && (!i.owner || workspaceManager) && (!i.communityOwner || workspaceManager)
+    return ['/', '/architecture', '/demo', '/signin', '/access'].includes(i.path)
+  })
+  const currentNavItem = visibleItems.find(item => active(item.path)) || ITEMS.find(item => active(item.path))
+
+  useEffect(() => { setMobileMenuOpen(false) }, [loc.pathname])
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (!navRoot.current?.contains(event.target as Node)) setMobileMenuOpen(false)
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePress)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePress)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [mobileMenuOpen])
 
   useEffect(() => {
     const m = main.current!, w = wrap.current!, th = thumb.current!
@@ -146,11 +176,24 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
   }, [loc.pathname, owner])
 
   return (
-    <nav className="glass" id="nav" aria-label="Main navigation" data-auth-state={me ? "signed-in" : "signed-out"} data-loading={loading ? "true" : "false"} aria-busy={loading || (!!me && (!app.dataReady || !app.platformRolesReady))}>
+    <nav ref={navRoot} className="glass" id="nav" aria-label="Main navigation" data-auth-state={me ? "signed-in" : "signed-out"} data-loading={loading ? "true" : "false"} aria-busy={loading || (!!me && (!app.dataReady || !app.platformRolesReady))}>
       <button className="lgb" onClick={onReplay} disabled={loading} title="Replay intro" aria-label="Replay Quorlyth introduction"><Logo size={26} breathe /></button>
       <b className="nav-wordmark">{'QUORLYTH'.split('').map((c, i) => <span key={i} style={{ ['--word-index' as any]: i }}>{c}</span>)}</b>
-      <div className="navwrap" ref={wrap}>
-        <div className="navmain" ref={main}>
+      <button
+        type="button"
+        className="nav-mobile-trigger"
+        aria-controls="nav-mobile-menu"
+        aria-expanded={mobileMenuOpen}
+        aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        onClick={() => setMobileMenuOpen(open => !open)}
+      >
+        <Icon name={mobileMenuOpen ? 'x' : 'more'} size={18} />
+        <span>Menu</span>
+        <strong>{currentNavItem?.label || 'Navigate'}</strong>
+        <span className="nav-mobile-trigger__chevron" aria-hidden="true">{mobileMenuOpen ? '−' : '+'}</span>
+      </button>
+      <div className={cn('navwrap', mobileMenuOpen && 'is-mobile-open')} ref={wrap}>
+        <div className="navmain" id="nav-mobile-menu" ref={main}>
           {loading ? (
             <>
               <span className="nav-loading-pill nav-loading-pill-home" />
@@ -158,18 +201,10 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
               <span className="nav-loading-pill nav-loading-pill-medium" />
               <span className="nav-loading-pill nav-loading-pill-short" />
             </>
-          ) : ITEMS.filter(i => {
-            if (me && (!app.dataReady || !app.platformRolesReady)) return false
-            if (i.platformAdminOnly) return !!platformAdmin && !demo
-            if (i.platformOwnerOnly) return !!platformOwner && !demo
-            if (i.path === '/access' && me && app.data.decisions[me.id]?.status === 'approved' && !accessSent) return false
-            if (demo) return !i.guest && (!i.owner || workspaceManager) && (!i.communityOwner || workspaceManager)
-            if (me) return !i.guest && (!i.owner || workspaceManager) && (!i.communityOwner || workspaceManager)
-            return ['/', '/architecture', '/demo', '/signin', '/access'].includes(i.path)
-          }).map(i => {
+          ) : visibleItems.map(i => {
             const navLabel = i.label
             return (
-            <button key={i.path} className={cn('nav-item', 'nav-item-' + (i.path.slice(1).replace(/[^a-z0-9]+/g, '-') || 'home'), active(i.path) && 'on')} onPointerEnter={() => preloadRoute(i.path)} onPointerDown={() => preloadRoute(i.path)} onFocus={() => preloadRoute(i.path)} onClick={() => i.path === '/demo' ? onDemo() : nav(i.path === '/settings' && unreadRequests ? '/settings?tab=requests' : i.path)} title={navLabel} aria-label={i.path === '/settings' && pendingRequests ? `${navLabel}, ${pendingRequests} pending access requests` : i.path === '/access' && accessSent ? `${navLabel}, request sent` : navLabel} style={{ position: 'relative' }}>
+            <button key={i.path} className={cn('nav-item', 'nav-item-' + (i.path.slice(1).replace(/[^a-z0-9]+/g, '-') || 'home'), active(i.path) && 'on')} onPointerEnter={() => preloadRoute(i.path)} onPointerDown={() => preloadRoute(i.path)} onFocus={() => preloadRoute(i.path)} onClick={() => { setMobileMenuOpen(false); if (i.path === '/demo') onDemo(); else nav(i.path === '/settings' && unreadRequests ? '/settings?tab=requests' : i.path) }} aria-current={active(i.path) ? 'page' : undefined} title={navLabel} aria-label={i.path === '/settings' && pendingRequests ? `${navLabel}, ${pendingRequests} pending access requests` : i.path === '/access' && accessSent ? `${navLabel}, request sent` : navLabel} style={{ position: 'relative' }}>
               <Icon name={i.icon} size={18} /><span>{navLabel}</span>
               {i.path === '/settings' && pendingRequests > 0 && <b className={cn('nav-count', unreadRequests > 0 && 'pulse')}>{pendingRequests > 9 ? '9+' : pendingRequests}</b>}
               {i.path === '/access' && accessSent && <b className="nav-count sent">Sent</b>}
