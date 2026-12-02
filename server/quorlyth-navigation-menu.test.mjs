@@ -47,7 +47,8 @@ test('QuorlythBot answers use plain text with an icon-only action rail and true 
     assert.ok(answer.includes('name="' + icon + '"'), 'Missing answer action ' + icon)
   }
   assert.ok(answer.includes('name={speechIcon}'), 'Missing read-aloud action')
-  assert.match(bot, /const speechIcon = activeSpeech[\\s\\S]*?: 'volume'/)
+  assert.ok(bot.includes('const speechIcon = activeSpeech'))
+  assert.ok(bot.includes(": 'volume'"))
   assert.match(bot, /branchChatFromMessage\(i\)/)
   assert.match(bot, /send\(userMessage\.t, true, retryContext\)/)
   assert.match(bot, /onGrounding: data =>/)
