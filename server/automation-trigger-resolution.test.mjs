@@ -24,7 +24,7 @@ test('workflow planning does not silently invent or default unsupported triggers
   const library = await source('src/lib/automation.ts')
   const builder = await source('src/screens/Automations.tsx')
 
-  assert.match(library, /if \(has\(\/\\b\(task\|assigned task\|workspace task\)\\b\/\)\)/)
+  assert.ok(library.includes(String.raw`if (has(/\b(task|assigned task|workspace task)\b/))`))
   assert.match(library, /return null\n\}/)
   assert.match(builder, /normalizedCandidate === 'manual' && inferredTrigger !== 'manual' \? null : normalizedCandidate/)
   assert.match(builder, /Your workflow has not been changed/)
