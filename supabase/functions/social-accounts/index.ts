@@ -31,8 +31,12 @@ function tokenExpiry(seconds: unknown) {
   const value = Number(seconds);
   return Number.isFinite(value) && value > 0 ? new Date(Date.now() + value * 1000).toISOString() : null;
 }
+function formEncodeOAuthValue(value: string) {
+  return new URLSearchParams({ value }).toString().slice("value=".length);
+}
 function basicAuth(clientId: string, clientSecret: string) {
-  return "Basic " + btoa(clientId + ":" + clientSecret);
+  const credentials = formEncodeOAuthValue(clientId) + ":" + formEncodeOAuthValue(clientSecret);
+  return "Basic " + btoa(credentials);
 }
 function appendLink(text: string, link: string) {
   return link && !text.includes(link) ? text.trim() + "\n\n" + link : text.trim();
