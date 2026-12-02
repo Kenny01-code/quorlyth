@@ -1,6 +1,6 @@
 /* QuorlythBot conversation experience: typographic answers, an icon-first
    response rail, grounded-source disclosure and live voice transcript. */
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message {
   display:grid!important;
   align-content:start!important;
   justify-items:start!important;
@@ -20,14 +20,14 @@
   animation:qbotAnswerReveal .48s cubic-bezier(.2,.78,.22,1) both;
   transform-origin:top left;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-byline {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-byline {
   display:none!important;
   height:0!important;
   margin:0!important;
   padding:0!important;
   visibility:hidden!important;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mt {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mt {
   display:block!important;
   width:100%!important;
   max-width:82ch!important;
@@ -49,27 +49,27 @@
   text-wrap:pretty;
   -webkit-font-smoothing:antialiased;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mt strong {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mt strong {
   color:#FFF9F3!important;
   font-weight:720!important;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mt a {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mt a {
   color:#F1A47C!important;
   text-decoration-color:rgba(241,164,124,.45);
   text-underline-offset:3px;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mt a:hover {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mt a:hover {
   color:#FFC19B!important;
   text-decoration-color:currentColor;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message .btyping {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message .btyping {
   display:inline-flex!important;
   align-items:center!important;
   gap:4px!important;
   margin-left:8px!important;
   vertical-align:middle!important;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message .btyping i {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message .btyping i {
   width:4px!important;
   height:4px!important;
   border-radius:50%!important;
@@ -77,11 +77,11 @@
   box-shadow:0 0 10px rgba(241,164,124,.38);
   animation:qbotAnswerTyping 1.05s ease-in-out infinite;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message .btyping i:nth-child(2) { animation-delay:.13s; }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message .btyping i:nth-child(3) { animation-delay:.26s; }
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message .btyping i:nth-child(2) { animation-delay:.13s; }
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message .btyping i:nth-child(3) { animation-delay:.26s; }
 
 /* Actions remain visually quiet until hover/focus, but keep full-size hit targets. */
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact {
   display:flex!important;
   flex-wrap:wrap!important;
   align-items:center!important;
@@ -100,11 +100,11 @@
   opacity:.76;
   transition:opacity .22s ease,transform .22s ease;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message:hover > .mact,
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message:focus-within > .mact {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message:hover > .mact,
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message:focus-within > .mact {
   opacity:1;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button {
   position:relative!important;
   display:inline-grid!important;
   place-items:center!important;
@@ -126,7 +126,7 @@
   cursor:pointer!important;
   transition:color .2s ease,background .2s ease,border-color .2s ease,transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease!important;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button > svg {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button > svg {
   display:block!important;
   width:16px!important;
   height:16px!important;
@@ -134,47 +134,47 @@
   opacity:1!important;
   transition:transform .2s ease,filter .2s ease!important;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button > span {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button > span {
   display:none!important;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:hover {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:hover {
   color:#FFC09A!important;
   border-color:rgba(225,143,99,.22)!important;
   background:linear-gradient(145deg,rgba(222,132,88,.14),rgba(222,132,88,.035))!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 7px 18px -14px rgba(224,130,82,.5)!important;
   transform:translateY(-2px)!important;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:hover > svg {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:hover > svg {
   transform:scale(1.08);
   filter:drop-shadow(0 0 7px rgba(236,150,105,.28));
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:active {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:active {
   transform:scale(.91)!important;
   transition-duration:.08s!important;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:focus-visible {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:focus-visible {
   outline:2px solid rgba(239,155,111,.86)!important;
   outline-offset:2px!important;
   color:#FFD2B6!important;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:disabled {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:disabled {
   opacity:.35!important;
   cursor:not-allowed!important;
   transform:none!important;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button.is-open,
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button.is-sourced {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button.is-open,
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button.is-sourced {
   color:#F4A77E!important;
   border-color:rgba(225,143,99,.2)!important;
   background:rgba(225,143,99,.075)!important;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button .ic,
-#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button svg {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button .ic,
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button svg {
   pointer-events:none;
 }
 
 /* Inline action previews are separate from the plain assistant answer. */
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-inline-actions {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-inline-actions {
   display:flex!important;
   flex-wrap:wrap!important;
   gap:7px!important;
@@ -182,8 +182,8 @@
 }
 
 /* Feedback is a small, contextual surface rather than another message card. */
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel,
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-panel {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-feedback-panel,
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-panel {
   width:min(100%,620px);
   min-width:0;
   margin:10px 0 0;
@@ -196,19 +196,19 @@
   box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 16px 44px -28px rgba(0,0,0,.82);
   animation:qbotDisclosureReveal .22s cubic-bezier(.2,.8,.2,1) both;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-feedback-panel {
   display:flex;
   flex-wrap:wrap;
   align-items:center;
   gap:7px;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel > span {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-feedback-panel > span {
   margin-right:auto;
   color:#D6C9BE;
   font-size:11px;
   font-weight:570;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel > button {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-feedback-panel > button {
   display:inline-flex;
   align-items:center;
   justify-content:center;
@@ -224,20 +224,20 @@
   cursor:pointer;
   transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel > button:hover,
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel > button.selected {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-feedback-panel > button:hover,
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-feedback-panel > button.selected {
   border-color:rgba(233,149,107,.35);
   background:rgba(226,135,91,.12);
   color:#FFD0B1;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel > button:active { transform:scale(.96); }
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-feedback-panel > button:active { transform:scale(.96); }
 
 /* Grounding is real metadata from the selected search provider, never a fake badge. */
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-panel {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-panel {
   display:grid;
   gap:10px;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-heading {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-heading {
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -247,7 +247,7 @@
   font-weight:720;
   letter-spacing:.035em;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-heading > button {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-heading > button {
   display:grid;
   place-items:center;
   width:28px;
@@ -259,12 +259,12 @@
   cursor:pointer;
   transition:background .18s ease,color .18s ease,border-color .18s ease;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-heading > button:hover {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-heading > button:hover {
   border-color:rgba(232,149,107,.3);
   background:rgba(232,149,107,.1);
   color:#FFD1B4;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-suggestions {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-suggestions {
   display:block;
   width:100%;
   min-height:94px;
@@ -273,11 +273,11 @@
   border-radius:11px;
   background:#111;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-list {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-list {
   display:grid;
   gap:5px;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-list > a {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-list > a {
   display:grid;
   grid-template-columns:minmax(0,1fr) 18px;
   align-items:center;
@@ -291,12 +291,12 @@
   text-decoration:none;
   transition:background .18s ease,border-color .18s ease,transform .18s ease;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-list > a:hover {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-list > a:hover {
   border-color:rgba(232,149,107,.25);
   background:rgba(232,149,107,.07);
   transform:translateX(2px);
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-source-title {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-source-title {
   min-width:0;
   overflow:hidden;
   color:#F4E6DC;
@@ -305,7 +305,7 @@
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-list small {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-list small {
   grid-column:1;
   min-width:0;
   overflow:hidden;
@@ -314,7 +314,7 @@
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-list svg {
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-list svg {
   grid-column:2;
   grid-row:1 / span 2;
   color:#D58B67;
@@ -487,14 +487,14 @@
   50% { height:11px; opacity:1; }
 }
 @media(prefers-reduced-motion:reduce) {
-  #ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message,
-  #ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel,
-  #ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-panel,
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message,
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-feedback-panel,
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .qbot-grounding-panel,
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript {
     animation:none!important;
     filter:none!important;
   }
-  #ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button,
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout.qbot-has-messages .qbot-conversation.qbot-chat-surface .ast-log .qbot-assistant-message > .mact button,
   #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual {
     transition:none!important;
   }
