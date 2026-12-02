@@ -31,12 +31,11 @@ function tokenExpiry(seconds: unknown) {
   const value = Number(seconds);
   return Number.isFinite(value) && value > 0 ? new Date(Date.now() + value * 1000).toISOString() : null;
 }
-function formEncodeOAuthValue(value: string) {
-  return new URLSearchParams({ value }).toString().slice("value=".length);
-}
 function basicAuth(clientId: string, clientSecret: string) {
-  const credentials = formEncodeOAuthValue(clientId) + ":" + formEncodeOAuthValue(clientSecret);
-  return "Basic " + btoa(credentials);
+  const bytes = new TextEncoder().encode(clientId + ":" + clientSecret);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return "Basic " + btoa(binary);
 }
 function appendLink(text: string, link: string) {
   return link && !text.includes(link) ? text.trim() + "\n\n" + link : text.trim();
@@ -84,7 +83,6 @@ async function refreshIfNeeded(admin: ReturnType<typeof createClient>, userId: s
     const body = new URLSearchParams({
       grant_type: "refresh_token",
       refresh_token: row.refresh_token,
-      client_id: config.clientId,
     });
     response = await fetch("https://api.x.com/2/oauth2/token", {
       method: "POST",
