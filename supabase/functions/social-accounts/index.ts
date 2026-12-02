@@ -37,6 +37,59 @@ function basicAuth(clientId: string, clientSecret: string) {
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return "Basic " + btoa(binary);
 }
+
+async function requestXRefreshToken(body: URLSearchParams, config: { clientId: string; clientSecret: string }) {
+  const endpoint = "https://api.x.com/2/oauth2/token";
+  const confidentialResponse = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Authorization: basicAuth(config.clientId, config.clientSecret),
+    },
+    body,
+    redirect: "manual",
+  });
+  if (confidentialResponse.status >= 300 && confidentialResponse.status < 400) {
+    throw new Error("X's OAuth refresh endpoint redirected unexpectedly. The request was stopped to protect the client credentials.");
+  }
+  const confidentialPayload = await confidentialResponse.json().catch(() => ({})) as Json;
+  const confidentialError = String(confidentialPayload.error_description || confidentialPayload.message || confidentialPayload.error || "");
+  const missingConfidentialHeader = confidentialResponse.status === 401
+    && String(confidentialPayload.error || "").toLowerCase() === "unauthorized_client"
+    && /missing valid authorization header/i.test(confidentialError);
+
+  if (missingConfidentialHeader) {
+    const publicBody = new URLSearchParams(body);
+    publicBody.set("client_id", config.clientId);
+    const publicResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: publicBody,
+      redirect: "manual",
+    });
+    if (publicResponse.status >= 300 && publicResponse.status < 400) {
+      throw new Error("X's public-client refresh request was redirected unexpectedly.");
+    }
+    const publicPayload = await publicResponse.json().catch(() => ({})) as Json;
+    if (!publicResponse.ok || !publicPayload.access_token) {
+      const publicError = String(publicPayload.error_description || publicPayload.message || publicPayload.error || "No token was returned.");
+      console.error("X OAuth refresh rejected both supported client-authentication modes", {
+        confidentialStatus: confidentialResponse.status,
+        publicStatus: publicResponse.status,
+        publicError: publicError.slice(0, 160),
+        clientIdLength: config.clientId.length,
+        clientSecretLength: config.clientSecret.length,
+      });
+      throw new Error("X rejected both OAuth 2.0 client-authentication methods while refreshing. Verify the app type and use the OAuth 2.0 Client ID/Client Secret, not the API Key/Secret. X response: " + publicError.slice(0, 120));
+    }
+    return publicPayload;
+  }
+
+  if (!confidentialResponse.ok || !confidentialPayload.access_token) {
+    throw new Error("X token refresh failed (HTTP " + confidentialResponse.status + "): " + (confidentialError.slice(0, 160) || "No access token was returned."));
+  }
+  return confidentialPayload;
+}
 function appendLink(text: string, link: string) {
   return link && !text.includes(link) ? text.trim() + "\n\n" + link : text.trim();
 }
@@ -78,17 +131,14 @@ async function refreshIfNeeded(admin: ReturnType<typeof createClient>, userId: s
   const configProvider = row.provider === "facebook" || row.provider === "instagram" ? "meta" : row.provider;
   const config = await providerConfig(admin, configProvider);
   if (!config) throw new Error("Reconnect this account after the platform owner configures its OAuth app.");
-  let response: Response;
+  let response: Response | null = null;
+  let payload: Json | null = null;
   if (row.provider === "x") {
     const body = new URLSearchParams({
       grant_type: "refresh_token",
       refresh_token: row.refresh_token,
     });
-    response = await fetch("https://api.x.com/2/oauth2/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: basicAuth(config.clientId, config.clientSecret) },
-      body,
-    });
+    payload = await requestXRefreshToken(body, config);
   } else if (row.provider === "linkedin") {
     const body = new URLSearchParams({
       grant_type: "refresh_token",
@@ -141,9 +191,12 @@ async function refreshIfNeeded(admin: ReturnType<typeof createClient>, userId: s
   } else {
     throw new Error("This " + row.provider + " account needs to be reconnected. Its provider does not support this saved token's refresh flow.");
   }
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || !payload.access_token || payload.ok === false) {
-    throw new Error("The " + row.provider + " refresh token is no longer valid. Reconnect the account in Settings.");
+  if (!payload) {
+    if (!response) throw new Error("The social token refresh request did not return a response.");
+    payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.access_token || payload.ok === false) {
+      throw new Error("The " + row.provider + " refresh token is no longer valid. Reconnect the account in Settings.");
+    }
   }
   const updated = {
     ...row,
@@ -379,7 +432,7 @@ Deno.serve(async (req: Request) => {
         github: "read:user user:email repo",
       };
       const urls: Record<string, string> = {
-        x: "https://twitter.com/i/oauth2/authorize",
+        x: "https://x.com/i/oauth2/authorize",
         linkedin: "https://www.linkedin.com/oauth/v2/authorization",
         meta: "https://www.facebook.com/v26.0/dialog/oauth",
         pinterest: "https://www.pinterest.com/oauth/",
