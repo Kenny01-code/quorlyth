@@ -174,9 +174,9 @@ const WORKFLOW_TRIGGER_ALIASES: Record<string, WorkflowTrigger> = {
   'milestone.deadline.reached': 'deadline.reached',
 }
 
-const TRIGGER_TITLE_KEYS = new Map(
+const TRIGGER_TITLE_KEYS = new Map<string, WorkflowTrigger>(
   (Object.entries(TRIGGER_INFO) as Array<[WorkflowTrigger, { title: string }]>)
-    .map(([id, item]) => [workflowTriggerKey(item.title), id]),
+    .map(([id, item]) => [workflowTriggerKey(item.title), id] as [string, WorkflowTrigger]),
 )
 
 /**
@@ -195,7 +195,7 @@ export function inferWorkflowTriggerFromRequest(request: string): WorkflowTrigge
   const text = String(request || '').normalize('NFKC').toLocaleLowerCase()
   const has = (pattern: RegExp) => pattern.test(text)
 
-  if (has(/\b(manually|manual run|run manually|on demand|when i click|when i run it)\b/)) return 'manual'
+  if (has(/\b(manual run|run manually|on demand|when i click (?:run|start)|when i run it|start this workflow manually)\b/)) return 'manual'
 
   if (has(/\b(deadline|due date|past due|overdue)\b/) &&
       has(/\b(reach(?:es|ed)?|arriv(?:e|es|ed)|pass(?:es|ed)?|becomes? overdue|is overdue|is due)\b/)) {
