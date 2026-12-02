@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../lib/Icon'
 import { Logo } from '../lib/Logo'
@@ -100,7 +100,40 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
   const main = useRef<HTMLDivElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLElement>(null)
+  const navRoot = useRef<HTMLElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const active = (p: string) => p === '/' ? loc.pathname === '/' : loc.pathname === p || loc.pathname.startsWith(p + '/')
+
+  const visibleItems = ITEMS.filter(i => {
+    if (me && (!app.dataReady || !app.platformRolesReady)) return false
+    if (i.platformAdminOnly) return !!platformAdmin && !demo
+    if (i.platformOwnerOnly) return !!platformOwner && !demo
+    if (i.path === '/access' && me && app.data.decisions[me.id]?.status === 'approved' && !accessSent) return false
+    if (demo) return !i.guest && (!i.owner || workspaceManager) && (!i.communityOwner || workspaceManager)
+    if (me) return !i.guest && (!i.owner || workspaceManager) && (!i.communityOwner || workspaceManager)
+    return ['/', '/architecture', '/demo', '/signin', '/access'].includes(i.path)
+  })
+  const activeMenuItem = visibleItems.find(item => active(item.path))
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [loc.pathname, loc.search])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !navRoot.current?.contains(event.target)) setMenuOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
 
   useEffect(() => {
     const m = main.current!, w = wrap.current!, th = thumb.current!
@@ -146,11 +179,24 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
   }, [loc.pathname, owner])
 
   return (
-    <nav className="glass" id="nav" aria-label="Main navigation" data-auth-state={me ? "signed-in" : "signed-out"} data-loading={loading ? "true" : "false"} aria-busy={loading || (!!me && (!app.dataReady || !app.platformRolesReady))}>
+    <nav ref={navRoot} className={cn("glass", menuOpen && "menu-open")} id="nav" aria-label="Main navigation" data-auth-state={me ? "signed-in" : "signed-out"} data-loading={loading ? "true" : "false"} aria-busy={loading || (!!me && (!app.dataReady || !app.platformRolesReady))}>
       <button className="lgb" onClick={onReplay} disabled={loading} title="Replay intro" aria-label="Replay Quorlyth introduction"><Logo size={26} breathe /></button>
       <b className="nav-wordmark">{'QUORLYTH'.split('').map((c, i) => <span key={i} style={{ ['--word-index' as any]: i }}>{c}</span>)}</b>
+      <button
+        type="button"
+        className="nav-menu-toggle"
+        aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={menuOpen}
+        aria-controls="nav-destination-list"
+        onClick={() => setMenuOpen(open => !open)}
+      >
+        <Icon name={menuOpen ? "x" : "menu"} size={18} />
+        <span>Menu</span>
+        <span className="nav-menu-current">{activeMenuItem?.label || "Explore"}</span>
+        <span className="nav-menu-separator" aria-hidden="true">−</span>
+      </button>
       <div className="navwrap" ref={wrap}>
-        <div className="navmain" ref={main}>
+        <div className="navmain" id="nav-destination-list" ref={main}>
           {loading ? (
             <>
               <span className="nav-loading-pill nav-loading-pill-home" />
@@ -158,18 +204,14 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
               <span className="nav-loading-pill nav-loading-pill-medium" />
               <span className="nav-loading-pill nav-loading-pill-short" />
             </>
-          ) : ITEMS.filter(i => {
-            if (me && (!app.dataReady || !app.platformRolesReady)) return false
-            if (i.platformAdminOnly) return !!platformAdmin && !demo
-            if (i.platformOwnerOnly) return !!platformOwner && !demo
-            if (i.path === '/access' && me && app.data.decisions[me.id]?.status === 'approved' && !accessSent) return false
-            if (demo) return !i.guest && (!i.owner || workspaceManager) && (!i.communityOwner || workspaceManager)
-            if (me) return !i.guest && (!i.owner || workspaceManager) && (!i.communityOwner || workspaceManager)
-            return ['/', '/architecture', '/demo', '/signin', '/access'].includes(i.path)
-          }).map(i => {
+          ) : visibleItems.map(i => {
             const navLabel = i.label
             return (
-            <button key={i.path} className={cn('nav-item', 'nav-item-' + (i.path.slice(1).replace(/[^a-z0-9]+/g, '-') || 'home'), active(i.path) && 'on')} onPointerEnter={() => preloadRoute(i.path)} onPointerDown={() => preloadRoute(i.path)} onFocus={() => preloadRoute(i.path)} onClick={() => i.path === '/demo' ? onDemo() : nav(i.path === '/settings' && unreadRequests ? '/settings?tab=requests' : i.path)} title={navLabel} aria-label={i.path === '/settings' && pendingRequests ? `${navLabel}, ${pendingRequests} pending access requests` : i.path === '/access' && accessSent ? `${navLabel}, request sent` : navLabel} style={{ position: 'relative' }}>
+            <button key={i.path} className={cn('nav-item', 'nav-item-' + (i.path.slice(1).replace(/[^a-z0-9]+/g, '-') || 'home'), active(i.path) && 'on')} onPointerEnter={() => preloadRoute(i.path)} onPointerDown={() => preloadRoute(i.path)} onFocus={() => preloadRoute(i.path)} onClick={() => {
+              setMenuOpen(false)
+              if (i.path === '/demo') onDemo()
+              else nav(i.path === '/settings' && unreadRequests ? '/settings?tab=requests' : i.path)
+            }} title={navLabel} aria-label={i.path === '/settings' && pendingRequests ? `${navLabel}, ${pendingRequests} pending access requests` : i.path === '/access' && accessSent ? `${navLabel}, request sent` : navLabel} style={{ position: 'relative' }}>
               <Icon name={i.icon} size={18} /><span>{navLabel}</span>
               {i.path === '/settings' && pendingRequests > 0 && <b className={cn('nav-count', unreadRequests > 0 && 'pulse')}>{pendingRequests > 9 ? '9+' : pendingRequests}</b>}
               {i.path === '/access' && accessSent && <b className="nav-count sent">Sent</b>}
