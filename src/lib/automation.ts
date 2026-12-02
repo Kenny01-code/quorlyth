@@ -1,6 +1,6 @@
 import type { DocStore } from '../data/docstore'
 
-export type WorkflowTrigger = 'manual' | 'idea.created' | 'task.started' | 'task.completed' | 'workspace.created' | 'milestone.started' | 'evidence.submitted' | 'evidence.reviewed' | 'deadline.reached'
+export type WorkflowTrigger = 'manual' | 'idea.created' | 'task.started' | 'task.completed' | 'task.updated' | 'workspace.created' | 'workspace.updated' | 'milestone.started' | 'evidence.submitted' | 'evidence.reviewed' | 'deadline.reached'
 export type WorkflowActionType = 'notify' | 'create_task' | 'webhook' | 'publish_social' | 'http_request' | 'send_team_message'
 export type WorkflowConditionField = 'text' | 'title' | 'body' | 'summary' | 'event.type' | 'event.entityType'
 export type WorkflowConditionOperator = 'contains' | 'equals' | 'not_contains' | 'starts_with'
@@ -115,11 +115,53 @@ export const TRIGGER_INFO: Record<WorkflowTrigger, { title: string; description:
   'idea.created': { title: 'A new idea is submitted', description: 'Runs when someone shares an idea in a Quorlyth community.' },
   'task.started': { title: 'A teammate starts a task', description: 'Runs when an assigned workspace contributor begins work.' },
   'task.completed': { title: 'A workspace task is completed', description: 'Runs after a standalone workspace task has been completed.' },
+  'task.updated': { title: 'A workspace task is updated', description: 'Runs when a task title, details, assignee, due date, or status changes.' },
   'workspace.created': { title: 'A workspace is created', description: 'Runs when you create a new independent project workspace.' },
+  'workspace.updated': { title: 'A workspace is updated', description: 'Runs when a workspace title, summary, due date, or status changes.' },
   'milestone.started': { title: 'A collaboration milestone starts', description: 'Runs when an assigned collaborator starts a planned outcome.' },
   'evidence.submitted': { title: 'Work evidence is submitted', description: 'Runs when a contributor submits a deliverable for review.' },
   'evidence.reviewed': { title: 'Evidence is reviewed', description: 'Runs when a workspace reviewer approves evidence or requests changes.' },
   'deadline.reached': { title: 'A project, task, or milestone deadline arrives', description: 'Runs once when an active project, unfinished task, or unfinished milestone reaches its due date.' },
+}
+
+
+/**
+ * Resolve model output to a real event ID. Models sometimes return the human
+ * label (or snake_case) instead of the canonical trigger key. Prefer exact IDs,
+ * then labels, then infer from the request's explicit event language.
+ */
+export function normalizeWorkflowTrigger(value: unknown, requestText = ''): WorkflowTrigger | null {
+  const normalize = (input: unknown) => String(input ?? '')
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ')
+    .replace(/[^\\p{L}\\p{N}.\\s]/gu, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim()
+  const known = Object.keys(TRIGGER_INFO) as WorkflowTrigger[]
+  const raw = normalize(value)
+  if (raw) {
+    const exact = known.find(trigger => normalize(trigger) === raw)
+    if (exact) return exact
+    const label = known.find(trigger => normalize(TRIGGER_INFO[trigger].title) === raw)
+    if (label) return label
+  }
+  const infer = (input: string): WorkflowTrigger | null => {
+    const text = normalize(input).replace(/\\./g, ' ')
+    if (!text) return null
+    if (/(evidence|deliverable|submission).{0,60}(review|reviewed|approv|approved|changes requested)|\\b(review|approve|approval).{0,40}(evidence|deliverable|submission)\\b/.test(text)) return 'evidence.reviewed'
+    if (/(evidence|deliverable|submission).{0,60}(submit|submitted|upload|uploaded|hand in)|\\b(submit|upload).{0,40}(evidence|deliverable)\\b/.test(text)) return 'evidence.submitted'
+    if (/\\b(deadline|due date|past due|due time|due arrives|due date arrives)\\b/.test(text)) return 'deadline.reached'
+    if (/\\bmilestone\\b.{0,60}\\b(start|starts|started|begin|begins|began|in progress)\\b/.test(text)) return 'milestone.started'
+    if (/\\b(task|tasks|assignment|assignments)\\b.{0,60}\\b(complete|completed|done|finish|finished|closed)\\b|\\b(completion|finishing)\\b.{0,40}\\b(task|assignment)\\b/.test(text)) return 'task.completed'
+    if (/\\b(task|tasks|assignment|assignments)\\b.{0,60}\\b(start|starts|started|begin|begins|began|in progress)\\b/.test(text)) return 'task.started'
+    if (/\\b(task|tasks|assignment|assignments)\\b.{0,60}\\b(update|updated|updates|edit|edits|edited|change|changes|changed|modified|reassigned|assigned)\\b|\\b(task|tasks|assignment|assignments)\\s+(update|updates)\\b/.test(text)) return 'task.updated'
+    if (/\\b(workspace|workspaces|project|projects)\\b.{0,60}\\b(update|updated|edit|edited|change|changed|modified)\\b/.test(text)) return 'workspace.updated'
+    if (/\\b(new|create|created|creating|open|opened)\\b.{0,40}\\b(workspace|project)\\b|\\b(workspace|project)\\b.{0,40}\\b(create|created|new|opened)\\b/.test(text)) return 'workspace.created'
+    if (/\\b(new|create|created|creating|submit|submitted|share|shared|post|posted)\\b.{0,40}\\b(idea|ideas)\\b|\\b(idea|ideas)\\b.{0,40}\\b(create|created|submit|submitted|share|shared|post|posted)\\b/.test(text)) return 'idea.created'
+    if (/\\b(manual|manually|run this workflow|on demand)\\b/.test(text)) return 'manual'
+    return null
+  }
+  return infer(raw) || infer(requestText)
 }
 
 export const ACTION_INFO: Record<WorkflowActionType, { title: string; description: string }> = {
