@@ -389,8 +389,22 @@ Deno.serve(async (req: Request) => {
         admin.rpc("list_automation_api_connections", { p_user_id: user.id }),
         admin.rpc("list_social_connections", { p_user_id: user.id }),
       ]);
-      if (apiResult.error) throw new Error("Could not load your saved API connections.");
-      if (oauthResult.error) throw new Error("Could not load your authorised app connections.");
+      if (apiResult.error) {
+        console.error("Automation API connection list RPC failed:", {
+          code: String(apiResult.error.code || "unknown").slice(0, 40),
+          message: String(apiResult.error.message || "").slice(0, 220),
+          details: String(apiResult.error.details || "").slice(0, 180),
+          hint: String(apiResult.error.hint || "").slice(0, 140),
+        });
+        throw new Error("Could not load your saved API connections.");
+      }
+      if (oauthResult.error) {
+        console.error("Automation authorised-account list RPC failed:", {
+          code: String(oauthResult.error.code || "unknown").slice(0, 40),
+          message: String(oauthResult.error.message || "").slice(0, 220),
+        });
+        throw new Error("Could not load your authorised app connections.");
+      }
       const apiConnections = (apiResult.data || []).map((row: Json) => ({ ...row, source: "api" }));
       const oauthHosts: Record<string, string> = {
         google: "https://www.googleapis.com",
