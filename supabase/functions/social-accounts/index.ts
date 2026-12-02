@@ -402,7 +402,9 @@ Deno.serve(async (req: Request) => {
 
       // A deliberately invalid authorization code isolates client authentication.
       // It cannot create a connection or publish anything.
-      const callback = PROJECT_URL.replace(/\\/+$/g, "") + "/functions/v1/social-oauth-callback";
+      let callbackBase = PROJECT_URL;
+      while (callbackBase.endsWith("/")) callbackBase = callbackBase.slice(0, -1);
+      const callback = callbackBase + "/functions/v1/social-oauth-callback";
       const probeBody = new URLSearchParams({
         grant_type: "authorization_code",
         code: "quorlyth-invalid-client-auth-diagnostic",
