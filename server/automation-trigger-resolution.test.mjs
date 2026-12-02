@@ -9,7 +9,7 @@ test('workflow planning accepts canonical IDs, trigger labels and common event a
   const builder = await source('src/screens/Automations.tsx')
 
   assert.match(library, /export function normalizeWorkflowTrigger\(value: unknown\): WorkflowTrigger \| null/)
-  assert.match(library, /TRIGGER_TITLE_KEYS\.get\(key\) \|\| WORKFLOW_TRIGGER_ALIASES\[key\]/)
+  assert.match(library, /TRIGGER_TITLE_KEYS\.get\(key\) \|\| \(Object\.prototype\.hasOwnProperty\.call\(WORKFLOW_TRIGGER_ALIASES, key\)/)
   assert.match(library, /'new\.idea\.submitted': 'idea\.created'/)
   assert.match(library, /'task\.finished': 'task\.completed'/)
   assert.match(library, /'deliverable\.submitted': 'evidence\.submitted'/)
