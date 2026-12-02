@@ -2184,7 +2184,7 @@ function WorkspaceProjectView() {
         </div>
         {discussionMode !== 'minimized' && <>
           <div
-            className="sw-comments"
+            className="sw-comments sw-team-discussion__messages"
             ref={discussionViewport}
             onScroll={event => {
               const viewport = event.currentTarget
