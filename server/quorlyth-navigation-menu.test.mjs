@@ -43,9 +43,11 @@ test('QuorlythBot answers use plain text with an icon-only action rail and true 
   const answerEnd = bot.indexOf('</div>', answerStart)
   const answer = bot.slice(answerStart, answerStart + 9000)
   assert.doesNotMatch(answer, /qbot-assistant-byline/)
-  for (const icon of ['copy','thumb-up','thumb-down','volume','share','book','redo','git-branch']) {
+  for (const icon of ['copy','thumb-up','thumb-down','share','book','redo','git-branch']) {
     assert.ok(answer.includes('name="' + icon + '"'), 'Missing answer action ' + icon)
   }
+  assert.match(answer, /const speechIcon =/)
+  assert.ok(answer.includes(": 'volume'"), 'Missing read-aloud action')
   assert.match(bot, /branchChatFromMessage\(i\)/)
   assert.match(bot, /send\(userMessage\.t, true, retryContext\)/)
   assert.match(bot, /onGrounding: data =>/)
