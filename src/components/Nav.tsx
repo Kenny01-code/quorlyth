@@ -179,7 +179,7 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
   }, [loc.pathname, owner])
 
   return (
-    <nav ref={navRoot} className={cn("glass", menuOpen && "menu-open")} id="nav" aria-label="Main navigation" data-auth-state={me ? "signed-in" : "signed-out"} data-loading={loading ? "true" : "false"} aria-busy={loading || (!!me && (!app.dataReady || !app.platformRolesReady))}>
+    <nav className="glass" id="nav" ref={navRoot} data-menu-open={menuOpen ? "true" : "false"} aria-label="Main navigation" data-auth-state={me ? "signed-in" : "signed-out"} data-loading={loading ? "true" : "false"} aria-busy={loading || (!!me && (!app.dataReady || !app.platformRolesReady))}>
       <button className="lgb" onClick={onReplay} disabled={loading} title="Replay intro" aria-label="Replay Quorlyth introduction"><Logo size={26} breathe /></button>
       <b className="nav-wordmark">{'QUORLYTH'.split('').map((c, i) => <span key={i} style={{ ['--word-index' as any]: i }}>{c}</span>)}</b>
       <button
