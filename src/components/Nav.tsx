@@ -100,7 +100,7 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
   const main = useRef<HTMLDivElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLElement>(null)
-  const navRoot = useRef<HTMLElement>(null)
+  const navRoot = useRef<HTMLDivElement>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const active = (p: string) => p === '/' ? loc.pathname === '/' : loc.pathname === p || loc.pathname.startsWith(p + '/')
   const visibleItems = ITEMS.filter(i => {
@@ -175,23 +175,17 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
     if (a && main.current) { const l = a.offsetLeft - main.current.clientWidth / 2 + a.offsetWidth / 2; if (main.current.scrollTo) main.current.scrollTo({ left: l, behavior: 'smooth' }); else main.current.scrollLeft = l }
   }, [loc.pathname, owner])
 
+  const goToItem = (item: typeof ITEMS[number]) => {
+    setMobileMenuOpen(false)
+    if (item.path === '/demo') onDemo()
+    else nav(item.path === '/settings' && unreadRequests ? '/settings?tab=requests' : item.path)
+  }
+
   return (
-    <nav ref={navRoot} className="glass" id="nav" aria-label="Main navigation" data-auth-state={me ? "signed-in" : "signed-out"} data-loading={loading ? "true" : "false"} aria-busy={loading || (!!me && (!app.dataReady || !app.platformRolesReady))}>
+    <div ref={navRoot} className="nav-shell">
+      <nav className="glass" id="nav" aria-label="Main navigation" data-auth-state={me ? "signed-in" : "signed-out"} data-loading={loading ? "true" : "false"} aria-busy={loading || (!!me && (!app.dataReady || !app.platformRolesReady))}>
       <button className="lgb" onClick={onReplay} disabled={loading} title="Replay intro" aria-label="Replay Quorlyth introduction"><Logo size={26} breathe /></button>
       <b className="nav-wordmark">{'QUORLYTH'.split('').map((c, i) => <span key={i} style={{ ['--word-index' as any]: i }}>{c}</span>)}</b>
-      <button
-        type="button"
-        className="nav-mobile-trigger"
-        aria-controls="nav-mobile-menu"
-        aria-expanded={mobileMenuOpen}
-        aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-        onClick={() => setMobileMenuOpen(open => !open)}
-      >
-        <Icon name={mobileMenuOpen ? 'x' : 'more'} size={18} />
-        <span>Menu</span>
-        <strong>{currentNavItem?.label || 'Navigate'}</strong>
-        <span className="nav-mobile-trigger__chevron" aria-hidden="true">{mobileMenuOpen ? '−' : '+'}</span>
-      </button>
       <div className={cn('navwrap', mobileMenuOpen && 'is-mobile-open')} ref={wrap}>
         <div className="navmain" id="nav-mobile-menu" ref={main}>
           {loading ? (
@@ -214,6 +208,10 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
         </div>
         <div className="nsl"><i ref={thumb} /></div>
       </div>
+      <div className="nav-mobile-current" aria-live="polite" aria-atomic="true">
+        <Icon name={currentNavItem?.icon || 'menu'} size={15} />
+        <span>{currentNavItem?.label || 'Navigate'}</span>
+      </div>
       <div className="navend">
         {loading ? (
           <div className="nav-loading-end" aria-hidden="true">
@@ -233,6 +231,43 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
           </>
         )}
       </div>
-    </nav>
+      </nav>
+      <button
+        type="button"
+        className="nav-mobile-trigger"
+        aria-controls="nav-mobile-menu"
+        aria-haspopup="true"
+        aria-expanded={mobileMenuOpen}
+        aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        title="Menu"
+        onClick={() => setMobileMenuOpen(open => !open)}
+      >
+        <Icon name="search" size={19} />
+        <span>Menu</span>
+      </button>
+      <div
+        className="nav-mobile-panel"
+        id="nav-mobile-menu"
+        aria-label="Quorlyth navigation destinations"
+        hidden={!mobileMenuOpen}
+      >
+        {visibleItems.map(item => (
+          <button
+            key={item.path}
+            type="button"
+            className={cn('nav-mobile-item', active(item.path) && 'on')}
+            onPointerEnter={() => preloadRoute(item.path)}
+            onFocus={() => preloadRoute(item.path)}
+            onClick={() => goToItem(item)}
+            aria-current={active(item.path) ? 'page' : undefined}
+          >
+            <Icon name={item.icon} size={17} />
+            <span>{item.label}</span>
+            {item.path === '/settings' && pendingRequests > 0 && <b className="nav-count">{pendingRequests > 9 ? '9+' : pendingRequests}</b>}
+            {item.path === '/access' && accessSent && <small>Sent</small>}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
