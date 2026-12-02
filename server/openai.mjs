@@ -306,7 +306,7 @@ function geminiUrl(model, stream = false) {
 }
 
 function shouldUseGoogleSearch(text) {
-  return /\b(latest|current|today|tonight|right now|live|breaking|recent|news|weather|forecast|temperature|price today|this week|opening hours|near me|nearby|search the web|search online|look up online|source links|sources)\b/i.test(String(text || ''))
+  return /\\b(latest|current|today|tonight|right now|live|breaking|recent|news|weather|forecast|temperature|price today|this week|opening hours|near me|nearby|search the web|search online|look up online|search for|find sources|cite sources|references|research|browse|source links|sources)\\b/i.test(String(text || ''))
 }
 
 async function requestGeminiChat(body) {
