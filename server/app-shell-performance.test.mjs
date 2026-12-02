@@ -116,6 +116,21 @@ test('signed-in and signed-out users share one navigation shell while links rema
 })
 
 
+test('mobile navigation keeps visible labels and a high-contrast opaque menu surface', async () => {
+  const [nav, responsive] = await Promise.all([
+    readSource('src/components/Nav.tsx'),
+    readSource('src/styles/navigation-responsive.css'),
+  ])
+  assert.match(nav, /className="nav-menu-glyph"/)
+  assert.match(nav, /className="nav-menu-label">Menu/)
+  assert.match(responsive, /#nav\\[data-menu-open="true"\\] \\.navmain \\.nav-item > span/)
+  assert.match(responsive, /display: block !important/)
+  assert.match(responsive, /background: linear-gradient\\(145deg, #252628 0%, #191A1C 48%, #121315 100%\\) !important/)
+  assert.match(responsive, /border-radius: 22px !important/)
+  assert.match(responsive, /font-size: 15px !important/)
+  assert.match(responsive, /nav-menu-glyph i/)
+})
+
 test('heavy feature styles are split from the initial global stylesheet', async () => {
   const [main, messages, chatMedia, bot, automations] = await Promise.all([
     readSource('src/main.tsx'),
