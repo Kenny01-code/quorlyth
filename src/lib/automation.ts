@@ -195,7 +195,7 @@ export function inferWorkflowTriggerFromRequest(request: string): WorkflowTrigge
   const text = String(request || '').normalize('NFKC').toLocaleLowerCase()
   const has = (pattern: RegExp) => pattern.test(text)
 
-  if (has(/\b(manual run|run manually|on demand|when i click (?:run|start)|when i run it|start this workflow manually)\b/)) return 'manual'
+  if (has(/\b(manual workflow|manual trigger|manual run|run manually|run this manually|on demand|when i click (?:run|start)|when i run it|start this workflow manually)\b/)) return 'manual'
 
   if (has(/\b(deadline|due date|past due|overdue)\b/) &&
       has(/\b(reach(?:es|ed)?|arriv(?:e|es|ed)|pass(?:es|ed)?|becomes? overdue|is overdue|is due)\b/)) {
