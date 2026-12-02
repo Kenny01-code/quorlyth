@@ -194,6 +194,32 @@ export function SocialAccountsSettings() {
     }
   }
 
+  const diagnoseX = async () => {
+    setBusy('test:x')
+    setError('')
+    setNotice('')
+    try {
+      const result = await socialAccountsRequest<{
+        clientAuthentication?: 'accepted' | 'rejected' | 'inconclusive'
+        httpStatus?: number
+        providerMessage?: string
+        transactionId?: string
+      }>(a.backend, { action: 'diagnose_x_client' })
+
+      if (result.clientAuthentication === 'accepted') {
+        setNotice('X accepted the saved OAuth 2.0 client credentials. The diagnostic used an invalid test code only, so no account was connected. Try Connect X again.')
+      } else if (result.clientAuthentication === 'rejected') {
+        setError('X rejected the saved OAuth 2.0 client credentials before checking any authorization code (HTTP ' + result.httpStatus + '). The issue is now isolated to the X app credential pair or its client configuration.')
+      } else {
+        setError('X returned an inconclusive credential check (HTTP ' + result.httpStatus + '): ' + (result.providerMessage || 'No additional detail was provided.') + (result.transactionId ? ' Reference: ' + result.transactionId : ''))
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not test the X OAuth credentials.')
+    } finally {
+      setBusy('')
+    }
+  }
+
   const disconnect = async (connection: SocialConnection) => {
     const label = providerLabel(connection.provider) + (connection.account_name ? ' (' + connection.account_name + ')' : '')
     if (!window.confirm('Disconnect ' + label + ' from Quorlyth?')) return
@@ -315,6 +341,9 @@ export function SocialAccountsSettings() {
                 ? accounts.length + ' Facebook Page' + (accounts.length === 1 ? '' : 's') + ' · ' + instagramAccounts.length + ' Instagram account' + (instagramAccounts.length === 1 ? '' : 's')
                 : accounts.length + ' connected account' + (accounts.length === 1 ? '' : 's')}
             </span>
+            {provider.id === 'x' && canConfigure && isConfigured && <button type="button" className="btn" disabled={!!busy} onClick={() => void diagnoseX()}>
+              {busy === 'test:x' ? 'Testing credentials…' : 'Test X credentials'}
+            </button>}
             <button type="button" className="btn p" disabled={!isConfigured || isConnecting || !!busy} onClick={() => void connect(provider.id)}>
               <Icon name="link" size={14} />{isConnecting ? 'Opening provider…' : 'Connect ' + provider.label}
             </button>
