@@ -1,0 +1,505 @@
+/* QuorlythBot conversation experience: typographic answers, an icon-first
+   response rail, grounded-source disclosure and live voice transcript. */
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message {
+  display:grid!important;
+  align-content:start!important;
+  justify-items:start!important;
+  gap:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0 0 clamp(22px,3.4vw,34px)!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  color:#F2EEE8!important;
+  animation:qbotAnswerReveal .48s cubic-bezier(.2,.78,.22,1) both;
+  transform-origin:top left;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-byline {
+  display:none!important;
+  height:0!important;
+  margin:0!important;
+  padding:0!important;
+  visibility:hidden!important;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mt {
+  display:block!important;
+  width:100%!important;
+  max-width:82ch!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#F1ECE5!important;
+  font-family:inherit!important;
+  font-size:clamp(14px,1.12vw,16px)!important;
+  font-weight:430!important;
+  line-height:1.78!important;
+  letter-spacing:.002em!important;
+  white-space:pre-wrap!important;
+  overflow-wrap:anywhere!important;
+  text-wrap:pretty;
+  -webkit-font-smoothing:antialiased;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mt strong {
+  color:#FFF9F3!important;
+  font-weight:720!important;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mt a {
+  color:#F1A47C!important;
+  text-decoration-color:rgba(241,164,124,.45);
+  text-underline-offset:3px;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mt a:hover {
+  color:#FFC19B!important;
+  text-decoration-color:currentColor;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message .btyping {
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:4px!important;
+  margin-left:8px!important;
+  vertical-align:middle!important;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message .btyping i {
+  width:4px!important;
+  height:4px!important;
+  border-radius:50%!important;
+  background:#F1A47C!important;
+  box-shadow:0 0 10px rgba(241,164,124,.38);
+  animation:qbotAnswerTyping 1.05s ease-in-out infinite;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message .btyping i:nth-child(2) { animation-delay:.13s; }
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message .btyping i:nth-child(3) { animation-delay:.26s; }
+
+/* Actions remain visually quiet until hover/focus, but keep full-size hit targets. */
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact {
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:5px!important;
+  width:auto!important;
+  max-width:100%!important;
+  min-height:34px!important;
+  margin:12px 0 0!important;
+  padding:0!important;
+  border:0!important;
+  border-top:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  opacity:.76;
+  transition:opacity .22s ease,transform .22s ease;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message:hover > .mact,
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message:focus-within > .mact {
+  opacity:1;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button {
+  position:relative!important;
+  display:inline-grid!important;
+  place-items:center!important;
+  flex:0 0 36px!important;
+  width:36px!important;
+  min-width:36px!important;
+  max-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  max-height:36px!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:visible!important;
+  border:1px solid transparent!important;
+  border-radius:11px!important;
+  background:transparent!important;
+  color:#A99B90!important;
+  box-shadow:none!important;
+  cursor:pointer!important;
+  transition:color .2s ease,background .2s ease,border-color .2s ease,transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease!important;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button > svg {
+  display:block!important;
+  width:16px!important;
+  height:16px!important;
+  color:inherit!important;
+  opacity:1!important;
+  transition:transform .2s ease,filter .2s ease!important;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button > span {
+  display:none!important;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:hover {
+  color:#FFC09A!important;
+  border-color:rgba(225,143,99,.22)!important;
+  background:linear-gradient(145deg,rgba(222,132,88,.14),rgba(222,132,88,.035))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 7px 18px -14px rgba(224,130,82,.5)!important;
+  transform:translateY(-2px)!important;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:hover > svg {
+  transform:scale(1.08);
+  filter:drop-shadow(0 0 7px rgba(236,150,105,.28));
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:active {
+  transform:scale(.91)!important;
+  transition-duration:.08s!important;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:focus-visible {
+  outline:2px solid rgba(239,155,111,.86)!important;
+  outline-offset:2px!important;
+  color:#FFD2B6!important;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button:disabled {
+  opacity:.35!important;
+  cursor:not-allowed!important;
+  transform:none!important;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button.is-open,
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button.is-sourced {
+  color:#F4A77E!important;
+  border-color:rgba(225,143,99,.2)!important;
+  background:rgba(225,143,99,.075)!important;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button .ic,
+#ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button svg {
+  pointer-events:none;
+}
+
+/* Inline action previews are separate from the plain assistant answer. */
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-inline-actions {
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:7px!important;
+  margin-top:12px!important;
+}
+
+/* Feedback is a small, contextual surface rather than another message card. */
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel,
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-panel {
+  width:min(100%,620px);
+  min-width:0;
+  margin:10px 0 0;
+  padding:12px;
+  border:1px solid rgba(231,159,118,.16);
+  border-radius:15px;
+  background:
+    radial-gradient(ellipse 90% 110% at 0% 0%,rgba(205,111,73,.11),transparent 68%),
+    linear-gradient(145deg,rgba(32,29,27,.96),rgba(17,16,15,.97));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 16px 44px -28px rgba(0,0,0,.82);
+  animation:qbotDisclosureReveal .22s cubic-bezier(.2,.8,.2,1) both;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:7px;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel > span {
+  margin-right:auto;
+  color:#D6C9BE;
+  font-size:11px;
+  font-weight:570;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel > button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:33px;
+  padding:6px 10px;
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:10px;
+  background:rgba(255,255,255,.035);
+  color:#D8CFC7;
+  font:inherit;
+  font-size:10px;
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel > button:hover,
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel > button.selected {
+  border-color:rgba(233,149,107,.35);
+  background:rgba(226,135,91,.12);
+  color:#FFD0B1;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel > button:active { transform:scale(.96); }
+
+/* Grounding is real metadata from the selected search provider, never a fake badge. */
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-panel {
+  display:grid;
+  gap:10px;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  color:#F7EDE5;
+  font-size:11px;
+  font-weight:720;
+  letter-spacing:.035em;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-heading > button {
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:9px;
+  background:rgba(255,255,255,.035);
+  color:#C9B9AD;
+  cursor:pointer;
+  transition:background .18s ease,color .18s ease,border-color .18s ease;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-heading > button:hover {
+  border-color:rgba(232,149,107,.3);
+  background:rgba(232,149,107,.1);
+  color:#FFD1B4;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-suggestions {
+  display:block;
+  width:100%;
+  min-height:94px;
+  height:124px;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:11px;
+  background:#111;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-list {
+  display:grid;
+  gap:5px;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-list > a {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 18px;
+  align-items:center;
+  gap:3px 10px;
+  min-width:0;
+  padding:9px 10px;
+  border:1px solid rgba(255,255,255,.065);
+  border-radius:10px;
+  background:rgba(255,255,255,.026);
+  color:#E9DED5;
+  text-decoration:none;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-list > a:hover {
+  border-color:rgba(232,149,107,.25);
+  background:rgba(232,149,107,.07);
+  transform:translateX(2px);
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-source-title {
+  min-width:0;
+  overflow:hidden;
+  color:#F4E6DC;
+  font-size:11px;
+  font-weight:650;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-list small {
+  grid-column:1;
+  min-width:0;
+  overflow:hidden;
+  color:#A99688;
+  font-size:9px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-list svg {
+  grid-column:2;
+  grid-row:1 / span 2;
+  color:#D58B67;
+}
+
+/* Live Talk: the orb responds to microphone amplitude while the transcript
+   tracks interim words and the bot's streamed spoken reply. */
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .qbot-live-orb-stage {
+  flex-direction:column!important;
+  gap:3px!important;
+  min-height:228px!important;
+  padding:4px 14px 11px!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .qbot-live-orb-stage.is-immersive {
+  min-height:278px!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual {
+  width:198px!important;
+  height:170px!important;
+  filter:drop-shadow(0 18px 34px rgba(139,59,31,.28))!important;
+  transition:width .42s cubic-bezier(.2,.8,.2,1),height .42s cubic-bezier(.2,.8,.2,1),filter .3s ease;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage.is-immersive .qbot-live-orb-visual {
+  width:248px!important;
+  height:212px!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage[data-state="listening"] .qbot-live-orb-visual {
+  filter:drop-shadow(0 0 20px rgba(221,131,86,.19)) drop-shadow(0 18px 34px rgba(139,59,31,.2))!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage[data-state="speaking"] .qbot-live-orb-visual {
+  filter:drop-shadow(0 0 28px rgba(242,159,111,.28)) drop-shadow(0 18px 34px rgba(139,59,31,.28))!important;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript {
+  display:grid;
+  justify-items:center;
+  gap:7px;
+  width:min(100%,760px);
+  min-width:0;
+  margin:0 auto;
+  padding:0 12px 2px;
+  text-align:center;
+  animation:qbotTranscriptReveal .35s cubic-bezier(.2,.8,.2,1) both;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript__eyebrow {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  color:#C7A996;
+  font-size:9px;
+  font-weight:760;
+  letter-spacing:.18em;
+  line-height:1;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript__indicator {
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#E99A70;
+  box-shadow:0 0 0 0 rgba(233,154,112,.42);
+  animation:qbotLiveIndicator 1.8s ease-out infinite;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript[data-state="thinking"] .qbot-live-transcript__indicator {
+  background:#DAB58F;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript[data-state="speaking"] .qbot-live-transcript__indicator {
+  background:#F2B48F;
+  animation-duration:1s;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript__wave {
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  height:12px;
+  margin-left:2px;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript__wave i {
+  display:block;
+  width:2px;
+  height:3px;
+  border-radius:99px;
+  background:#D98D67;
+  opacity:.64;
+  transform-origin:center;
+  animation:qbotTranscriptWave .88s ease-in-out infinite;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript__wave i:nth-child(2) { animation-delay:.1s; }
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript__wave i:nth-child(3) { animation-delay:.2s; }
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript__wave i:nth-child(4) { animation-delay:.3s; }
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript__wave i:nth-child(5) { animation-delay:.4s; }
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript > p {
+  width:100%;
+  max-width:72ch;
+  min-height:1.45em;
+  max-height:4.35em;
+  margin:0;
+  overflow:hidden;
+  color:#EAE1D9;
+  font-size:clamp(12px,1vw,14px);
+  font-weight:460;
+  line-height:1.65;
+  text-wrap:pretty;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  text-overflow:ellipsis;
+}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript[data-state="speaking"] > p {
+  color:#FFF0E6;
+}
+@media(max-width:760px) {
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .qbot-live-orb-stage {
+    min-height:190px!important;
+    gap:2px!important;
+    padding:0 10px 8px!important;
+  }
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual {
+    width:145px!important;
+    height:128px!important;
+  }
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage.is-immersive .qbot-live-orb-visual {
+    width:176px!important;
+    height:152px!important;
+  }
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript { gap:6px;padding-inline:8px; }
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript > p { font-size:12px; }
+}
+@media(max-width:480px) {
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout > .bm > .qbot-live-orb-stage {
+    min-height:172px!important;
+    padding:0 6px 7px!important;
+  }
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual {
+    width:126px!important;
+    height:112px!important;
+  }
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-stage.is-immersive .qbot-live-orb-visual {
+    width:148px!important;
+    height:130px!important;
+  }
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript > p {
+    max-height:3.3em;
+    font-size:11px;
+    line-height:1.55;
+  }
+}
+
+/* Motion system: restrained entrance, responsive feedback and clear focus. */
+@keyframes qbotAnswerReveal {
+  from { opacity:0; transform:translate3d(0,8px,0); filter:blur(3px); }
+  to { opacity:1; transform:translate3d(0,0,0); filter:blur(0); }
+}
+@keyframes qbotAnswerTyping {
+  0%,60%,100% { opacity:.34; transform:translateY(0) scale(.82); }
+  30% { opacity:1; transform:translateY(-3px) scale(1.08); }
+}
+@keyframes qbotDisclosureReveal {
+  from { opacity:0; transform:translateY(7px) scale(.99); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes qbotTranscriptReveal {
+  from { opacity:0; transform:translateY(8px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@keyframes qbotLiveIndicator {
+  0% { box-shadow:0 0 0 0 rgba(233,154,112,.38); }
+  75%,100% { box-shadow:0 0 0 7px rgba(233,154,112,0); }
+}
+@keyframes qbotTranscriptWave {
+  0%,100% { height:3px; opacity:.46; }
+  50% { height:11px; opacity:1; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message,
+  #ast #bot.qbot-ultra .qbot-chat-surface .qbot-feedback-panel,
+  #ast #bot.qbot-ultra .qbot-chat-surface .qbot-grounding-panel,
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript {
+    animation:none!important;
+    filter:none!important;
+  }
+  #ast #bot.qbot-ultra .qbot-chat-surface .ast-log .qbot-assistant-message > .mact button,
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-orb-visual {
+    transition:none!important;
+  }
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript__indicator,
+  #ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-live-transcript__wave i {
+    animation:none!important;
+  }
+}
