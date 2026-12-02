@@ -163,8 +163,7 @@ begin
 
   return new;
 end;
-$function$
-
+$function$;
 
 -- Keep the automation trigger catalogue aligned with real database events.
 -- The DB event dispatcher already emits these exact event keys:
