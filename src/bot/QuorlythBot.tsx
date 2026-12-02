@@ -995,6 +995,14 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
 
   function chooseReplyFeedback(key: string, value: 'positive' | 'negative') {
     setReplyFeedback(current => ({ ...current, [key]: value }))
+    // Store only the rating and message reference, never duplicate the reply text.
+    const feedbackId = 'bf_' + slug()
+    void bd.put(feedbackId, {
+      chatId: cur?.id || '',
+      messageKey: key,
+      rating: value,
+      at: Date.now(),
+    })
     setFeedbackOpenKey('')
     a.toast('Thanks for the feedback.')
   }
