@@ -134,8 +134,8 @@ export function normalizeWorkflowTrigger(value: unknown, requestText = ''): Work
   const normalize = (input: unknown) => String(input ?? '')
     .toLowerCase()
     .replace(/[_-]+/g, ' ')
-    .replace(/[^\\p{L}\\p{N}.\\s]/gu, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/[^\p{L}\p{N}.\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
   const known = Object.keys(TRIGGER_INFO) as WorkflowTrigger[]
   const raw = normalize(value)
@@ -146,19 +146,19 @@ export function normalizeWorkflowTrigger(value: unknown, requestText = ''): Work
     if (label) return label
   }
   const infer = (input: string): WorkflowTrigger | null => {
-    const text = normalize(input).replace(/\\./g, ' ')
+    const text = normalize(input).replace(/\./g, ' ')
     if (!text) return null
-    if (/(evidence|deliverable|submission).{0,60}(review|reviewed|approv|approved|changes requested)|\\b(review|approve|approval).{0,40}(evidence|deliverable|submission)\\b/.test(text)) return 'evidence.reviewed'
-    if (/(evidence|deliverable|submission).{0,60}(submit|submitted|upload|uploaded|hand in)|\\b(submit|upload).{0,40}(evidence|deliverable)\\b/.test(text)) return 'evidence.submitted'
-    if (/\\b(deadline|due date|past due|due time|due arrives|due date arrives)\\b/.test(text)) return 'deadline.reached'
-    if (/\\bmilestone\\b.{0,60}\\b(start|starts|started|begin|begins|began|in progress)\\b/.test(text)) return 'milestone.started'
-    if (/\\b(task|tasks|assignment|assignments)\\b.{0,60}\\b(complete|completed|done|finish|finished|closed)\\b|\\b(completion|finishing)\\b.{0,40}\\b(task|assignment)\\b/.test(text)) return 'task.completed'
-    if (/\\b(task|tasks|assignment|assignments)\\b.{0,60}\\b(start|starts|started|begin|begins|began|in progress)\\b/.test(text)) return 'task.started'
-    if (/\\b(task|tasks|assignment|assignments)\\b.{0,60}\\b(update|updated|updates|edit|edits|edited|change|changes|changed|modified|reassigned|assigned)\\b|\\b(task|tasks|assignment|assignments)\\s+(update|updates)\\b/.test(text)) return 'task.updated'
-    if (/\\b(workspace|workspaces|project|projects)\\b.{0,60}\\b(update|updated|edit|edited|change|changed|modified)\\b/.test(text)) return 'workspace.updated'
-    if (/\\b(new|create|created|creating|open|opened)\\b.{0,40}\\b(workspace|project)\\b|\\b(workspace|project)\\b.{0,40}\\b(create|created|new|opened)\\b/.test(text)) return 'workspace.created'
-    if (/\\b(new|create|created|creating|submit|submitted|share|shared|post|posted)\\b.{0,40}\\b(idea|ideas)\\b|\\b(idea|ideas)\\b.{0,40}\\b(create|created|submit|submitted|share|shared|post|posted)\\b/.test(text)) return 'idea.created'
-    if (/\\b(manual|manually|run this workflow|on demand)\\b/.test(text)) return 'manual'
+    if (/(evidence|deliverable|submission).{0,60}(review|reviewed|approv|approved|changes requested)|\b(review|approve|approval).{0,40}(evidence|deliverable|submission)\b/.test(text)) return 'evidence.reviewed'
+    if (/(evidence|deliverable|submission).{0,60}(submit|submitted|upload|uploaded|hand in)|\b(submit|upload).{0,40}(evidence|deliverable)\b/.test(text)) return 'evidence.submitted'
+    if (/\b(deadline|due date|past due|due time|due arrives|due date arrives)\b/.test(text)) return 'deadline.reached'
+    if (/\bmilestone\b.{0,60}\b(start|starts|started|begin|begins|began|in progress)\b/.test(text)) return 'milestone.started'
+    if (/\b(task|tasks|assignment|assignments)\b.{0,60}\b(complete|completed|done|finish|finished|closed)\b|\b(completion|finishing)\b.{0,40}\b(task|assignment)\b/.test(text)) return 'task.completed'
+    if (/\b(task|tasks|assignment|assignments)\b.{0,60}\b(start|starts|started|begin|begins|began|in progress)\b/.test(text)) return 'task.started'
+    if (/\b(task|tasks|assignment|assignments)\b.{0,60}\b(update|updated|updates|edit|edits|edited|change|changes|changed|modified|reassigned|assigned)\b|\b(task|tasks|assignment|assignments)\s+(update|updates)\b/.test(text)) return 'task.updated'
+    if (/\b(workspace|workspaces|project|projects)\b.{0,60}\b(update|updated|edit|edited|change|changed|modified)\b/.test(text)) return 'workspace.updated'
+    if (/\b(new|create|created|creating|open|opened)\b.{0,40}\b(workspace|project)\b|\b(workspace|project)\b.{0,40}\b(create|created|new|opened)\b/.test(text)) return 'workspace.created'
+    if (/\b(new|create|created|creating|submit|submitted|share|shared|post|posted)\b.{0,40}\b(idea|ideas)\b|\b(idea|ideas)\b.{0,40}\b(create|created|submit|submitted|share|shared|post|posted)\b/.test(text)) return 'idea.created'
+    if (/\b(manual|manually|run this workflow|on demand)\b/.test(text)) return 'manual'
     return null
   }
   return infer(raw) || infer(requestText)
