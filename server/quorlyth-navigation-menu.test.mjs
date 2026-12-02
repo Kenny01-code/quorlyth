@@ -19,21 +19,28 @@ test('navigation uses one accessible centre menu trigger and a unique destinatio
   assert.equal((nav.match(/id="nav-destination-menu"/g) || []).length, 1)
 })
 
-test('destination menu keeps a compact top bar and a premium separated two-column panel', async () => {
+test('large screens show inline destination links and hide the dropdown', async () => {
+  const [nav, css] = await Promise.all([
+    source('src/components/Nav.tsx'),
+    source('src/styles/responsive-navigation-work.css'),
+  ])
+  assert.match(nav, /className="navmain" id="nav-primary-links"/)
+  assert.match(nav, /className=\{cn\('nav-mobile-current'/)
+  assert.match(css, /@media\(min-width:1025px\)[\s\S]*?#nav \.navwrap\s*\{[\s\S]*?display:flex!important/)
+  assert.match(css, /@media\(min-width:1025px\)[\s\S]*?#nav \.navmain \.nav-item > span\s*\{[\s\S]*?display:inline!important/)
+  assert.match(css, /@media\(min-width:1025px\)[\s\S]*?#nav \.nav-mobile-current\s*\{display:none!important\}/)
+  assert.match(css, /@media\(min-width:1025px\)[\s\S]*?\.nav-shell > \.nav-mobile-panel[\s\S]*?display:none!important/)
+})
+
+test('compact screens use the Menu dropdown with smaller, readable destination rows', async () => {
   const css = await source('src/styles/responsive-navigation-work.css')
-  const compactNav = css.slice(css.lastIndexOf('/* Keep the top navigation at the earlier compact scale.'))
-  assert.ok(compactNav.includes('width:min(1180px,calc(100% - 32px))!important'))
-  assert.ok(compactNav.includes('min-height:58px!important'))
-  assert.ok(compactNav.includes('min-height:46px!important'))
-  assert.ok(compactNav.includes('width:40px!important'))
-  assert.match(css, /\.nav-shell > \.nav-mobile-panel:not\(\[hidden\]\)\s*\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/)
-  assert.match(css, /gap:9px!important/)
-  assert.match(css, /grid-auto-rows:minmax\(82px,auto\)!important/)
+  assert.match(css, /@media\(max-width:1024px\)[\s\S]*?#nav \.navwrap \{display:none!important\}/)
+  assert.match(css, /@media\(max-width:1024px\)[\s\S]*?width:min\(560px,100%\)!important/)
+  assert.match(css, /@media\(max-width:1024px\)[\s\S]*?grid-auto-rows:minmax\(64px,auto\)!important/)
+  assert.match(css, /@media\(max-width:600px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important/)
+  assert.match(css, /@media\(max-width:600px\)[\s\S]*?grid-auto-rows:minmax\(48px,auto\)!important/)
   assert.match(css, /linear-gradient\(105deg,#FBF5EA 0%,#F4EBDD 100%\)/)
-  assert.match(css, /\.nav-mobile-item\.on > svg\s*\{color:#171412!important\}/)
-  assert.match(compactNav, /@media\(max-width:600px\)[\s\S]*?min-height:48px!important/)
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/)
-  assert.match(css, /navPanelPremiumReveal/)
 })
 
 test('QuorlythBot answers use plain text with an icon-only action rail and true source records', async () => {
