@@ -10,7 +10,7 @@ test('workflow trigger catalogue matches live database events and normalizes AI 
     source('src/screens/Automations.tsx'),
     source('src/bot/QuorlythBot.tsx'),
     source('supabase/functions/automation-worker/index.ts'),
-    source('supabase/migrations/20261105111008_persistent_automation_worker.sql'),
+    source('supabase/migrations/20261202153000_automation_trigger_catalogue_and_claim_role.sql'),
   ])
   assert.match(library, /'task\.updated'/)
   assert.match(library, /'workspace\.updated'/)
