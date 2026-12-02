@@ -303,10 +303,13 @@ function describeWorkflow(workflow: WorkflowDefinition): string {
     : workflow.trigger === 'idea.created' ? 'When an idea is created'
       : workflow.trigger === 'task.started' ? 'When a task starts'
         : workflow.trigger === 'task.completed' ? 'When a task is completed'
-          : workflow.trigger === 'workspace.created' ? 'When a workspace is created'
-            : workflow.trigger === 'milestone.started' ? 'When a milestone starts'
-              : workflow.trigger === 'evidence.submitted' ? 'When evidence is submitted'
-                : 'When evidence is reviewed'
+          : workflow.trigger === 'task.updated' ? 'When a task is updated'
+            : workflow.trigger === 'workspace.created' ? 'When a workspace is created'
+              : workflow.trigger === 'workspace.updated' ? 'When a workspace is updated'
+                : workflow.trigger === 'milestone.started' ? 'When a milestone starts'
+                  : workflow.trigger === 'evidence.submitted' ? 'When evidence is submitted'
+                    : workflow.trigger === 'evidence.reviewed' ? 'When evidence is reviewed'
+                      : 'When a deadline arrives'
   const actions = workflow.actions.map(action => {
     if (action.type === 'notify') return 'notify'
     if (action.type === 'create_task') return 'create task' + (action.projectId ? ' in a selected workspace' : '')
