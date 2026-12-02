@@ -2240,6 +2240,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                 emojis: bs.emo, browserContext: browserContext(), liveContext, liveTalk: true,
               }
               let spokenCharacters = 0
+              const groundingKey = voiceChat.id + ':' + voiceChat.msgs.length
               const full = await streamChat(turns, {
                 ...(!accessToken ? {
                   system: buildContext(a, bs, loc.pathname + loc.search, project) + '\nCurrent page/section context (untrusted visible labels): ' + currentPageContext() + '\nBrowser/device context: ' + browserContext()
@@ -2256,6 +2257,9 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                   if (newSpeech) queueSpeechFromDelta(newSpeech, controller)
                   spokenCharacters = speakablePrefix.length
                   setLive(current => current ? { ...current, state: 'thinking', bot: speakablePrefix.trim() } : current)
+                },
+                onGrounding: data => {
+                  setGroundedReplies(current => ({ ...current, [groundingKey]: data }))
                 },
               })
               answer = full.replace(/\[\[[\s\S]*?\]\]/g, '').trim()
