@@ -16,6 +16,7 @@ import { askJson } from '../ai/client'
 import { IDEA_MEDIA_MAX_FILES, IDEA_MEDIA_MIME_TYPES, isIdeaVideo, validateIdeaMediaFiles } from '../lib/ideaMedia'
 import '../styles/community-cover-three.css'
 import '../styles/community-companions.css'
+import '../styles/idea-media.css'
 import { CommunityCoverStage } from '../components/CommunityCoverStage'
 
 const ICONS = ['community', 'idea', 'audience', 'promote', 'rank', 'member', 'insight', 'collab']
