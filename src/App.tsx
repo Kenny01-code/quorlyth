@@ -92,11 +92,6 @@ export default function App() {
         && sessionStorage.getItem('qintro') !== '1'
     } catch { return false }
   })
-  const completeIntro = useCallback(() => {
-    setIntro(false)
-    try { localStorage.setItem('qintro', '1') } catch {}
-    try { sessionStorage.setItem('qintro', '1') } catch {}
-  }, [])
   const [replay, setReplay] = useState(0)
   const skipNextPageTransition = useRef(false)
   const [sound, setSound] = useState(() => localStorage.getItem('qsnd') !== '0')
@@ -346,7 +341,6 @@ export default function App() {
     <>
       <a className="skip-link" href="#main">Skip to main content</a>
       <div id="sp" />
-      {intro && <Suspense fallback={null}><Intro replay={replay} onDone={completeIntro} /></Suspense>}
       {appNavigation}
       <main id="main" tabIndex={-1}><Suspense fallback={<RouteLoadingFallback />}><Landing /></Suspense></main>
       {botMounted && <Suspense fallback={null}><QuorlythBot initialOpen={botInitialOpen} openRequest={botOpenRequest} voiceRequest={botVoiceRequest} initialPrompt={botInitialPrompt} promptRequest={botPromptRequest} fullPage={false} onClose={() => { setBotInitialOpen(false); nav(botReturnToRef.current || '/work', { replace: true }) }} /></Suspense>}
@@ -359,7 +353,6 @@ export default function App() {
     <>
       <a className="skip-link" href="#main">Skip to main content</a>
       <div id="sp" />
-      {intro && loc.pathname !== '/bot' && <Suspense fallback={null}><Intro replay={replay} onDone={completeIntro} /></Suspense>}
       {appNavigation}
       <main className="app-startup" aria-busy="true">
         <span className="sr" role="status">Connecting to Quorlyth…</span>
@@ -379,7 +372,11 @@ export default function App() {
     <>
       <a className="skip-link" href="#main">Skip to main content</a>
       <div id="sp" />
-      {intro && loc.pathname !== '/bot' && <Suspense fallback={null}><Intro replay={replay} onDone={completeIntro} /></Suspense>}
+      {intro && loc.pathname !== '/bot' && <Suspense fallback={null}><Intro replay={replay} onDone={() => {
+        setIntro(false)
+        try { localStorage.setItem('qintro', '1') } catch {}
+        try { sessionStorage.setItem('qintro', '1') } catch {}
+      }} /></Suspense>}
       {(a.me || a.demo) && (!a.me || a.demo || (a.dataReady && a.platformRolesReady)) && <Suspense fallback={null}><AutomationRuntime /></Suspense>}
       {appNavigation}
       {a.demo && <div className="demo-banner" role="status"><span><b>Interactive demo</b><small>Sample data only · changes reset when you leave</small></span><div><button className="chip" onClick={async () => { await a.exitDemo(); nav('/signin', { replace: true }) }}>Sign in</button>{' '}<button className="chip" onClick={async () => { try { await a.signOut(); nav('/signin', { replace: true }) } catch (error: any) { a.toast(error?.message || 'Could not sign out. Please try again.') } }}>Sign out</button>{' '}<button className="chip" onClick={async () => { await a.exitDemo(); nav('/') }}>Exit demo</button></div></div>}
