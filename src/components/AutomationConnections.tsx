@@ -134,7 +134,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
           : host === 'api.github.com' ? '/user'
             : host === 'api.linear.app' ? '/viewer'
               : host === 'api.airtable.com' ? '/v0/meta/whoami'
-                : host === 'api.hubapi.com' ? '/account-info/v3/details'
+                : host === 'api.hubapi.com' ? '/crm/v3/objects/contacts?limit=1'
                   : '/'
       if (host === 'graph.facebook.com') {
         setNotice(connection.name + ' is saved securely. WhatsApp Business needs a phone number ID and an approved API operation to test; add those in your workflow action.')
@@ -147,8 +147,18 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
         path: testPath,
       })
       const status = response.result.status
-      if (status === 401 || status === 403 || response.result.output?.ok === false) {
-        setError(connection.name + ' could not confirm access (HTTP ' + status + '). Check the saved account permissions.')
+      const output = response.result.output as Record<string, unknown> | undefined
+      const apiMessage = typeof output?.message === 'string' ? output.message
+        : typeof output?.error === 'string' ? output.error
+          : Array.isArray(output?.errors) && typeof output.errors[0]?.message === 'string' ? String(output.errors[0].message)
+            : ''
+      const failed = status < 200 || status >= 300 || output?.ok === false
+      if (host === 'api.hubapi.com' && status === 401) {
+        setError('HubSpot rejected the saved Service Key (HTTP 401). Re-copy the full key from HubSpot using Show → Copy, then replace the saved connection. This is an authentication failure, not a missing CRM scope.')
+      } else if (host === 'api.hubapi.com' && status === 403) {
+        setError('HubSpot accepted the Service Key but denied the Contacts API request (HTTP 403). Check that crm.objects.contacts.read is selected on this key.' + (apiMessage ? ' ' + apiMessage.slice(0, 180) : ''))
+      } else if (failed) {
+        setError(connection.name + ' returned HTTP ' + status + (apiMessage ? ': ' + apiMessage.slice(0, 180) : '. Check the service response and saved permissions.'))
       } else {
         setNotice(connection.name + ' reached its API address (HTTP ' + status + '). You can now use it in a workflow.')
       }
