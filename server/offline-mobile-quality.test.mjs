@@ -13,17 +13,20 @@ test('the offline connection notice is not mounted while the service worker rema
   assert.ok(main.includes("navigator.serviceWorker.register('/sw.js')"))
 })
 
-test('Vite emits a public manifest and the worker precaches all built route assets', async () => {
+test('the service worker precaches the app entry graph and caches lazy route assets on demand', async () => {
   const [vite, worker] = await Promise.all([
     readSource('vite.config.ts'),
     readSource('public/sw.js'),
   ])
   assert.ok(vite.includes("manifest: 'offline-manifest.json'"))
-  assert.ok(worker.includes("const CACHE = 'quorlyth-shell-v3'"))
+  assert.ok(worker.includes("const CACHE = 'quorlyth-shell-v4'"))
   assert.ok(worker.includes("fetch('/offline-manifest.json'"))
+  assert.ok(worker.includes('entry.isEntry === true'))
   assert.ok(worker.includes('entry.file'))
   assert.ok(worker.includes('entry.css'))
   assert.ok(worker.includes('entry.assets'))
+  assert.ok(worker.includes('entry.imports'))
+  assert.ok(worker.includes('dynamicImports are downloaded and cached'))
   assert.ok(worker.includes('cache.put(path, asset)'))
   assert.ok(worker.includes("caches.match('/index.html')"))
   assert.ok(worker.includes("url.pathname.startsWith('/api/')"))
