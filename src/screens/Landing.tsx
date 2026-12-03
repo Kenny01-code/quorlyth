@@ -5,6 +5,7 @@ import { Bar } from '../components/ui'
 import { useApp } from '../data/AppProvider'
 import { useReveal } from '../lib/hooks'
 import { useEffect, useState } from 'react'
+import '../styles/landing-motion.css'
 
 const HERO_COPY = {
   headline: 'Make your community part of what comes next.',
