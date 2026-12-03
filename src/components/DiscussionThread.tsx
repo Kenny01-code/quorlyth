@@ -8,6 +8,7 @@ import { LinkPreviewList } from './LinkPreview'
 import type { ChatAttachment } from './ChatMedia'
 import { when } from '../lib/util'
 import '../styles/discussion-thread.css'
+import '../styles/idea-discussion-author.css'
 
 export type DiscussionPoll = {
   question: string
