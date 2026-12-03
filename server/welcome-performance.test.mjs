@@ -43,3 +43,22 @@ test('Vite keeps Three.js separate and splits reusable core vendor dependencies'
   assert.match(vite, /node_modules\/react-router/)
   assert.match(vite, /node_modules\/react\//)
 })
+
+
+function contrastRatio(foreground, background) {
+  const luminance = hex => {
+    const channels = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255)
+    const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+  }
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a)
+  return (values[0] + 0.05) / (values[1] + 0.05)
+}
+
+test('welcome text colors meet WCAG AA contrast on the warm obsidian canvas', async () => {
+  const css = await readSource('src/styles/welcome-experience.css')
+  assert.match(css, /color: #fffaf5/)
+  assert.match(css, /color: #f0d8c8/)
+  assert.ok(contrastRatio('#fffaf5', '#100b08') >= 4.5)
+  assert.ok(contrastRatio('#f0d8c8', '#100b08') >= 4.5)
+})
