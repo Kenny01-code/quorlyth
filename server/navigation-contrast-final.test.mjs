@@ -42,6 +42,15 @@ test('compact dropdown uses soft rounded tiles and a smaller panel on tablets an
   assert.match(css, /white-space: nowrap !important/)
   assert.match(css, /background: linear-gradient\(105deg, #FBF5EA 0%, #F4EBDD 100%\) !important/)
 
+  // The dropdown reveals smoothly, staggers destination rows and respects reduced-motion settings.
+  assert.ok(css.includes('animation: quorlythMenuDropdownIn .24s'))
+  assert.ok(css.includes('animation: quorlythMenuItemIn .26s'))
+  assert.ok(css.includes('@keyframes quorlythMenuDropdownIn'))
+  assert.ok(css.includes('@keyframes quorlythMenuItemIn'))
+  assert.ok(css.includes('.nav-mobile-item:nth-child(8) { animation-delay: 126ms; }'))
+  const reducedMotion = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
+  assert.ok(reducedMotion.includes('animation: none !important'))
+
   // Phone panel stays one column and is capped at a more modest width and height.
   const phone = css.slice(css.indexOf('@media (max-width: 600px)'))
   assert.match(phone, /top: calc\(100% \+ 8px\) !important/)
@@ -83,4 +92,17 @@ test('desktop navigation restores the reference layout outside the compact-menu 
 
   assert.doesNotMatch(finalCss, /@media \(min-width: 1025px\)/, 'no oversized desktop-only override remains')
   assert.match(appCss, /@media\(max-width:1500px\)\{\.navmain button span\{display:none\}\.navmain button\.on span\{display:inline\}\}/)
+})
+
+
+test('Growth platform metrics notice uses clear white, high-contrast writeup styling', async () => {
+  const [growth, css] = await Promise.all([
+    source('src/screens/Growth.tsx'),
+    source('src/styles/growth.css'),
+  ])
+
+  assert.ok(growth.includes('Internal platform metrics. Community and idea content is not included in this event ledger. Access is limited by Supabase row-level security to verified platform administrators.'))
+  assert.ok(css.includes('.growth-footnote{font-size:12px;line-height:1.6;color:#FFFFFF!important'))
+  assert.ok(css.includes('border-left:3px solid #EF784B'))
+  assert.ok(css.includes('background:rgba(255,255,255,.045)'))
 })
