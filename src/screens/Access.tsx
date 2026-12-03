@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../lib/Icon'
 import { Logo } from '../lib/Logo'
 import { useApp } from '../data/AppProvider'
+import '../styles/request-access-editorial.css'
 
 type AccessMode = 'community' | 'platform'
 
