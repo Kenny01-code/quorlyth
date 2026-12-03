@@ -27,14 +27,14 @@ export function Intro({ replay, onDone }: { replay: number; onDone: () => void }
   }
 
   return (
-    <div id="intro" className={out ? 'out' : ''} aria-label="Quorlyth welcome">
+    <div id="intro" className={out ? 'out' : ''} role="dialog" aria-modal="true" aria-label="Quorlyth welcome">
       <div className="ib">
         <div className="qth-intro-mark"><Logo size={138} /></div>
         <div className="wm" aria-label="Quorlyth">{'QUORLYTH'.split('').map((letter, index) => <span key={index} style={{ ['--i' as any]: index }}>{letter}</span>)}</div>
         <i className="ln" aria-hidden="true" />
         <p className="sub">An operating system for fanbases</p>
       </div>
-      <button className="qth-intro-skip" type="button" onClick={skip}>Skip intro</button>
+      <button className="qth-intro-skip" type="button" autoFocus onClick={skip}>Skip intro</button>
     </div>
   )
 }
