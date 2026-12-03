@@ -1,5 +1,48 @@
 # Quorlyth production readiness audit
 
+## Latest release-candidate reassessment - 2026-12-03
+
+This update records the newest code, infrastructure, and security checks. The historical audit below is retained as context; its earlier deployment identifiers and snapshots are not the current state.
+
+### Candidate and automated verification
+
+- Candidate branch: `preview/navigation-sizing-reference-20261203`
+- CI-verified commit: `ecbc24b9b1fdd5396c9a9dc8ea50d67476c260de`
+- [GitHub Actions run #1367](https://github.com/Kenny01-code/quorlyth/actions/runs/47028617835): **SUCCESS**. Locked dependency installation, npm audit, AI corpus validation, TypeScript type-check, test suite, and production bundle build all completed successfully. The dependency-audit step exits unsuccessfully when npm reports vulnerabilities; this run passed.
+- The branch CI workflow now runs on pushes to `main` and all `preview/**` branches, as well as pull requests and manual dispatch.
+
+### Current production and staging facts
+
+- Current Vercel Production deployment: `dpl_7LAeoMoNeWVHxpvTvzsUqLQWXt2j`, `READY`, serving `quorlyth.vercel.app`.
+- That live deployment was built from `bot-conversation-orb-refinement-20261202`, commit `f91fe3d87ad85d1c6d15ea9e16a90b7c91972dc9`. The new candidate has **not** been promoted to Production.
+- Candidate Vercel Preview deployment: `dpl_3oFxEjT6FwWUy6NnscqQTutZwaVK`, `READY`, on the verified CI commit. It is a Preview deployment, not a Production deployment.
+- Supabase project `QUORLYTH` (`tujvptxjmkihwrqbqmyk`) reports `ACTIVE_HEALTHY`; the latest applied migration is `20261202143539`.
+- Production Vercel environment metadata contains the Supabase URL/public key and server-side AI provider variable names. Values were not decrypted or copied during this review.
+
+### Security review
+
+The current Supabase Security Advisor reports:
+
+- **Leaked-password protection disabled** - unresolved warning. Enable it in Supabase Auth before broad public signup, then verify signup and password-reset behavior. [Supabase password-security guidance](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+- **12 authenticated-callable `SECURITY DEFINER` RPCs** - reviewed at SQL level. Each denies `anon`, requires the signed-in identity, pins `search_path` to an empty path, sets `row_security = off`, and includes function-specific owner, member, pending-invitation, or assigned-user authorization before its privileged write. These are deliberate protected operations; do not bulk-revoke their grants without replacing and retesting the workflows.
+- **Eight private-schema RLS notices** - all eight private tables have RLS enabled and direct table privileges are absent for both `anon` and `authenticated`. The informational no-policy notices are therefore not a reason to add broad policies.
+- **`pg_net` in the `public` schema** - warning remains for a planned database-maintenance review.
+
+### Preview data isolation
+
+The current Vercel Preview environment points to the same Supabase project as Production. Use Preview for build and layout verification only. Do not create test users, sample records, or run destructive end-to-end checks there. A separate staging Supabase project must be configured for Preview before authenticated acceptance testing.
+
+### Remaining release gates
+
+The following are **NOT PASSED** and must be completed before unrestricted public launch:
+
+1. Enable Supabase leaked-password protection.
+2. Create/configure isolated staging Supabase and scope Vercel Preview's Supabase URL and public key to it.
+3. Complete the two-account desktop and mobile acceptance matrix below, including roles, cross-account access, private attachments, persistence, and the core idea-to-collaboration journey.
+4. Protect the `main` branch and require the CI verification check before merging or publishing. The current `main` branch is not protected and has no required checks.
+
+**Readiness verdict:** the candidate passes the automated code, dependency, test, type-check, and production-build pipeline. It is **not yet cleared for unrestricted public launch** until the external Auth setting, isolated two-account acceptance, and release-governance gates are closed.
+
 **Audit date:** 2026-10-30  
 **Scope:** Read-only review of the connected production deployment, Supabase schema and aggregate application records, repository documentation, and public route responses.
 
