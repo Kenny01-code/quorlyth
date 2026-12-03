@@ -28,17 +28,17 @@ test('mobile destination menu preserves its current visual treatment and readabl
 test('tablet and phone dropdowns use compact reference dimensions without changing their layouts', async () => {
   const css = await source('src/styles/navigation-contrast-final.css')
 
-  assert.match(css, /@media \(max-width: 1024px\)[\s\S]*?width: min\(560px, 100%\) !important/)
-  assert.match(css, /max-height: min\(68dvh, 540px\) !important/)
-  assert.match(css, /padding: 11px !important/)
+  assert.match(css, /@media \(max-width: 1024px\)[\s\S]*?width: min\(332px, 100%\) !important/)
+  assert.match(css, /max-height: min\(72dvh, 560px\) !important/)
+  assert.match(css, /padding: 9px !important/)
   assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\) !important/)
-  assert.match(css, /grid-auto-rows: minmax\(64px, auto\) !important/)
-  assert.match(css, /min-height: 64px !important/)
+  assert.match(css, /grid-auto-rows: minmax\(52px, auto\) !important/)
+  assert.match(css, /min-height: 52px !important/)
 
   assert.match(css, /@media \(max-width: 600px\)[\s\S]*?width: min\(310px, calc\(100vw - 14px\)\) !important/)
   assert.match(css, /grid-template-columns: minmax\(0, 1fr\) !important/)
-  assert.match(css, /grid-auto-rows: minmax\(54px, auto\) !important/)
-  assert.match(css, /min-height: 54px !important/)
+  assert.match(css, /grid-auto-rows: minmax\(47px, auto\) !important/)
+  assert.match(css, /min-height: 47px !important/)
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
 })
 
