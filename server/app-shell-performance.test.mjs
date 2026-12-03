@@ -756,18 +756,21 @@ test('QuorlythBot launcher greeting and dark-surface writeups stay white without
 
 
 test('route-specific editorial and discussion styles stay out of the initial app stylesheet', async () => {
-  const [main, landing, access, discussion] = await Promise.all([
+  const [main, landing, access, discussion, communities] = await Promise.all([
     readSource('src/main.tsx'),
     readSource('src/screens/Landing.tsx'),
     readSource('src/screens/Access.tsx'),
     readSource('src/components/DiscussionThread.tsx'),
+    readSource('src/screens/Communities.tsx'),
   ])
   for (const routeStyle of [
     /styles\/landing-motion\.css/,
     /styles\/request-access-editorial\.css/,
     /styles\/idea-discussion-author\.css/,
+    /styles\/idea-media\.css/,
   ]) assert.doesNotMatch(main, routeStyle)
   assert.match(landing, /styles\/landing-motion\.css/)
   assert.match(access, /styles\/request-access-editorial\.css/)
   assert.match(discussion, /styles\/idea-discussion-author\.css/)
+  assert.match(communities, /styles\/idea-media\.css/)
 })
