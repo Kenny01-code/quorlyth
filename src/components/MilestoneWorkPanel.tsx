@@ -5,6 +5,7 @@ import { useApp } from '../data/AppProvider'
 import { Idea, Milestone, WorkAttachment, WorkSubmission } from '../lib/types'
 import { userFacingMutationError } from '../lib/userFacingErrors'
 import { EvidencePreview } from './EvidencePreview'
+import '../styles/project-work.css'
 
 const MAX_ATTACHMENTS = 8
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
