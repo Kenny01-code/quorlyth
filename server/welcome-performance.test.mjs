@@ -10,7 +10,7 @@ test('the first-visit welcome begins during startup and finishes quickly', async
     readSource('src/components/Intro.tsx'),
   ])
   assert.match(app, /if \(!a\.ready && loc\.pathname === '\/'\)[\s\S]{0,420}Intro replay=\{replay\} onDone=\{completeIntro\}/)
-  assert.match(app, /if \(!a\.ready\) return[\s\S]{0,300}Intro replay=\{replay\} onDone=\{completeIntro\}/)
+  assert.match(app, /if \(!a\.ready\) return \([\s\S]{0,420}Intro replay=\{replay\} onDone=\{completeIntro\}/)
   assert.match(intro, /setTimeout\(\(\) => setOut\(true\), 1850\)/)
   assert.match(intro, /setTimeout\(onDone, 2350\)/)
   assert.match(intro, /className="qth-intro-skip"/)
