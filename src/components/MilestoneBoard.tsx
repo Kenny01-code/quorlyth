@@ -7,6 +7,8 @@ import { Idea, Milestone, MilestonePriority } from '../lib/types'
 import { isPastDateChange, minimumDateInput, PAST_DATE_MESSAGE } from '../lib/workspaceDates'
 import { userFacingMutationError } from '../lib/userFacingErrors'
 import { TaskStartGuide } from './TaskStartGuide'
+import '../styles/project-work.css'
+import '../styles/workspace-ivory-contract.css'
 
 type FilterKey = 'all' | 'open' | 'mine' | 'overdue' | 'blocked'
 type MilestoneDraft = {
