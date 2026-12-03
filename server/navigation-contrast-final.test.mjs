@@ -35,7 +35,7 @@ test('desktop navigation restores the reference layout outside the compact-menu 
   const unifiedStart = responsive.indexOf('/* Unified Quorlyth destination menu.')
   assert.ok(unifiedStart >= 0, 'compact navigation overrides are present')
   const wrapper = responsive.slice(0, unifiedStart)
-  assert.match(wrapper, /@media \(max-width: 1180px\) \{\s*$/, 'compact overrides are scoped to compact screens')
+  assert.match(wrapper, /@media \(max-width: 1024px\) \{\s*$/, 'compact overrides are scoped to compact screens')
 
   const desktopStart = responsive.indexOf('@media(min-width:1025px)', unifiedStart)
   const desktopEnd = responsive.indexOf('@media(max-width:1024px)', desktopStart)
