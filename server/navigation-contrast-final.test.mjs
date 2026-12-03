@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 
 const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 
-test('deferred mobile dropdown retains its previous tablet and phone sizing', async () => {
+test('compact dropdown keeps its panel design while items match desktop navigation sizing', async () => {
   const [nav, main, css] = await Promise.all([
     source('src/components/Nav.tsx'),
     source('src/main.tsx'),
@@ -14,15 +14,43 @@ test('deferred mobile dropdown retains its previous tablet and phone sizing', as
   assert.match(nav, /className="nav-mobile-current__icon" aria-hidden="true"><i \/><i \/><i \/><\/span>/)
   assert.match(nav, /aria-label=\{mobileMenuOpen \? 'Close navigation menu' : 'Open navigation menu'\}/)
   assert.match(main, /navigation-contrast-final\.css/)
+
+  // Keep the tablet dropdown panel, its two-column grid, background and rounded shell.
   assert.match(css, /background-color: #191A1C !important/)
   assert.match(css, /background-image: linear-gradient\(145deg, #252628 0%, #191A1C 52%, #141517 100%\) !important/)
-  assert.match(css, /grid-auto-rows: minmax\(70px, auto\) !important/)
-  assert.match(css, /min-height: 70px !important/)
-  assert.match(css, /font-size: 15px !important/)
-  assert.match(css, /@media \(max-width: 600px\)[\s\S]*?grid-auto-rows: minmax\(54px, auto\) !important/)
-  assert.match(css, /min-height: 54px !important/)
-  assert.match(css, /border-radius: 999px !important/)
+  assert.match(css, /border-radius: 30px !important/)
+  assert.match(css, /padding: 14px !important/)
+  assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\) !important/)
+  assert.match(css, /grid-auto-rows: minmax\(38px, auto\) !important/)
+  assert.match(css, /gap: 10px !important/)
+
+  // The destination tiles now match the desktop links: 38px high, 15px icons,
+  // 10.5px labels, 5px icon gap, 7x8px padding and 12px corners.
+  assert.match(css, /height: 38px !important/)
+  assert.match(css, /min-height: 38px !important/)
+  assert.match(css, /padding: 7px 8px !important/)
+  assert.match(css, /gap: 5px !important/)
+  assert.match(css, /border-radius: 12px !important/)
+  assert.match(css, /font-size: 10\.5px !important/)
+  assert.match(css, /font-weight: 620 !important/)
+  assert.match(css, /line-height: 1 !important/)
+  assert.match(css, /flex: 0 0 15px !important/)
+  assert.match(css, /width: 15px !important/)
+  assert.match(css, /height: 15px !important/)
+  assert.match(css, /white-space: nowrap !important/)
   assert.match(css, /background: linear-gradient\(105deg, #FBF5EA 0%, #F4EBDD 100%\) !important/)
+
+  // Phone screens retain the single-column panel and its original shell spacing.
+  const phone = css.slice(css.indexOf('@media (max-width: 600px)'))
+  assert.match(phone, /top: calc\(100% \+ 8px\) !important/)
+  assert.match(phone, /padding: 9px !important/)
+  assert.match(phone, /border-radius: 22px !important/)
+  assert.match(phone, /grid-template-columns: minmax\(0, 1fr\) !important/)
+  assert.match(phone, /grid-auto-rows: minmax\(38px, auto\) !important/)
+  assert.match(phone, /gap: 7px !important/)
+  assert.match(phone, /height: 38px !important/)
+  assert.match(phone, /padding: 7px 8px !important/)
+  assert.match(phone, /font-size: 10\.5px !important/)
 })
 
 test('desktop navigation restores the reference layout outside the compact-menu breakpoint', async () => {
