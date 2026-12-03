@@ -18,6 +18,7 @@ import '../styles/community-cover-three.css'
 import '../styles/community-companions.css'
 import '../styles/idea-media.css'
 import { CommunityCoverStage } from '../components/CommunityCoverStage'
+import '../styles/community-creator-name-contrast.css'
 
 const ICONS = ['community', 'idea', 'audience', 'promote', 'rank', 'member', 'insight', 'collab']
 const BADGE_ICONS = ['star', 'community', 'idea', 'audience', 'promote', 'rank', 'member', 'insight', 'collab', 'approve', 'lock']
