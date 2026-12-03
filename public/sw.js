@@ -1,4 +1,4 @@
-const CACHE = 'quorlyth-shell-v3'
+const CACHE = 'quorlyth-shell-v4'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/quorlyth-logo.svg']
 const ASSET_PATTERN = /\.(?:m?js|css|svg|png|jpe?g|webp|gif|avif|ico|woff2?|ttf|otf)$/i
 
@@ -8,21 +8,39 @@ function localAssetPath(file) {
   return url.origin === self.location.origin ? url.pathname + url.search : null
 }
 
+function collectEntryAssets(manifest) {
+  const assets = new Set()
+  const visited = new Set()
+
+  const addEntry = key => {
+    if (typeof key !== 'string' || visited.has(key)) return
+    visited.add(key)
+    const entry = manifest[key]
+    if (!entry || typeof entry !== 'object') return
+
+    for (const file of [entry.file, ...(entry.css || []), ...(entry.assets || [])]) {
+      const path = localAssetPath(file)
+      if (path && ASSET_PATTERN.test(new URL(path, self.location.origin).pathname)) assets.add(path)
+    }
+
+    // Follow static imports only. dynamicImports are downloaded and cached
+    // when the visitor actually opens that feature.
+    for (const imported of entry.imports || []) addEntry(imported)
+  }
+
+  for (const [key, entry] of Object.entries(manifest || {})) {
+    if (entry && entry.isEntry === true) addEntry(key)
+  }
+  return [...assets]
+}
+
 async function precacheBuildAssets(cache) {
   await cache.addAll(SHELL)
   try {
     const response = await fetch('/offline-manifest.json', { cache: 'no-cache' })
     if (!response.ok) return
     const manifest = await response.json()
-    const assets = new Set()
-    for (const entry of Object.values(manifest || {})) {
-      if (!entry || typeof entry !== 'object') continue
-      for (const file of [entry.file, ...(entry.css || []), ...(entry.assets || [])]) {
-        const path = localAssetPath(file)
-        if (path && ASSET_PATTERN.test(new URL(path, self.location.origin).pathname)) assets.add(path)
-      }
-    }
-    const paths = [...assets]
+    const paths = collectEntryAssets(manifest)
     for (let index = 0; index < paths.length; index += 8) {
       await Promise.all(paths.slice(index, index + 8).map(async path => {
         try {
