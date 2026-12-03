@@ -232,7 +232,7 @@ export function Nav({ onSearch, onBell, unread, pendingRequests, unreadRequests,
           }
         }}
       >
-        <span className="nav-mobile-current__icon"><Icon name="menu" size={19} /></span>
+        <span className="nav-mobile-current__icon" aria-hidden="true"><i /><i /><i /></span>
         <span className="nav-mobile-current__label">Menu</span>
         <strong>{currentNavItem?.label || 'Navigate'}</strong>
         <span className="nav-mobile-current__chevron"><Icon name="arrow" size={15} /></span>
