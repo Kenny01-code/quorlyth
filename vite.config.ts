@@ -9,7 +9,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          const moduleId = id.replaceAll('\\\\', '/')
+          const moduleId = id
           if (moduleId.includes('/node_modules/three/')) return 'three'
           if (moduleId.includes('/node_modules/@supabase/')) return 'supabase'
           if (
