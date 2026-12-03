@@ -301,9 +301,45 @@
   #nav .navend .bl { display: none !important; }
 }
 
+/* Compact-menu motion: a soft panel reveal, staggered destinations and restrained icon response. */
+.nav-shell > .nav-mobile-panel:not([hidden]) {
+  animation: quorlythMenuDropdownIn .24s cubic-bezier(.2,.8,.2,1) both !important;
+  transform-origin: top right;
+}
+.nav-shell > .nav-mobile-panel:not([hidden]) .nav-mobile-item {
+  animation: quorlythMenuItemIn .26s cubic-bezier(.2,.8,.2,1) both;
+}
+.nav-shell > .nav-mobile-panel:not([hidden]) .nav-mobile-item:nth-child(2) { animation-delay: 18ms; }
+.nav-shell > .nav-mobile-panel:not([hidden]) .nav-mobile-item:nth-child(3) { animation-delay: 36ms; }
+.nav-shell > .nav-mobile-panel:not([hidden]) .nav-mobile-item:nth-child(4) { animation-delay: 54ms; }
+.nav-shell > .nav-mobile-panel:not([hidden]) .nav-mobile-item:nth-child(5) { animation-delay: 72ms; }
+.nav-shell > .nav-mobile-panel:not([hidden]) .nav-mobile-item:nth-child(6) { animation-delay: 90ms; }
+.nav-shell > .nav-mobile-panel:not([hidden]) .nav-mobile-item:nth-child(7) { animation-delay: 108ms; }
+.nav-shell > .nav-mobile-panel:not([hidden]) .nav-mobile-item:nth-child(8) { animation-delay: 126ms; }
+.nav-shell > .nav-mobile-panel .nav-mobile-item > svg {
+  transition: color .18s ease, transform .18s cubic-bezier(.2,.8,.2,1) !important;
+}
+.nav-shell > .nav-mobile-panel .nav-mobile-item:hover > svg {
+  transform: translateX(1px) scale(1.04);
+}
+@keyframes quorlythMenuDropdownIn {
+  from { opacity: 0; transform: translateY(-7px) scale(.985); filter: blur(3px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes quorlythMenuItemIn {
+  from { opacity: 0; transform: translateY(5px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
   #nav .nav-mobile-current__icon i,
-  .nav-shell > .nav-mobile-panel .nav-mobile-item {
+  .nav-shell > .nav-mobile-panel .nav-mobile-item,
+  .nav-shell > .nav-mobile-panel .nav-mobile-item > svg {
     transition: none !important;
+    animation: none !important;
+  }
+  .nav-shell > .nav-mobile-panel:not([hidden]) {
+    animation: none !important;
+    filter: none !important;
+    transform: none !important;
   }
 }
