@@ -25,26 +25,29 @@ test('deferred mobile dropdown retains its previous tablet and phone sizing', as
   assert.match(css, /background: linear-gradient\(105deg, #FBF5EA 0%, #F4EBDD 100%\) !important/)
 })
 
-test('desktop navigation uses larger, more legible sizing without opening the dropdown', async () => {
-  const [responsive, finalCss] = await Promise.all([
+test('desktop navigation restores the reference layout outside the compact-menu breakpoint', async () => {
+  const [responsive, finalCss, appCss] = await Promise.all([
     source('src/styles/responsive-navigation-work.css'),
     source('src/styles/navigation-contrast-final.css'),
+    source('src/styles/app.css'),
   ])
-  const start = responsive.indexOf('@media(min-width:1025px)')
-  const end = responsive.indexOf('@media(max-width:1024px)', start)
-  assert.ok(start >= 0 && end > start, 'desktop navigation breakpoint is present')
 
-  const desktop = responsive.slice(start, end)
-  assert.match(desktop, /#nav \.navwrap\s*\{[\s\S]*?display:flex!important/)
-  assert.match(desktop, /#nav \.navmain\s*\{[\s\S]*?display:flex!important/)
-  assert.match(desktop, /#nav \.nav-mobile-current \{display:none!important\}/)
-  assert.match(desktop, /\.nav-shell > \.nav-mobile-panel,[\s\S]*?display:none!important/)
+  const unifiedStart = responsive.indexOf('/* Unified Quorlyth destination menu.')
+  assert.ok(unifiedStart >= 0, 'compact navigation overrides are present')
+  const wrapper = responsive.slice(0, unifiedStart)
+  assert.match(wrapper, /@media \\(max-width: 1180px\\) \\{\\s*$/, 'compact overrides are scoped to compact screens')
 
-  const overrideStart = finalCss.indexOf('@media (min-width: 1025px)')
-  assert.ok(overrideStart >= 0, 'desktop sizing override is present')
-  const desktopSizing = finalCss.slice(overrideStart)
-  assert.match(desktopSizing, /min-height: 68px !important/)
-  assert.match(desktopSizing, /min-height: 44px !important/)
-  assert.match(desktopSizing, /font-size: clamp\(11px, \.88vw, 13px\) !important/)
-  assert.match(desktopSizing, /width: 44px !important/)
+  const desktopStart = responsive.indexOf('@media(min-width:1025px)', unifiedStart)
+  const desktopEnd = responsive.indexOf('@media(max-width:1024px)', desktopStart)
+  assert.ok(desktopStart >= 0 && desktopEnd > desktopStart, 'desktop inline-navigation rules remain available in the compact layer')
+  const desktop = responsive.slice(desktopStart, desktopEnd)
+  assert.match(desktop, /#nav \\.navmain \\.nav-item/)
+  assert.match(desktop, /min-height:38px!important/)
+  assert.match(desktop, /font-size:10\\.5px!important/)
+  assert.match(desktop, /width:15px!important/)
+  assert.match(desktop, /#nav \\.nav-mobile-current \\{display:none!important\\}/)
+  assert.match(desktop, /\\.nav-shell > \\.nav-mobile-panel,[\\s\\S]*?display:none!important/)
+
+  assert.doesNotMatch(finalCss, /@media \\(min-width: 1025px\\)/, 'no oversized desktop-only override remains')
+  assert.match(appCss, /@media\\(max-width:1500px\\)\\{\\.navmain button span\\{display:none\\}\\.navmain button\\.on span\\{display:inline\\}\\}/)
 })
