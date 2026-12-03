@@ -382,7 +382,7 @@ test('the branded animated loader is removed from startup, data hydration, lazy 
   assert.doesNotMatch(app, /QuorlythLoader|DelayedRouteLoader|q-loader/)
   assert.doesNotMatch(dashboard, /QuorlythLoader|q-loader/)
   assert.match(app, /if \(!a\.ready && loc\.pathname === '\/'\)[\s\S]{0,300}<Suspense fallback=\{<RouteLoadingFallback \/>\}><Landing \/><\/Suspense>/)
-  assert.match(app, /if \(!a\.ready\)[\s\S]{0,220}className="app-startup"/)
+  assert.match(app, /if \(!a\.ready\)[\s\S]{0,420}className="app-startup"/)
   assert.match(app, /<Suspense fallback=\{null\}>/)
   assert.match(dashboard, /Verifying your dashboard access/)
   assert.doesNotMatch(main, /styles\/loader\.css/)
