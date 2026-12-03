@@ -8,7 +8,6 @@ import './styles/motion-system.css'
 
 import './styles/hidden-scrollbars.css'
 import './styles/room-theme.css'
-import './styles/idea-media.css'
 import './styles/community-experience.css'
 import './styles/contrast-system.css'
 import './styles/site-motion-polish.css'
