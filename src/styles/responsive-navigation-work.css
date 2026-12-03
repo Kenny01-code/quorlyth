@@ -367,6 +367,8 @@
 
 
 
+@media (max-width: 1180px) {
+
 /* Unified Quorlyth destination menu.
    The current page control lives in the center of the navigation capsule;
    the menu expands below it as a clean, non-overlapping two-column surface. */
@@ -1008,4 +1010,5 @@
 
 @media(prefers-reduced-motion:reduce) {
   #nav .navmain .nav-item {transition:none!important}
+}
 }
