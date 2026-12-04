@@ -58,7 +58,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
       github: { name: 'GitHub', baseUrl: 'https://api.github.com', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
       hubspot: { name: 'HubSpot', baseUrl: 'https://api.hubapi.com', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
       airtable: { name: 'Airtable', baseUrl: 'https://api.airtable.com', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
-      linear: { name: 'Linear', baseUrl: 'https://api.linear.app', header: 'Authorization', prefix: 'Bearer ', mode: 'bearer' },
+      linear: { name: 'Linear', baseUrl: 'https://api.linear.app', header: 'Authorization', prefix: '', mode: 'custom' },
     }
     if (value === 'custom') {
       setName('')
@@ -128,11 +128,12 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
     setNotice('')
     try {
       const host = new URL(connection.base_url).hostname.toLowerCase()
+      const isLinear = host === 'api.linear.app'
       const testPath = host === 'slack.com' ? '/api.test'
         : host === 'www.googleapis.com' ? '/oauth2/v3/userinfo'
           : host === 'discord.com' ? '/users/@me'
           : host === 'api.github.com' ? '/user'
-            : host === 'api.linear.app' ? '/viewer'
+            : isLinear ? '/graphql'
               : host === 'api.airtable.com' ? '/v0/meta/whoami'
                 : host === 'api.hubapi.com' ? '/account-info/v3/details'
                   : '/'
@@ -140,14 +141,25 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
         setNotice(connection.name + ' is saved securely. WhatsApp Business needs a phone number ID and an approved API operation to test; add those in your workflow action.')
         return
       }
-      const response = await automationConnectionRequest<{ result: { status: number; statusText: string; output?: { ok?: boolean; error?: string } } }>(app.backend, {
+      const response = await automationConnectionRequest<{ result: { status: number; statusText: string; output?: any } }>(app.backend, {
         action: 'request',
         connectionId: connection.id,
-        method: 'GET',
+        method: isLinear ? 'POST' : 'GET',
         path: testPath,
+        ...(isLinear ? { body: { query: 'query QuorlythConnectionCheck { viewer { id name email } }' } } : {}),
       })
       const status = response.result.status
-      if (status === 401 || status === 403 || response.result.output?.ok === false) {
+      if (isLinear) {
+        const output = response.result.output as { data?: { viewer?: { id?: string; name?: string; email?: string } }; errors?: unknown[] } | null
+        const viewer = output?.data?.viewer
+        if (status !== 200 || !viewer?.id || (output?.errors?.length || 0) > 0) {
+          setError('Linear could not verify this API key (HTTP ' + status + '). Check that the key is active and has permission to read your account.')
+        } else {
+          setNotice('Linear connection verified for ' + (viewer.name || viewer.email || 'your account') + '. You can now use it in a workflow.')
+        }
+        return
+      }
+      if (status === 401 || status === 403 || (response.result.output as { ok?: boolean } | undefined)?.ok === false) {
         setError(connection.name + ' could not confirm access (HTTP ' + status + '). Check the saved account permissions.')
       } else {
         setNotice(connection.name + ' reached its API address (HTTP ' + status + '). You can now use it in a workflow.')
@@ -257,7 +269,7 @@ export function AutomationConnections({ onChange }: { onChange?: (connections: A
       <label><span>API address</span><input type="url" value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="https://api.example.com" readOnly={!!serviceChoice && serviceChoice !== "custom"} required /><small>Use the public HTTPS address supplied by the service.</small></label>
       <div className="wa-api-auth-row">
         <label><span>Authentication format</span><select value={authMode} onChange={event => chooseAuthMode(event.target.value as 'bearer' | 'api-key' | 'custom')}><option value="bearer">Bearer token</option><option value="api-key">API key header</option><option value="custom">Custom token header</option></select></label>
-        {authMode !== 'bearer' && <label><span>Header name</span><input value={headerName} onChange={event => setHeaderName(event.target.value)} maxLength={80} placeholder="X-API-Key" />{authMode === 'custom' && <small>For example, Discord uses Authorization with the prefix Bot.</small>}</label>}
+        {authMode !== 'bearer' && <label><span>Header name</span><input value={headerName} onChange={event => setHeaderName(event.target.value)} maxLength={80} placeholder="X-API-Key" />{authMode === 'custom' && <small>Use the exact format required by the service. Linear personal API keys use no prefix; Discord bot tokens use Bot.</small>}</label>}
       </div>
       {authMode === 'custom' && <label><span>Token prefix</span><input value={authPrefix} onChange={event => setAuthPrefix(event.target.value)} maxLength={80} placeholder="Bot " /><small>Leave blank when the service does not use a prefix.</small></label>}
       <label><span>{authMode === 'bearer' ? 'Access token' : 'API key'}</span><input type="password" autoComplete="new-password" value={secret} onChange={event => setSecret(event.target.value)} maxLength={10000} placeholder="Paste the key provided by the service" required /><small>This value is saved encrypted and is never shown again after you connect it.</small></label>
