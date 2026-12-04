@@ -4,22 +4,25 @@ import test from 'node:test'
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 
-test('idea deletion requires the actual owner of the linked community throughout the product', async () => {
+test('idea deletion is limited to its creator or the actual owner of the linked community', async () => {
   const [provider, ideaPage, bot, migration] = await Promise.all([
     read('src/data/AppProvider.tsx'),
     read('src/screens/IdeaPage.tsx'),
     read('src/bot/QuorlythBot.tsx'),
-    read('supabase/migrations/20261125120000_community_owner_only_idea_deletion.sql'),
+    read('supabase/migrations/20261205090000_idea_author_moderation_and_discussion_media.sql'),
   ])
 
-  assert.match(provider, /if \(!ownsCommunity\(idea\.cid\)\) throw new Error\('Only the owner of this community can delete its ideas/)
-  assert.match(ideaPage, /const canDeleteIdea = a\.ownsCommunity\(idea\.cid\)/)
-  assert.match(bot, /if \(idea && a\.ownsCommunity\(idea\.cid\)\)/)
-  assert.match(bot, /!a\.ownsCommunity\(idea\.cid\).*Only the owner of this community can delete/)
-  assert.match(migration, /create policy docs_delete_idea_owner_only[\s\S]*?as restrictive[\s\S]*?for delete\s+to authenticated/i)
-  assert.match(migration, /private\.is_community_owner_of_idea\(split_part/)
+  assert.match(provider, /idea\.authorId !== me\.id && !ownsCommunity\(idea\.cid\)/)
+  assert.match(ideaPage, /const canDeleteIdea = idea\.authorId === a\.me\?\.id \|\| a\.ownsCommunity\(idea\.cid\)/)
+  assert.match(bot, /idea\.authorId === a\.me\.id \|\| a\.ownsCommunity\(idea\.cid\)/)
+  assert.match(bot, /idea\.authorId !== a\.me\?\.id && !a\.ownsCommunity\(idea\.cid\)/)
+  assert.match(migration, /create policy docs_delete_idea_author_or_owner[\s\S]*?as restrictive[\s\S]*?for delete\s+to authenticated/i)
+  assert.match(migration, /private\.can_delete_idea_as_author_or_owner\(split_part/)
+  assert.match(migration, /quorlyth_chat_idea_discussion_insert/)
+  assert.match(migration, /quorlyth_chat_idea_discussion_read/)
+  assert.match(migration, /quorlyth_chat_idea_discussion_delete/)
   assert.match(migration, /coalesce\([\s\S]*?nullif\(community\.data->>'ownerId', ''\)[\s\S]*?community\.data->>'createdBy'/)
-  assert.doesNotMatch(migration, /private\.can_manage_community|private\.is_platform_admin/)
+  assert.doesNotMatch(migration, /private\.is_platform_admin/)
   assert.match(provider, /if \(c\.createdBy\) return c\.createdBy === me\.id[\s\S]*?return false/)
 })
 
