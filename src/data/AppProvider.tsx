@@ -910,7 +910,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (!me || !backend || !st) throw new Error('Sign in again before deleting an idea.')
           const idea = data.ideas.find(item => item.id === ideaId)
           if (!idea) throw new Error('Idea not found. Refresh the page and try again.')
-          if (!ownsCommunity(idea.cid)) throw new Error('Only the owner of this community can delete its ideas and linked workspace records.')
+          if (idea.authorId !== me.id && !ownsCommunity(idea.cid)) throw new Error('Only the idea creator or the owner of its community can delete this idea and its linked workspace records.')
           const milestoneIds = new Set(data.milestones.filter(item => item.projectId === ideaId).map(item => item.id))
           const submissions = data.workSubmissions.filter(item => item.ideaId === ideaId || item.projectId === ideaId || milestoneIds.has(item.milestoneId))
           const ideaAttachments = [...new Set((idea.attachments || []).map(file => file.path).filter(Boolean))]
@@ -984,7 +984,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!me) throw new Error('Sign in before replying to a discussion.')
         const idea = data.ideas.find(item => item.id === id)
         if (!idea) throw new Error('This discussion is no longer available.')
-        if (!text.trim()) throw new Error('Write a reply first.')
+        if (!text.trim() && !attachments.length) throw new Error('Write a reply or attach a file first.')
+        if (attachments.length > 8) throw new Error('A discussion reply can include up to 8 attachments.')
+        for (const attachment of attachments) {
+          if (!attachment.path.startsWith(id + '/' + me.id + '/')) throw new Error('An attachment does not belong to this discussion or account.')
+          if (!Number.isFinite(attachment.size) || attachment.size < 0 || attachment.size > 25 * 1024 * 1024) throw new Error('Each discussion attachment must be 25 MB or smaller.')
+        }
         const uniqueMentions = [...new Set(mentionedUserIds)].filter(uid => uid && uid !== me.id).slice(0, 20)
         const recordId = commentId || slug()
         await st!.set(`ideas/${id}/comments/${recordId}`, { id: recordId, authorId: me.id, text: text.trim().slice(0, 1000), at: Date.now(), ...(parentId ? { parentId } : {}), ...(uniqueMentions.length ? { mentionedUserIds: uniqueMentions } : {}), ...(attachments.length ? { attachments } : {}) })
