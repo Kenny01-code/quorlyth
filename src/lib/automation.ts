@@ -25,11 +25,15 @@ export interface WorkflowAction {
   httpMethod?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   httpPath?: string
   httpBody?: string
-  nativeAction?: 'slack_message' | 'gmail_email'
+  nativeAction?: 'slack_message' | 'gmail_email' | 'linear_create_issue' | 'linear_update_issue'
   nativeChannel?: string
   emailTo?: string
   emailSubject?: string
   emailBody?: string
+  linearTeamName?: string
+  linearIssueId?: string
+  linearIssueTitle?: string
+  linearIssueDescription?: string
   recipientIds?: string[]
 }
 
