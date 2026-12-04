@@ -18,6 +18,7 @@ export interface Auth {
   current(): Promise<Me | null>
   onChange(cb: (m: Me | null) => void): () => void
   signInGoogle(redirectTo?: string): Promise<void>
+  signInLinkedIn(redirectTo?: string): Promise<void>
   signInEmail(email: string, password: string): Promise<void>
   signUpEmail(email: string, password: string, redirectTo?: string): Promise<{ sentLink?: boolean }>
   resetPassword(email: string): Promise<void>
@@ -131,6 +132,7 @@ function localAuth(): Auth {
     async current() { return get() },
     onChange(cb) { subs.add(cb); return () => { subs.delete(cb) } },
     async signInGoogle() { throw new Error('Google sign in needs Supabase. Add your keys to .env, see the README.') },
+    async signInLinkedIn() { throw new Error('LinkedIn sign in needs a configured Supabase backend.') },
     async signInEmail(email, password) {
       const normalized = email.trim().toLowerCase()
       const account = localAccounts()[normalized]
@@ -263,6 +265,7 @@ export async function createBackend(): Promise<Backend> {
         },
         onChange(cb) { const { data } = sb.auth.onAuthStateChange((_e, session) => { if (session) persistAccountSession(session); cb(toMe(session?.user)) }); return () => data.subscription.unsubscribe() },
         async signInGoogle(redirectTo) { const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo || window.location.origin } }); if (error) throw error },
+        async signInLinkedIn(redirectTo) { const { error } = await sb.auth.signInWithOAuth({ provider: 'linkedin_oidc', options: { redirectTo: redirectTo || window.location.origin } }); if (error) throw error },
         async signInEmail(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error },
         async signUpEmail(email, password, redirectTo) {
           const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo || window.location.origin } })
