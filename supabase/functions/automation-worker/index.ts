@@ -477,6 +477,93 @@ async function runConnectedApiRequest(
     "workflow.name": String(workflow.name || "Automation"),
   };
   const interpolateValue = (value: unknown) => String(value ?? "").replace(/\{\{\s*([a-zA-Z.]+)\s*\}\}/g, (whole, key: string) => values[key] ?? whole).trim();
+  if (action.nativeAction === "linear_create_issue" || action.nativeAction === "linear_update_issue") {
+    if (new URL(String(row.base_url)).hostname.toLowerCase() !== "api.linear.app") {
+      throw new Error("Choose the saved Linear connection for this action.");
+    }
+    if (headerName.toLowerCase() !== "authorization" || prefix !== "") {
+      throw new Error("Linear personal API keys must use the Authorization header with no token prefix. Reconnect Linear with its preset.");
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const linearQuery = async (query: string, variables: AnyRecord = {}) => {
+        const response = await fetch("https://api.linear.app/graphql", {
+          method: "POST",
+          redirect: "error",
+          signal: controller.signal,
+          headers: { Authorization: secret, "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ query, variables }),
+        });
+        const responseText = await readLimitedResponse(response);
+        let payload: AnyRecord;
+        try { payload = JSON.parse(responseText || "{}") as AnyRecord; }
+        catch { throw new Error("Linear returned an unreadable response."); }
+        if (!response.ok) throw new Error("Linear returned HTTP " + response.status + " " + response.statusText + ".");
+        const errors = Array.isArray(payload.errors) ? payload.errors as AnyRecord[] : [];
+        if (errors.length) throw new Error("Linear: " + String(errors[0].message || "GraphQL request failed.").slice(0, 240));
+        if (!payload.data || typeof payload.data !== "object") throw new Error("Linear did not return a usable GraphQL result.");
+        return payload.data as AnyRecord;
+      };
+
+      let issue: AnyRecord;
+      let statusText: string;
+      if (action.nativeAction === "linear_create_issue") {
+        const title = interpolateValue(action.linearIssueTitle || "{{event.title}}").slice(0, 250);
+        const description = interpolateValue(action.linearIssueDescription || "{{event.body}}").slice(0, 12000);
+        const requestedTeam = interpolateValue(action.linearTeamName || "Quorlyth").slice(0, 80) || "Quorlyth";
+        if (!title) throw new Error("Add an issue title before creating a Linear issue.");
+        const teamData = await linearQuery("query QuorlythTeams { teams { nodes { id name key } } }");
+        const teamsRoot = teamData.teams && typeof teamData.teams === "object" ? teamData.teams as AnyRecord : {};
+        const teams = Array.isArray(teamsRoot.nodes) ? teamsRoot.nodes as AnyRecord[] : [];
+        const team = teams.find(item =>
+          String(item.name || "").toLowerCase() === requestedTeam.toLowerCase()
+          || String(item.key || "").toLowerCase() === requestedTeam.toLowerCase()
+        ) || (teams.length === 1 ? teams[0] : null);
+        if (!team?.id) {
+          const available = teams.map(item => String(item.name || item.key || "")).filter(Boolean).slice(0, 8).join(", ");
+          throw new Error(teams.length
+            ? "Linear could not match team “" + requestedTeam + "”. Available to this API key: " + available + "."
+            : "No Linear teams are available to this API key. Check its team access.");
+        }
+        const created = await linearQuery(
+          "mutation QuorlythCreateIssue($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id identifier title url } } }",
+          { input: { teamId: String(team.id), title, ...(description ? { description } : {}) } },
+        );
+        const result = created.issueCreate && typeof created.issueCreate === "object" ? created.issueCreate as AnyRecord : {};
+        issue = result.issue && typeof result.issue === "object" ? result.issue as AnyRecord : {};
+        if (result.success !== true || !issue.identifier) throw new Error("Linear did not confirm that the issue was created.");
+        statusText = "Created " + String(issue.identifier);
+      } else {
+        const issueId = interpolateValue(action.linearIssueId || "").slice(0, 100);
+        const title = interpolateValue(action.linearIssueTitle || "").slice(0, 250);
+        const description = interpolateValue(action.linearIssueDescription || "").slice(0, 12000);
+        if (!issueId) throw new Error("Enter a Linear issue ID or identifier, such as QUO-12.");
+        const update: AnyRecord = {};
+        if (title) update.title = title;
+        if (description) update.description = description;
+        if (!Object.keys(update).length) throw new Error("Add a new title or description before updating this issue.");
+        const updated = await linearQuery(
+          "mutation QuorlythUpdateIssue($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success issue { id identifier title url } } }",
+          { id: issueId, input: update },
+        );
+        const result = updated.issueUpdate && typeof updated.issueUpdate === "object" ? updated.issueUpdate as AnyRecord : {};
+        issue = result.issue && typeof result.issue === "object" ? result.issue as AnyRecord : {};
+        if (result.success !== true || !issue.identifier) throw new Error("Linear did not confirm that the issue was updated.");
+        statusText = "Updated " + String(issue.identifier);
+      }
+
+      const { error: touchError } = await db.rpc("touch_automation_api_connection", {
+        p_user_id: ownerId,
+        p_connection_id: connectionId,
+      });
+      if (touchError) console.warn("Linear connection usage timestamp could not be updated.");
+      return statusText + " successfully" + (issue.url ? ": " + String(issue.url) : ".");
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
   const bodyText = interpolateValue(action.httpBody);
   let body: string | undefined;
   if (bodyText && ["POST","PUT","PATCH"].includes(method)) {
