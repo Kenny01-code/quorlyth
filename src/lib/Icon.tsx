@@ -104,3 +104,13 @@ export function GoogleG({ size = 18 }: { size?: number }) {
     </svg>
   )
 }
+
+
+export function LinkedInLogo({ size = 18 }: { size?: number }) {
+  return (
+    <svg className="ic linkedin-brand-svg" viewBox="0 0 24 24" style={{ ['--s' as any]: size + 'px', width: size, height: size, flex: '0 0 auto' }} aria-hidden="true">
+      <rect width="24" height="24" rx="4" fill="#0A66C2" />
+      <path fill="#fff" d="M7.1 9.1H4.25v10.65H7.1V9.1ZM5.68 7.65a1.65 1.65 0 1 0 0-3.3 1.65 1.65 0 0 0 0 3.3ZM19.75 13.65c0-3.2-1.7-4.7-3.97-4.7-1.83 0-2.65 1.01-3.1 1.72V9.1H9.83v10.65h2.85v-5.27c0-1.39.26-2.73 1.99-2.73 1.7 0 1.72 1.58 1.72 2.82v5.18h2.85v-6.1Z" />
+    </svg>
+  )
+}
