@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../lib/Icon'
 import { Gate } from '../components/Gate'
@@ -164,7 +164,7 @@ function Inner() {
     setEditTags((idea.tags || []).join(', '))
     setEditingIdea(true)
   }
-  const saveIdeaEdit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const saveIdeaEdit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (savingIdea) return
     setSavingIdea(true)
