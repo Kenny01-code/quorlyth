@@ -1,5 +1,6 @@
 import '../styles/chat-media.css'
 import { ChangeEvent, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from '../lib/Icon'
 import type { ChatAttachment as ChatAttachmentData } from '../lib/types'
 import { useApp } from '../data/AppProvider'
@@ -296,7 +297,107 @@ function ChatAttachmentItem({ attachment }: { attachment: ChatAttachment }) {
   </div>
 }
 
+function ChatAttachmentMediaGallery({ attachments }: { attachments: ChatAttachment[] }) {
+  const app = useApp()
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  const [failed, setFailed] = useState<string[]>([])
+  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const current = activeIndex === null ? null : attachments[activeIndex]
+  const currentUrl = current ? urls[current.path] || '' : ''
+
+  useEffect(() => {
+    let alive = true
+    const getUrl = app.backend?.getChatFileUrl
+    if (!getUrl) {
+      setFailed(attachments.map(item => item.path))
+      return () => { alive = false }
+    }
+    void Promise.all(attachments.map(async item => {
+      try {
+        const url = await getUrl(item.path)
+        return { path: item.path, url }
+      } catch {
+        return { path: item.path, url: '' }
+      }
+    })).then(items => {
+      if (!alive) return
+      setUrls(Object.fromEntries(items.filter(item => item.url).map(item => [item.path, item.url])))
+      setFailed(items.filter(item => !item.url).map(item => item.path))
+    })
+    return () => { alive = false }
+  }, [app.backend, attachments])
+
+  useEffect(() => {
+    if (activeIndex === null) return
+    const oldBody = document.body.style.overflow
+    const oldRoot = document.documentElement.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setActiveIndex(null)
+      if (attachments.length > 1 && event.key === 'ArrowRight') setActiveIndex(value => value === null ? null : (value + 1) % attachments.length)
+      if (attachments.length > 1 && event.key === 'ArrowLeft') setActiveIndex(value => value === null ? null : (value - 1 + attachments.length) % attachments.length)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = oldBody
+      document.documentElement.style.overflow = oldRoot
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [activeIndex, attachments])
+
+  const previous = () => setActiveIndex(value => value === null ? null : (value - 1 + attachments.length) % attachments.length)
+  const next = () => setActiveIndex(value => value === null ? null : (value + 1) % attachments.length)
+
+  return <>
+    <div className="chat-media-gallery" aria-label="Attached media">
+      {attachments.map((item, index) => {
+        const url = urls[item.path]
+        return <button key={item.path} type="button" className="chat-media-gallery__tile" onClick={() => setActiveIndex(index)} disabled={!url} aria-label={'Open ' + item.name}>
+          {url
+            ? item.mimeType.startsWith('video/')
+              ? <><video src={url} muted preload="metadata" /><span className="chat-media-gallery__video"><Icon name="play" size={16} /></span></>
+              : <img src={url} alt={item.name} loading="lazy" />
+            : <span className="chat-media-gallery__loading">{failed.includes(item.path) ? 'Preview unavailable' : 'Loading media…'}</span>}
+          <span className="chat-media-gallery__filename">{item.name}</span>
+        </button>
+      })}
+    </div>
+    {activeIndex !== null && current && typeof document !== 'undefined' && createPortal(
+      <div className="ql-evidence-viewer ql-media-gallery-viewer" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setActiveIndex(null) }}>
+        <section className="ql-evidence-viewer__panel" role="dialog" aria-modal="true" aria-label={'Media preview: ' + current.name} tabIndex={-1}>
+          <header className="ql-evidence-viewer__header">
+            <div className="ql-evidence-viewer__title"><span className="ql-evidence-preview__type">{current.mimeType.startsWith('video/') ? 'Video' : 'Image'}</span><strong>{current.name}</strong><small>{formatBytes(current.size)}</small></div>
+            <div className="chat-media-viewer__head-actions">
+              <span>{activeIndex + 1} / {attachments.length}</span>
+              <button type="button" className="ql-evidence-viewer__close" onClick={() => setActiveIndex(null)} aria-label="Close media preview">×</button>
+            </div>
+          </header>
+          <div className="ql-evidence-viewer__body chat-media-viewer__body">
+            {attachments.length > 1 && <button type="button" className="chat-media-viewer__nav is-prev" onClick={previous} aria-label="Previous attachment"><Icon name="chevron-left" size={24} /></button>}
+            {currentUrl ? current.mimeType.startsWith('video/')
+              ? <video className="ql-evidence-viewer__media" src={currentUrl} controls autoPlay playsInline />
+              : <img className="ql-evidence-viewer__image" src={currentUrl} alt={current.name} />
+              : <p className="chat-media-muted">This media preview is unavailable. You can still try downloading the original file.</p>}
+            {attachments.length > 1 && <button type="button" className="chat-media-viewer__nav is-next" onClick={next} aria-label="Next attachment"><Icon name="chevron-right" size={24} /></button>}
+          </div>
+          <footer className="ql-evidence-viewer__footer">
+            <span>{attachments.length > 1 ? 'Use the arrows or your keyboard to browse attachments.' : current.mimeType}</span>
+            {currentUrl && <a className="btn" href={currentUrl} target="_blank" rel="noreferrer" download={current.name}><Icon name="download" size={14} />Download</a>}
+          </footer>
+        </section>
+      </div>,
+      document.body,
+    )}
+  </>
+}
+
 export function ChatAttachmentList({ attachments }: { attachments?: ChatAttachment[] }) {
   if (!attachments?.length) return null
-  return <div className="chat-media-attachments">{attachments.map((attachment, index) => <ChatAttachmentItem key={attachment.path + '-' + index} attachment={attachment} />)}</div>
+  const media = attachments.filter(item => item.mimeType.startsWith('image/') || item.mimeType.startsWith('video/'))
+  const other = attachments.filter(item => !media.includes(item))
+  return <div className="chat-media-attachments">
+    {media.length > 0 && <ChatAttachmentMediaGallery attachments={media} />}
+    {other.map((attachment, index) => <ChatAttachmentItem key={attachment.path + '-' + index} attachment={attachment} />)}
+  </div>
 }
