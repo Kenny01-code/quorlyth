@@ -160,7 +160,7 @@ export function createDemoBackend(): Backend {
     },
     auth: {
       mode: 'local', async current() { return DEMO_ME }, onChange() { return () => {} },
-      async signInGoogle() {}, async signInEmail() {}, async signUpEmail() { return {} },
+      async signInGoogle() {}, async signInLinkedIn() { throw new Error('LinkedIn sign-in is not available in demo mode.') }, async signInEmail() {}, async signUpEmail() { return {} },
       async resetPassword() { throw new Error('Password reset email needs a real Supabase account.') }, async verifyRecoveryOtp() { throw new Error('Password recovery codes are unavailable in demo mode.') }, async updatePassword() {}, async signOut() {},
       async listAccounts() { return [{ id: 'demo-user', email: 'demo@quorlyth.local', name: 'Demo member', current: true }] },
       async rememberCurrentAccount() {},
