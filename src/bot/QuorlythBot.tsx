@@ -9,8 +9,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { BotIcon as Icon } from './BotIcon'
+import { BotMessageContent } from './MessageContent'
 import { Orb, preloadOrbRenderer } from './Orb'
-import { Logo } from '../lib/Logo'
 import { Av } from '../components/ui'
 import { useApp } from '../data/AppProvider'
 import { userFacingMutationError } from '../lib/userFacingErrors'
@@ -4185,7 +4185,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
   const sidebar = (
             <aside id="qbot-sidebar" className={cn("bs", narrow && "qbot-sidebar-drawer", searchOpen && "qbot-search-open")}>
               <div className="bs-t">
-                <span className="astm2"><Logo size={22} /></span>
+                <span className="astm2"><Icon name="message-square" size={18} /></span>
                 <b className="bwm">{wm('Quorlyth')}</b>
                 <div className="qbot-sidebar-head-actions">
                   <button className="bib" aria-label="Search chats" title="Search chats" onClick={() => setSearchOpen(value => !value)}><Icon name="search" size={15} /></button>
@@ -4328,7 +4328,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                 {view === 'chat' ? (
                   !msgs.length ? (
                     <div className="bhero qbot-welcome">
-                      <div className="qbot-welcome-mark"><Logo size={31} /></div>
+                      <div className="qbot-welcome-mark"><Icon name="message-square" size={24} /></div>
                       <h3>Hello.</h3>
                     </div>
                   ) : (
@@ -4347,7 +4347,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                           : 'Read reply aloud'
                         return (
                           <div key={i} className="am ma qbot-assistant-message">
-                            <div className="mt">{m.t}{(m as any).live && <span className="btyping" aria-label="QuorlythBot is typing"><i /><i /><i /></span>}</div>
+                            <div className="mt"><BotMessageContent content={m.t} />{(m as any).live && <span className="btyping" aria-label="QuorlythBot is typing"><i /><i /><i /></span>}</div>
                             {m.btns?.length ? <div className="qbot-inline-actions">{m.btns.map((b, k) => <button key={k} className="chip on" onClick={() => act(b)}>{b.l}</button>)}</div> : null}
                             {!(m as any).live && <div className="mact" role="toolbar" aria-label="Message actions">
                               <button aria-label="Copy reply" title="Copy" onClick={() => {
@@ -4405,10 +4405,8 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                           </div>
                         )
                       })}
-                      {thinkingPhase !== 'off' && <div className={cn('am', 'ma', 'qbot-thinking-panel', thinkingPhase === 'leaving' && 'is-leaving')} role="status" aria-live="polite" aria-label="QuorlythBot is thinking">
-                          <span className="qbot-thinking-orbit" aria-hidden="true"><i /><i /><Icon name="message" size={16} /></span>
-                          <span className="qbot-thinking-copy"><strong>Thinking…</strong><small>{thinkingTask || 'Putting together a useful answer'}</small></span>
-                          <span className="qbot-thinking-signal" aria-hidden="true"><i /><i /><i /></span>
+                      {thinkingPhase !== 'off' && <div className="qbot-thinking-inline" role="status" aria-live="polite" aria-label="QuorlythBot is preparing a response">
+                          <span>{thinkingTask || 'Preparing a response'}</span><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
                         </div>}
                     </div>
                   )
