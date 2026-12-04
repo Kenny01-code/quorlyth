@@ -58,7 +58,7 @@ type AIWorkflowSpec = {
   description?: string
   trigger?: string
   condition?: { field?: string; operator?: string; value?: string } | null
-  actions?: Array<{ type?: string; title?: string; message?: string; projectId?: string; taskTitle?: string; taskDescription?: string; acceptanceCriteria?: string; url?: string; connectionId?: string; provider?: string; text?: string; link?: string; mediaUrl?: string; boardId?: string; httpMethod?: string; httpPath?: string; httpBody?: string; nativeAction?: string; nativeChannel?: string; emailTo?: string; emailSubject?: string; emailBody?: string }>
+  actions?: Array<{ type?: string; title?: string; message?: string; projectId?: string; taskTitle?: string; taskDescription?: string; acceptanceCriteria?: string; url?: string; connectionId?: string; provider?: string; text?: string; link?: string; mediaUrl?: string; boardId?: string; httpMethod?: string; httpPath?: string; httpBody?: string; nativeAction?: string; nativeChannel?: string; emailTo?: string; emailSubject?: string; emailBody?: string; linearTeamName?: string; linearIssueId?: string; linearIssueTitle?: string; linearIssueDescription?: string }>
 }
 type AIField = 'identity' | 'trigger' | 'condition' | 'actions'
 type AIBuildStep = { id: string; label: string; status: 'pending' | 'running' | 'done' | 'failed' }
@@ -543,6 +543,10 @@ function AutomationWorkspace() {
             emailTo: fillEvent(action.emailTo || '', flow, currentEvent),
             emailSubject: fillEvent(action.emailSubject || '', flow, currentEvent),
             emailBody: fillEvent(action.emailBody || '', flow, currentEvent),
+            linearTeamName: fillEvent(action.linearTeamName || 'Quorlyth', flow, currentEvent),
+            linearIssueId: fillEvent(action.linearIssueId || '', flow, currentEvent),
+            linearIssueTitle: fillEvent(action.linearIssueTitle || '', flow, currentEvent),
+            linearIssueDescription: fillEvent(action.linearIssueDescription || '', flow, currentEvent),
           } : {}),
           ...(!action.nativeAction ? {
             method: action.httpMethod || 'GET',
@@ -559,7 +563,9 @@ function AutomationWorkspace() {
           ? 'Sent a message to the selected Slack channel.'
           : action.nativeAction === 'gmail_email'
             ? 'Sent the email through the selected Google account.'
-            : (result.result.connectionName || 'Connected service') + ' accepted the request (HTTP ' + result.result.status + ').'
+            : action.nativeAction === 'linear_create_issue' || action.nativeAction === 'linear_update_issue'
+              ? (result.result.statusText || 'Completed the Linear issue action.') + '.'
+              : (result.result.connectionName || 'Connected service') + ' accepted the request (HTTP ' + result.result.status + ').'
       }
       const sendTeamMessage = async (action: WorkflowAction, flow: WorkflowDefinition, currentEvent: WorkflowEventDetail) => {
         const message = fillEvent(action.message || '', flow, currentEvent)
@@ -601,7 +607,7 @@ function AutomationWorkspace() {
       { id: 'notify', title: ACTION_INFO.notify.title, description: ACTION_INFO.notify.description },
       { id: 'create_task', title: ACTION_INFO.create_task.title, description: ACTION_INFO.create_task.description, required_configuration: 'An exact workspace selected by the user.' },
       { id: 'webhook', title: ACTION_INFO.webhook.title, description: ACTION_INFO.webhook.description, required_configuration: 'An exact public HTTPS endpoint supplied by the user. Never invent URLs.' },
-      ...(apiConnections.length ? [{ id: 'http_request', title: ACTION_INFO.http_request.title, description: 'For everyday users, send a Slack message or a Gmail email with simple fields. Advanced users can also call a connected service API.', native_messaging: { slack: apiConnections.filter(connection => connection.provider === 'slack' && connection.source === 'oauth').map(connection => ({ id: connection.id, name: connection.name })), gmail: apiConnections.filter(connection => connection.provider === 'google' && connection.source === 'oauth').map(connection => ({ id: connection.id, name: connection.name })) }, required_configuration: 'For Slack set nativeAction=slack_message and use a saved Slack connection, nativeChannel and message. For Gmail set nativeAction=gmail_email and use a saved Google connection, emailTo, emailSubject and emailBody. Otherwise use an exact saved API connection for a custom request.' }] : []),
+      ...(apiConnections.length ? [{ id: 'http_request', title: ACTION_INFO.http_request.title, description: 'Send a Slack message or Gmail email, create or update a Linear issue, or call another connected API.', native_messaging: { slack: apiConnections.filter(connection => connection.provider === 'slack' && connection.source === 'oauth').map(connection => ({ id: connection.id, name: connection.name })), gmail: apiConnections.filter(connection => connection.provider === 'google' && connection.source === 'oauth').map(connection => ({ id: connection.id, name: connection.name })) }, native_linear: apiConnections.filter(connection => connection.source !== 'oauth' && connection.base_url.replace(/\/+$/, '') === 'https://api.linear.app').map(connection => ({ id: connection.id, name: connection.name, available_actions: ['linear_create_issue', 'linear_update_issue'] })), required_configuration: 'For Linear use nativeAction=linear_create_issue or linear_update_issue and an exact saved Linear API connection. For create, provide linearTeamName, linearIssueTitle and optional linearIssueDescription. For update, provide linearIssueId and at least one new title or description. For Slack and Gmail use the matching native actions. Otherwise use an exact saved API connection for a custom request.' }] : []),
       ...(manageableProjects.length ? [{ id: 'send_team_message', title: ACTION_INFO.send_team_message.title, description: ACTION_INFO.send_team_message.description, required_configuration: 'Use an exact project ID from available_workspaces and a short message.' }] : []),
     ]
     if (publishableSocialConnections.length) availableActions.push({ id: 'publish_social', title: ACTION_INFO.publish_social.title, description: ACTION_INFO.publish_social.description, required_configuration: 'Use one exact connected account. Instagram and Pinterest also require a public image URL; Pinterest requires a board.' })
@@ -613,7 +619,7 @@ function AutomationWorkspace() {
       default_board_id: connection.metadata?.defaultBoardId || '',
       capability: 'May publish through this exact connected account after the workflow owner reviews and activates the workflow.',
     }))
-    const connectedApiContext = apiConnections.map(connection => ({ id: connection.id, name: connection.name, base_url: connection.base_url, capability: 'Saved API credential. Use only with this exact connection. Never request or reveal the saved secret.' }))
+    const connectedApiContext = apiConnections.map(connection => ({ id: connection.id, name: connection.name, base_url: connection.base_url, provider: connection.provider || '', source: connection.source || 'api', capability: 'Saved API credential. Use only with this exact connection. Never request or reveal the saved secret.' }))
     const projectOptions = manageableProjects.map(project => ({ id: project.id, title: project.title }))
     const fieldsToChange = aiFields.map(field => AI_FIELDS.find(item => item.id === field)?.label || field)
     setError('')
@@ -668,6 +674,7 @@ function AutomationWorkspace() {
           'For create_task, projectId must be an exact id from available_workspaces and the user must have explicitly chosen it, unless exactly one managed workspace exists. If no exact workspace choice is available, use notify instead.',
           'For Slack messaging, use http_request with nativeAction=slack_message, an exact Slack connection id from connected_api_services, a channel name and a message. Never invent a connection or channel name.',
           'For Gmail email, use http_request with nativeAction=gmail_email, an exact Google connection id, recipient email addresses, emailSubject and emailBody. Never invent email recipients.',
+          'For Linear issue creation, use http_request with nativeAction=linear_create_issue, an exact saved connection whose base_url is https://api.linear.app, linearTeamName (default Quorlyth), linearIssueTitle and optional linearIssueDescription. For issue updates, use nativeAction=linear_update_issue with an exact Linear connection, a real linearIssueId such as QUO-12, and at least one new title or description. Never invent issue identifiers or connection IDs. Do not add Linear comments because that permission is not enabled.',
           'For custom API requests, omit nativeAction and use an exact API connection id, path, method and valid JSON body.',
           'For webhook, url must be copied exactly from the user request and pass public HTTPS validation. If none is provided, do not fabricate one.',
           'Use only the supplied triggers and actions. Never invent ids, projects, permissions, URLs, webhook endpoints, recipients, or facts.',
@@ -806,6 +813,25 @@ function AutomationWorkspace() {
               const emailBody = String(raw.emailBody || '{{event.body}}').trim()
               if (!emailTo || !emailSubject || !emailBody) throw new Error('Quorlyth needs recipients, an email subject and a message.')
               return { id, type, title: String(raw.title || 'Send an email with Gmail').trim().slice(0,100), connectionId, nativeAction: 'gmail_email', emailTo, emailSubject, emailBody }
+            }
+            if (nativeAction === 'linear_create_issue') {
+              const connectionId = String(raw.connectionId || '').trim()
+              if (!apiConnections.some(item => item.id === connectionId && item.source !== 'oauth' && item.base_url.replace(/\/+$/, '') === 'https://api.linear.app')) throw new Error('Choose the exact saved Linear connection in the Connections section.')
+              const linearTeamName = String(raw.linearTeamName || 'Quorlyth').trim().slice(0,80)
+              const linearIssueTitle = String(raw.linearIssueTitle || '{{event.title}}').trim().slice(0,250)
+              const linearIssueDescription = String(raw.linearIssueDescription || '{{event.body}}').trim().slice(0,12000)
+              if (!linearIssueTitle) throw new Error('Quorlyth needs an issue title before creating a Linear issue.')
+              return { id, type, title: String(raw.title || 'Create a Linear issue').trim().slice(0,100), connectionId, nativeAction: 'linear_create_issue', linearTeamName, linearIssueTitle, linearIssueDescription }
+            }
+            if (nativeAction === 'linear_update_issue') {
+              const connectionId = String(raw.connectionId || '').trim()
+              if (!apiConnections.some(item => item.id === connectionId && item.source !== 'oauth' && item.base_url.replace(/\/+$/, '') === 'https://api.linear.app')) throw new Error('Choose the exact saved Linear connection in the Connections section.')
+              const linearIssueId = String(raw.linearIssueId || '').trim().slice(0,100)
+              const linearIssueTitle = String(raw.linearIssueTitle || '').trim().slice(0,250)
+              const linearIssueDescription = String(raw.linearIssueDescription || '').trim().slice(0,12000)
+              if (!linearIssueId) throw new Error('Quorlyth needs the existing Linear issue ID or identifier to update.')
+              if (!linearIssueTitle && !linearIssueDescription) throw new Error('Quorlyth needs at least one new title or description to update.')
+              return { id, type, title: String(raw.title || 'Update a Linear issue').trim().slice(0,100), connectionId, nativeAction: 'linear_update_issue', linearIssueId, linearIssueTitle, linearIssueDescription }
             }
             const connectionId = String(raw.connectionId || '').trim()
             if (!apiConnections.some(item => item.id === connectionId && item.source !== 'oauth')) throw new Error('Choose an exact saved API-key connection in the Connections section before building a custom API request.')
