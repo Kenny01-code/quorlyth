@@ -4,6 +4,7 @@ import { Av } from './ui'
 import { useApp } from '../data/AppProvider'
 import { Idea, Promotion } from '../lib/types'
 import { when } from '../lib/util'
+import { ChatAttachmentList } from './ChatMedia'
 
 const PLATFORM_LABEL: Record<string, string> = {
   instagram: 'Instagram',
@@ -63,6 +64,7 @@ export function PromotionPreview({ idea, promotion, compact = false }: {
           <span className="dim">{when(promotion.at)}</span>
         </div>
         <p className="promotion-post-copy q-writeup">{previewText}</p>
+        {!!promotion.attachments?.length && <ChatAttachmentList attachments={promotion.attachments} />}
         {compact && promotion.text.length > 250 && <p className="promotion-more-note">Preview shortened · open the idea to see the full copy</p>}
       </section>
 
