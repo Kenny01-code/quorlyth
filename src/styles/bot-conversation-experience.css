@@ -503,3 +503,44 @@
     animation:none!important;
   }
 }
+
+
+/* Structured assistant output: tables, lists, code and data-backed visuals. */
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content{display:grid;gap:12px;min-width:0;white-space:normal}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content>p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content h2,
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content h3,
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content h4{margin:8px 0 0;color:#fff8f0;font-weight:650;letter-spacing:-.02em}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content h2{font-size:1.2em}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content h3{font-size:1.08em}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content ul,
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content ol{display:grid;gap:6px;margin:0;padding-left:23px;white-space:normal}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content li{padding-left:3px;line-height:1.7}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content blockquote{margin:0;padding:9px 14px;border-left:2px solid #df8c63;color:#d9c9ba;background:rgba(255,255,255,.035);border-radius:0 9px 9px 0}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-message-content blockquote p{margin:0}
+.qbot-table-wrap{width:100%;max-width:100%;overflow-x:auto;border:1px solid rgba(255,255,255,.11);border-radius:12px;background:rgba(255,255,255,.025)}
+.qbot-message-table{width:100%;min-width:400px;border-collapse:collapse;font-size:12px;line-height:1.55}
+.qbot-message-table th,.qbot-message-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.075);text-align:left;vertical-align:top}
+.qbot-message-table th{color:#f5ddcd;font-weight:650;background:rgba(255,255,255,.055)}
+.qbot-message-table tr:last-child td{border-bottom:0}
+.qbot-message-table td{color:#e4d9cf}
+.qbot-code-block{display:grid;gap:7px;margin:0;padding:12px 14px;max-width:100%;overflow:auto;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:#10100f;color:#f2e8de}
+.qbot-code-block>div{color:#d99572;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.12em}
+.qbot-code-block code{font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow-wrap:normal}
+.qbot-inline-chart{display:grid;gap:12px;width:100%;max-width:760px;padding:15px 16px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));}
+.qbot-inline-chart h4{margin:0;color:#f4e9e0;font-size:13px;font-weight:650}
+.qbot-inline-chart__bars{display:grid;gap:10px}
+.qbot-inline-chart__row{display:grid;grid-template-columns:minmax(76px,130px) minmax(50px,1fr) auto;align-items:center;gap:10px;min-width:0}
+.qbot-inline-chart__label{overflow:hidden;color:#d8c9bd;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.qbot-inline-chart__track{height:10px;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.08)}
+.qbot-inline-chart__track i{display:block;height:100%;min-width:2px;border-radius:inherit;background:linear-gradient(90deg,#b95632,#ed9c74);box-shadow:0 0 14px rgba(217,123,83,.18)}
+.qbot-inline-chart__row strong{color:#fff3e9;font-size:11px;font-variant-numeric:tabular-nums}
+.qbot-thinking-inline{display:flex;align-items:center;gap:5px;width:max-content;max-width:100%;margin:8px 0 20px 2px;color:#a99b90;font-size:11px;line-height:1.5}
+.qbot-thinking-inline span{margin-right:3px}
+.qbot-thinking-inline i{width:4px;height:4px;border-radius:50%;background:#df916a;animation:qbotInlineThinking 1s ease-in-out infinite}
+.qbot-thinking-inline i:nth-of-type(2){animation-delay:.15s}
+.qbot-thinking-inline i:nth-of-type(3){animation-delay:.3s}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-assistant-message>.mt{white-space:normal!important}
+#ast #bot.qbot-ultra.qbot-fullpage.qbot-reference-layout .qbot-assistant-message>.mt .qbot-message-content{max-width:82ch}
+@keyframes qbotInlineThinking{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+@media(max-width:600px){.qbot-message-table{min-width:340px}.qbot-inline-chart{padding:12px}.qbot-inline-chart__row{grid-template-columns:minmax(66px,92px) minmax(40px,1fr) auto;gap:7px}}
