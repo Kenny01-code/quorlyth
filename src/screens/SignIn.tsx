@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Icon, GoogleG } from '../lib/Icon'
+import { Icon, GoogleG, LinkedInLogo } from '../lib/Icon'
 import { Logo } from '../lib/Logo'
 import { useApp } from '../data/AppProvider'
 import { Robot, RobotApi } from '../bot/Robot'
@@ -404,6 +404,9 @@ export function SignIn() {
   async function google() {
     try { await backend!.auth.signInGoogle(authRedirectUrl()) } catch (er: any) { toast(friendlyAuthError(er, 'Google sign in is not set up')) }
   }
+  async function linkedIn() {
+    try { await backend!.auth.signInLinkedIn(authRedirectUrl()) } catch (er: any) { toast(friendlyAuthError(er, 'LinkedIn sign in is not set up')) }
+  }
   async function copyPageLink() {
     try { await navigator.clipboard.writeText(window.location.href); toast('Page link copied') }
     catch { toast('Could not copy the page link') }
@@ -438,10 +441,11 @@ export function SignIn() {
           <form onSubmit={submit}>
             <h2 style={{ fontSize: 40 }}>{mode === 'signup' ? 'Create your account.' : mode === 'reset' ? 'Reset password.' : mode === 'otp' ? 'Enter your recovery code.' : mode === 'recovery' ? 'Choose a new password.' : 'Welcome.'}</h2>
             <p className="mut" style={{ marginTop: 10 }}>{mode === 'signup' ? 'Use your email to join the space.' : mode === 'reset' ? 'Choose how you want to recover your account.' : mode === 'otp' ? 'Enter the 6-digit code from the password recovery email.' : mode === 'recovery' ? 'Choose a new password for your account.' : 'Sign in to enter your space.'}</p>
-            {params.get('add') === '1' && mode === 'signin' && <p className="mut" style={{ marginTop: 12, padding: '11px 13px', border: '1px solid rgba(249,115,22,.24)', borderRadius: 12 }}>Add another account by signing in with a different email or Google account. Your previous account has been saved on this device.</p>}
+            {params.get('add') === '1' && mode === 'signin' && <p className="mut" style={{ marginTop: 12, padding: '11px 13px', border: '1px solid rgba(249,115,22,.24)', borderRadius: 12 }}>Add another account by signing in with a different email, Google, or LinkedIn account. Your previous account has been saved on this device.</p>}
             {mode === 'signin' && <button type="button" className="btn wide" style={{ marginTop: 22 }} onClick={() => { enterDemo(); nav('/dashboard') }}><Icon name="spark" size={16} />Explore Demo Space</button>}
             {(mode === 'signin' || mode === 'signup') && <>
               <button type="button" className="btn p wide" style={{ marginTop: 24 }} onClick={google}><GoogleG />Continue with Google</button>
+              <button type="button" className="btn wide linkedin-auth" style={{ marginTop: 10 }} onClick={linkedIn}><LinkedInLogo />Continue with LinkedIn</button>
               <div className="dv">or with email</div>
             </>}
             {mode === 'reset' && <div className="field">
@@ -461,7 +465,7 @@ export function SignIn() {
             {(mode === 'signup' || mode === 'recovery') && <label className="field"><span>Confirm password</span>
               <div className="iw"><Icon name="private" /><input type={showPassword ? 'text' : 'password'} value={confirm} onChange={e => setConfirm(e.target.value)} placeholder="Enter it again" autoComplete="new-password" minLength={8} required /></div></label>}
             <button className="btn wide" disabled={busy}>{busy ? 'Please wait...' : mode === 'signup' ? 'Create account' : mode === 'reset' ? (resetMethod === 'otp' ? 'Send OTP code' : 'Send reset link') : mode === 'otp' ? 'Verify code' : mode === 'recovery' ? 'Save new password' : 'Sign in'}</button>
-            {local && <p className="dim" style={{ marginTop: 14, fontSize: 12 }}>Demo accounts are stored in this browser. Configure Supabase for shared accounts and Google sign-in.</p>}
+            {local && <p className="dim" style={{ marginTop: 14, fontSize: 12 }}>Demo accounts are stored in this browser. Configure Supabase for shared accounts and Google and LinkedIn sign-in.</p>}
             <div className="acts" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 18 }}>
               {mode === 'signin' && <><button type="button" className="chip" onClick={() => { setMode('signup'); setNotice('') }}>Create account</button>{!local && <button type="button" className="chip" onClick={() => setMode('reset')}>Forgot password?</button>}<button type="button" className="chip" onClick={continueAfterEmail}>I have signed in</button></>}
               {mode === 'signup' && <button type="button" className="chip" onClick={() => setMode('signin')}>Already have an account? Sign in</button>}
