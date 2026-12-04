@@ -233,3 +233,19 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Secondary social sign-in keeps LinkedIn recognisable without competing with Quorlyth's primary action. */
+#root #main .lg .fm .btn.linkedin-auth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-color: rgba(10, 102, 194, .22) !important;
+  background: linear-gradient(145deg, #fffefa, #f1e9df) !important;
+  color: #214a70 !important;
+}
+#root #main .lg .fm .btn.linkedin-auth:not(:disabled):hover {
+  border-color: rgba(10, 102, 194, .48) !important;
+  background: linear-gradient(145deg, #ffffff, #e9f1f8) !important;
+}
