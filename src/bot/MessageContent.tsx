@@ -1,4 +1,4 @@
-import { Fragment, ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 type ChartDatum = { label: string; value: number }
 type ChartSpec = { title?: string; type?: string; chartType?: string; data?: Array<Record<string, unknown>>; series?: Array<{ dataKey?: string; label?: string }> }
