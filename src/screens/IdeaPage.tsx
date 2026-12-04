@@ -15,6 +15,7 @@ import { PromotionPreview } from '../components/PromotionPreview'
 import { ShareCard } from '../components/ShareCard'
 import { DiscussionThread } from '../components/DiscussionThread'
 import { LinkPreviewList } from '../components/LinkPreview'
+import { ChatMediaComposer, ChatAttachment, VoiceNoteDraft } from '../components/ChatMedia'
 
 export function IdeaPage() {
   return <Gate><Inner /></Gate>
@@ -26,6 +27,13 @@ function Inner() {
   const nav = useNavigate()
   const comments = useComments(id || null)
   const [text, setText, clearReplyDraft] = useDraftState(`q-draft:${a.me?.id}:reply:${id || 'new'}`, '')
+  const [replyFiles, setReplyFiles] = useState<File[]>([])
+  const [replyVoiceNote, setReplyVoiceNote] = useState<VoiceNoteDraft | null>(null)
+  const [editingIdea, setEditingIdea] = useState(false)
+  const [editTitle, setEditTitle] = useState('')
+  const [editBody, setEditBody] = useState('')
+  const [editTags, setEditTags] = useState('')
+  const [savingIdea, setSavingIdea] = useState(false)
   const us = useUserState()
   const [rev, setRev] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
@@ -64,7 +72,8 @@ function Inner() {
   const myApplication = a.data.volunteers.filter(v => v.ideaId === idea.id && v.applicantId === a.me?.id).sort((x, y) => y.at - x.at)[0]
   const acceptedCollaborator = myApplication?.status === 'accepted'
   const canOpenWorkspace = communityOwner || acceptedCollaborator || idea.authorId === a.me?.id
-  const canDeleteIdea = a.ownsCommunity(idea.cid)
+  const canEditIdea = idea.authorId === a.me?.id || communityOwner
+  const canDeleteIdea = idea.authorId === a.me?.id || a.ownsCommunity(idea.cid)
   const backers = Object.entries(a.data.votes)
     .filter(([, ideas]) => !!ideas?.[idea.id])
     .map(([uid]) => uid)
@@ -149,21 +158,59 @@ function Inner() {
       setDeleting(false)
     }
   }
+  const beginIdeaEdit = () => {
+    setEditTitle(idea.title)
+    setEditBody(idea.body || '')
+    setEditTags((idea.tags || []).join(', '))
+    setEditingIdea(true)
+  }
+  const saveIdeaEdit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (savingIdea) return
+    setSavingIdea(true)
+    try {
+      const ok = await a.updateIdea(idea.id, { title: editTitle, body: editBody, tags: editTags.split(',').map(tag => tag.trim()).filter(Boolean) })
+      if (ok) setEditingIdea(false)
+    } catch (error) {
+      a.toast(userFacingMutationError(error, 'update this idea'))
+    } finally {
+      setSavingIdea(false)
+    }
+  }
   const postReply = async () => {
     if (replying) return
     const cleanText = text.trim()
-    if (!cleanText) return a.toast('Write a reply first')
+    const fileCount = replyFiles.length + (replyVoiceNote ? 1 : 0)
+    if (!cleanText && !fileCount) return a.toast('Write a reply or attach a file first')
+    if (fileCount > 8) return a.toast('Attach up to 8 files per reply')
     setReplying(true)
+    const uploaded: ChatAttachment[] = []
     try {
-      const ok = await a.addComment(idea.id, cleanText, replyTo || undefined, mentionedUserIds)
+      const files = [...replyFiles, ...(replyVoiceNote ? [replyVoiceNote.file] : [])]
+      for (const file of files) {
+        if (!a.backend?.uploadChatFile) throw new Error('Secure discussion uploads are not configured for this session.')
+        const path = await a.backend.uploadChatFile(idea.id, file)
+        const isVoice = !!replyVoiceNote && file === replyVoiceNote.file
+        uploaded.push({
+          path, name: file.name.slice(0, 180), mimeType: file.type || 'application/octet-stream',
+          size: file.size, uploadedAt: Date.now(), kind: isVoice ? 'voice' : 'file',
+          ...(isVoice && replyVoiceNote ? { durationMs: replyVoiceNote.durationMs } : {}),
+        })
+      }
+      const ok = await a.addComment(idea.id, cleanText, replyTo || undefined, mentionedUserIds, uploaded)
       if (ok) {
         clearReplyDraft('')
+        setReplyFiles([])
+        setReplyVoiceNote(null)
         setReplyTo(null)
         setMentionedUserIds([])
         setMentionOpen(false)
         setMentionQuery('')
+      } else {
+        await Promise.all(uploaded.map(file => a.backend?.deleteChatFile?.(file.path).catch(() => undefined)))
       }
     } catch (error) {
+      await Promise.all(uploaded.map(file => a.backend?.deleteChatFile?.(file.path).catch(() => undefined)))
       a.toast(userFacingMutationError(error, 'post this reply'))
     } finally {
       setReplying(false)
@@ -181,11 +228,21 @@ function Inner() {
         </div>
       </div>
       {shareOpen && <ShareCard title={'Share ' + idea.title} url={window.location.origin + '/idea/' + idea.id} sub="Idea link. Community access rules still apply." />}
+      {editingIdea && <div role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditingIdea(false) }} style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'grid', placeItems: 'center', padding: 18, background: 'rgba(12, 12, 12, .62)', backdropFilter: 'blur(8px)' }}>
+        <form role="dialog" aria-modal="true" aria-labelledby="idea-edit-title" onSubmit={saveIdeaEdit} style={{ width: 'min(620px, 100%)', maxHeight: 'min(82vh, 760px)', overflowY: 'auto', padding: 22, border: '1px solid rgba(255,255,255,.13)', borderRadius: 20, background: '#171918', color: '#f5f0e8', boxShadow: '0 24px 90px rgba(0,0,0,.42)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 18 }}><div><p className="dim" style={{ margin: 0 }}>EDIT YOUR CONTRIBUTION</p><h2 id="idea-edit-title" style={{ margin: '5px 0 0' }}>Update idea</h2></div><button type="button" className="chip" onClick={() => setEditingIdea(false)} aria-label="Close edit form"><Icon name="x" size={16} /></button></div>
+          <label className="field"><span>Title</span><input value={editTitle} onChange={event => setEditTitle(event.target.value)} maxLength={120} required /></label>
+          <label className="field"><span>Description</span><textarea value={editBody} onChange={event => setEditBody(event.target.value)} rows={6} maxLength={2000} /></label>
+          <label className="field"><span>Tags, separated by commas</span><input value={editTags} onChange={event => setEditTags(event.target.value)} maxLength={400} placeholder="design, community, launch" /></label>
+          <div className="acts" style={{ justifyContent: 'flex-end', marginTop: 18 }}><button type="button" className="btn" onClick={() => setEditingIdea(false)} disabled={savingIdea}>Cancel</button><button type="submit" className="btn p" disabled={savingIdea || !editTitle.trim()}>{savingIdea ? 'Saving…' : 'Save changes'}</button></div>
+        </form>
+      </div>}
       {promotion && <PromotionPreview idea={idea} promotion={promotion} />}
       <div className="grid i2">
         <div className="glass pad">
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="chip">{STATUS_LABEL[s]}</span><span className="chip">{cname}</span>
+            {canEditIdea && <button className="btn" type="button" style={{ marginLeft: 'auto' }} onClick={beginIdeaEdit}><Icon name="pencil" size={14} />Edit idea</button>}
             {canDeleteIdea && <button className="btn" type="button" style={{ marginLeft: 'auto' }} disabled={deleting} onClick={() => void deleteCurrentIdea()}><Icon name="trash" size={14} />{deleting ? 'Deleting idea…' : 'Delete idea'}</button>}
           </div>
           <div style={{ marginTop: 12 }}><Tags tags={idea.tags} /></div>
@@ -231,6 +288,7 @@ function Inner() {
           {replyTo && <div className="chip" style={{ marginTop: 14, display: 'inline-flex', gap: 8 }}>Replying to {a.nm(comments.find(comment => comment.id === replyTo)?.authorId || '')} <button type="button" className="lk" onClick={() => setReplyTo(null)}>Cancel</button></div>}
           <div className="discussion-reply-compose">
             <label className="field"><span>Reply</span><textarea id="idea-discussion-reply" value={text} maxLength={1000} onChange={e => updateReplyText(e.target.value, e.currentTarget.selectionStart ?? e.target.value.length)} rows={3} placeholder="Write a reply… Type @ to mention someone in this community." /></label>
+            <ChatMediaComposer files={replyFiles} onFilesChange={setReplyFiles} voiceNote={replyVoiceNote} onVoiceNoteChange={setReplyVoiceNote} disabled={replying} />
             <LinkPreviewList text={text} compact />
             {mentionOpen && <div className="discussion-mention-menu" role="listbox" aria-label="Community member mentions">
               {mentionLoading ? <p className="dim discussion-mention-status">Loading community members…</p>
@@ -239,7 +297,7 @@ function Inner() {
             </div>}
           </div>
           <p className="dim">Type @ while writing to mention members of this idea’s community. Unfinished replies are saved as drafts on this device.</p>
-          <div className="acts" style={{ marginTop: 14 }}><button type="button" className="btn p" disabled={replying || !text.trim()} onClick={() => void postReply()}><Icon name="send" size={15} />{replying ? 'Posting reply…' : replyTo ? 'Post reply' : 'Reply'}</button><button type="button" className="chip" disabled={replying} onClick={() => { clearReplyDraft(''); setReplyTo(null); setMentionedUserIds([]); setMentionOpen(false); setMentionQuery('') }}>Discard draft</button></div>
+          <div className="acts" style={{ marginTop: 14 }}><button type="button" className="btn p" disabled={replying || (!text.trim() && !replyFiles.length && !replyVoiceNote)} onClick={() => void postReply()}><Icon name="send" size={15} />{replying ? 'Posting reply…' : replyTo ? 'Post reply' : 'Reply'}</button><button type="button" className="chip" disabled={replying} onClick={() => { clearReplyDraft(''); setReplyTo(null); setMentionedUserIds([]); setMentionOpen(false); setMentionQuery('') }}>Discard draft</button></div>
         </div>
         <div className="glass pad">
           <button disabled={!ideaCommunity || archivedCommunity || voting} className={voted ? 'btn' : 'btn p'} style={{ width: '100%', justifyContent: 'center' }} onClick={() => { void toggleBacking() }}><Icon name="support" />{!ideaCommunity ? 'Loading community…' : archivedCommunity ? 'Archived · read-only' : voting ? 'Saving…' : voted ? 'Backed' : 'Back this idea'}</button>
