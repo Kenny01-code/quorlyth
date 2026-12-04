@@ -829,6 +829,11 @@ function Insights({ cid, creatorId, memberIds }: { cid: string; creatorId: strin
   const ideas = a.data.ideas.filter(i => i.cid === cid)
   const totalBackings = ideas.reduce((sum, idea) => sum + a.votesOf(idea.id), 0)
   const visibleMemberCount = memberIds.filter(userId => userId !== creatorId).length
+  const ideasInMotion = ideas.filter(idea => {
+    const status = a.statusOf(idea.id)
+    const project = a.data.projects[idea.id]
+    return status === 'selected' || status === 'promoted' || (!!project && project.status !== 'completed')
+  }).length
 
   useEffect(() => {
     let active = true
@@ -851,11 +856,15 @@ function Insights({ cid, creatorId, memberIds }: { cid: string; creatorId: strin
 
   return (
     <>
-      <div className="grid g4" style={{ marginBottom: 18 }}>
-        {([['Members', visibleMemberCount], ['Ideas', ideas.length], ['Backings', totalBackings], ['In review', ideas.filter(i => a.statusOf(i.id) === 'review').length]] as [string, number][]).map(([label, value]) => <div key={label} className="glass pad"><p className="dim">{label}</p><p className="num" style={{ fontSize: 40 }}>{value}</p></div>)}
+      <div style={{ marginBottom: 10 }}>
+        <p className="dim" style={{ margin: '0 0 4px', letterSpacing: '.12em', fontSize: 10, fontWeight: 700 }}>COMMUNITY IMPACT</p>
+        <p className="mut" style={{ margin: 0, fontSize: 12 }}>Live totals from this community's actual members, ideas, votes and active workspaces.</p>
+      </div>
+      <div className="grid g4" aria-live="polite" aria-atomic="false" style={{ marginBottom: 18 }}>
+        {([['Members', visibleMemberCount], ['Ideas in motion', ideasInMotion], ['Backings', totalBackings], ['In review', ideas.filter(i => a.statusOf(i.id) === 'review').length]] as [string, number][]).map(([label, value]) => <div key={label} className="glass pad"><p className="dim">{label}</p><p className="num" style={{ fontSize: 40 }}>{value}</p></div>)}
       </div>
       <div className="glass pad community-contributors-panel">
-        <div className="profile-section-heading"><div><p className="dim">COMMUNITY ACTIVITY</p><h3 style={{ marginBottom: 4 }}>Top contributors</h3><p className="mut">Everyone who has shared an idea here, ranked by ideas and backings.</p></div><span className="profile-section-mark"><Icon name="insight" size={19} /></span></div>
+        <div className="profile-section-heading"><div><p className="dim">COMMUNITY ACTIVITY</p><h3 style={{ marginBottom: 4 }}>Top contributors</h3><p className="mut">Everyone who has shared an idea here, ranked by ideas and backings.</p></div><span className="profile-section-mark"><Icon name="message-square" size={19} /></span></div>
         {loadingContributors ? <CommunityLoadingState label="Loading contributor activity" /> : contributors.length ? contributors.map(person => (
           <div key={person.userId} className="row community-contributor-row" style={{ cursor: 'default' }}>
             <Av id={person.userId} size={38} />
