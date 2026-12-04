@@ -249,3 +249,15 @@
   border-color: rgba(10, 102, 194, .48) !important;
   background: linear-gradient(145deg, #ffffff, #e9f1f8) !important;
 }
+
+
+/* The login buttons reuse the same provider SVG component as Automation Connections. */
+#root #main .lg .fm .signin-provider-brand {
+  display: block;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+#root #main .lg .fm .signin-provider-brand.q-brand-svg-linkedin {
+  color: #0a66c2;
+}
