@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../lib/Icon'
 import { Gate } from '../components/Gate'
@@ -824,8 +824,6 @@ function AIOrganizerRequests({ cid }: { cid: string }) {
 function Insights({ cid, creatorId, memberIds }: { cid: string; creatorId: string; memberIds: string[] }) {
   const a = useApp()
   const nav = useNavigate()
-  const [contributors, setContributors] = useState<{ userId: string; ideas: number; backings: number }[]>([])
-  const [loadingContributors, setLoadingContributors] = useState(true)
   const ideas = a.data.ideas.filter(i => i.cid === cid)
   const totalBackings = ideas.reduce((sum, idea) => sum + a.votesOf(idea.id), 0)
   const visibleMemberCount = memberIds.filter(userId => userId !== creatorId).length
@@ -834,25 +832,27 @@ function Insights({ cid, creatorId, memberIds }: { cid: string; creatorId: strin
     const project = a.data.projects[idea.id]
     return status === 'selected' || status === 'promoted' || (!!project && project.status !== 'completed')
   }).length
-
-  useEffect(() => {
-    let active = true
-    const store = a.backend?.store
-    if (!store || !a.me) {
-      setContributors([])
-      setLoadingContributors(false)
-      return () => { active = false }
+  const contributors = useMemo(() => {
+    const rows = new Map<string, { userId: string; ideas: number; backings: number }>()
+    const ideaIds = new Set(ideas.map(idea => idea.id))
+    for (const idea of ideas) {
+      const row = rows.get(idea.authorId) || { userId: idea.authorId, ideas: 0, backings: 0 }
+      row.ideas += 1
+      rows.set(idea.authorId, row)
     }
-    setLoadingContributors(true)
-    void store.listCommunityContributors(cid)
-      .then(rows => { if (active) setContributors(rows) })
-      .catch(error => {
-        console.error('Could not load community contributors:', error)
-        if (active) a.toast('Could not load contributor activity. Refresh and try again.')
-      })
-      .finally(() => { if (active) setLoadingContributors(false) })
-    return () => { active = false }
-  }, [a.backend, a.me?.id, a.toast, cid])
+    for (const [userId, votes] of Object.entries(a.data.votes)) {
+      for (const ideaId of ideaIds) {
+        if (!votes?.[ideaId]) continue
+        const row = rows.get(userId) || { userId, ideas: 0, backings: 0 }
+        row.backings += 1
+        rows.set(userId, row)
+      }
+    }
+    return [...rows.values()].sort((first, second) =>
+      second.backings - first.backings || second.ideas - first.ideas || first.userId.localeCompare(second.userId)
+    )
+  }, [ideas, a.data.votes])
+  const loadingContributors = false
 
   return (
     <>
