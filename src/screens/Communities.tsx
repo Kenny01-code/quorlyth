@@ -824,7 +824,7 @@ function AIOrganizerRequests({ cid }: { cid: string }) {
 function Insights({ cid, creatorId, memberIds }: { cid: string; creatorId: string; memberIds: string[] }) {
   const a = useApp()
   const nav = useNavigate()
-  const ideas = a.data.ideas.filter(i => i.cid === cid)
+  const ideas = useMemo(() => a.data.ideas.filter(i => i.cid === cid), [a.data.ideas, cid])
   const totalBackings = ideas.reduce((sum, idea) => sum + a.votesOf(idea.id), 0)
   const visibleMemberCount = memberIds.filter(userId => userId !== creatorId).length
   const ideasInMotion = ideas.filter(idea => {
