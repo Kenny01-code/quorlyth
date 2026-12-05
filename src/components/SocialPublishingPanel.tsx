@@ -56,8 +56,7 @@ export function SocialPublishingPanel({ text, link, preferredPlatform, attachmen
     () => attachments.filter(item => item.mimeType.startsWith('image/')),
     [attachments],
   )
-  const activeImageAttachment = imageAttachments.find(item => item.path === selectedAttachmentPath) || null
-  const publishMediaUrl = attachedImageUrl || mediaUrl.trim()
+  const publishMediaUrl = selectedAttachmentPath ? attachedImageUrl : mediaUrl.trim()
 
   useEffect(() => {
     if (!imageAttachments.length) {
@@ -91,8 +90,8 @@ export function SocialPublishingPanel({ text, link, preferredPlatform, attachmen
   const publish = async () => {
     if (!selected) return
     if (!text.trim()) return setError('The post caption is empty.')
+    if (needsMedia && selectedAttachmentPath && attachmentUrlLoading) return setError('The attached image is still being prepared. Try again in a moment.')
     if (needsMedia && !publishMediaUrl) return setError('Choose an attached image or add a public image URL for this channel.')
-    if (needsMedia && attachmentUrlLoading) return setError('The attached image is still being prepared. Try again in a moment.')
     if (selected.provider === 'pinterest' && !boardId) return setError('Choose a Pinterest board for this Pin.')
     setBusy(true)
     setError('')
