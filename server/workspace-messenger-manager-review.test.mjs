@@ -71,7 +71,11 @@ test('uploads are previewed in the composer and accept optional per-file caption
   assert.match(types, /caption\?: string/)
   assert.match(standalone, /const caption = index < commentFiles\.length \? \(commentFileCaptions\[index\] \|\| ''\)/)
   assert.match(collaboration, /const caption = index < replyFiles\.length \? \(replyFileCaptions\[index\] \|\| ''\)/)
-  assert.match(composer, /<EvidencePreview url=\{url\} name=\{attachment\.name\} mimeType=\{attachment\.mimeType\} compact/)
+  assert.match(composer, /function ChatAttachmentMediaGallery/)
+  assert.match(composer, /function attachmentPreviewKind/)
+  assert.match(composer, /ql-evidence-viewer ql-media-gallery-viewer/)
+  assert.match(composer, /aria-label="Previous attachment"/)
+  assert.match(composer, /aria-label="Next attachment"/)
   assert.match(preview, /Local file preview/)
 })
 
