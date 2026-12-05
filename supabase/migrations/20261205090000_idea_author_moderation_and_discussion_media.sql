@@ -52,7 +52,7 @@ create policy quorlyth_chat_idea_discussion_insert
 on storage.objects for insert to authenticated
 with check (
   bucket_id = 'quorlyth-chat-attachments'
-  and cardinality(storage.foldername(name)) = 3
+  and cardinality(storage.foldername(name)) = 2
   and (storage.foldername(name))[2] = (select auth.uid())::text
   and exists (
     select 1
@@ -67,7 +67,7 @@ create policy quorlyth_chat_idea_discussion_read
 on storage.objects for select to authenticated
 using (
   bucket_id = 'quorlyth-chat-attachments'
-  and cardinality(storage.foldername(name)) = 3
+  and cardinality(storage.foldername(name)) = 2
   and exists (
     select 1
     from public.docs idea
@@ -81,7 +81,7 @@ create policy quorlyth_chat_idea_discussion_delete
 on storage.objects for delete to authenticated
 using (
   bucket_id = 'quorlyth-chat-attachments'
-  and cardinality(storage.foldername(name)) = 3
+  and cardinality(storage.foldername(name)) = 2
   and (
     (storage.foldername(name))[2] = (select auth.uid())::text
     or exists (
