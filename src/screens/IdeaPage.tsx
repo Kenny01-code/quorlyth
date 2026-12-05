@@ -28,6 +28,7 @@ function Inner() {
   const comments = useComments(id || null)
   const [text, setText, clearReplyDraft] = useDraftState(`q-draft:${a.me?.id}:reply:${id || 'new'}`, '')
   const [replyFiles, setReplyFiles] = useState<File[]>([])
+  const [replyFileCaptions, setReplyFileCaptions] = useState<string[]>([])
   const [replyVoiceNote, setReplyVoiceNote] = useState<VoiceNoteDraft | null>(null)
   const [editingIdea, setEditingIdea] = useState(false)
   const [editTitle, setEditTitle] = useState('')
@@ -187,7 +188,7 @@ function Inner() {
     const uploaded: ChatAttachment[] = []
     try {
       const files = [...replyFiles, ...(replyVoiceNote ? [replyVoiceNote.file] : [])]
-      for (const file of files) {
+      for (const [fileIndex, file] of files.entries()) {
         if (!a.backend?.uploadChatFile) throw new Error('Secure discussion uploads are not configured for this session.')
         const path = await a.backend.uploadChatFile(idea.id, file)
         const isVoice = !!replyVoiceNote && file === replyVoiceNote.file
@@ -195,12 +196,14 @@ function Inner() {
           path, name: file.name.slice(0, 180), mimeType: file.type || 'application/octet-stream',
           size: file.size, uploadedAt: Date.now(), kind: isVoice ? 'voice' : 'file',
           ...(isVoice && replyVoiceNote ? { durationMs: replyVoiceNote.durationMs } : {}),
+          ...(!isVoice && replyFileCaptions[fileIndex]?.trim() ? { caption: replyFileCaptions[fileIndex].trim().slice(0, 600) } : {}),
         })
       }
       const ok = await a.addComment(idea.id, cleanText, replyTo || undefined, mentionedUserIds, uploaded)
       if (ok) {
         clearReplyDraft('')
         setReplyFiles([])
+        setReplyFileCaptions([])
         setReplyVoiceNote(null)
         setReplyTo(null)
         setMentionedUserIds([])
@@ -288,7 +291,7 @@ function Inner() {
           {replyTo && <div className="chip" style={{ marginTop: 14, display: 'inline-flex', gap: 8 }}>Replying to {a.nm(comments.find(comment => comment.id === replyTo)?.authorId || '')} <button type="button" className="lk" onClick={() => setReplyTo(null)}>Cancel</button></div>}
           <div className="discussion-reply-compose">
             <label className="field"><span>Reply</span><textarea id="idea-discussion-reply" value={text} maxLength={1000} onChange={e => updateReplyText(e.target.value, e.currentTarget.selectionStart ?? e.target.value.length)} rows={3} placeholder="Write a reply… Type @ to mention someone in this community." /></label>
-            <ChatMediaComposer files={replyFiles} onFilesChange={setReplyFiles} voiceNote={replyVoiceNote} onVoiceNoteChange={setReplyVoiceNote} disabled={replying} />
+            <ChatMediaComposer files={replyFiles} onFilesChange={setReplyFiles} voiceNote={replyVoiceNote} onVoiceNoteChange={setReplyVoiceNote} captions={replyFileCaptions} onCaptionsChange={setReplyFileCaptions} disabled={replying} />
             <LinkPreviewList text={text} compact />
             {mentionOpen && <div className="discussion-mention-menu" role="listbox" aria-label="Community member mentions">
               {mentionLoading ? <p className="dim discussion-mention-status">Loading community members…</p>
@@ -297,7 +300,7 @@ function Inner() {
             </div>}
           </div>
           <p className="dim">Type @ while writing to mention members of this idea’s community. Unfinished replies are saved as drafts on this device.</p>
-          <div className="acts" style={{ marginTop: 14 }}><button type="button" className="btn p" disabled={replying || (!text.trim() && !replyFiles.length && !replyVoiceNote)} onClick={() => void postReply()}><Icon name="send" size={15} />{replying ? 'Posting reply…' : replyTo ? 'Post reply' : 'Reply'}</button><button type="button" className="chip" disabled={replying} onClick={() => { clearReplyDraft(''); setReplyTo(null); setMentionedUserIds([]); setMentionOpen(false); setMentionQuery('') }}>Discard draft</button></div>
+          <div className="acts" style={{ marginTop: 14 }}><button type="button" className="btn p" disabled={replying || (!text.trim() && !replyFiles.length && !replyVoiceNote)} onClick={() => void postReply()}><Icon name="send" size={15} />{replying ? 'Posting reply…' : replyTo ? 'Post reply' : 'Reply'}</button><button type="button" className="chip" disabled={replying} onClick={() => { clearReplyDraft(''); setReplyFiles([]); setReplyFileCaptions([]); setReplyVoiceNote(null); setReplyTo(null); setMentionedUserIds([]); setMentionOpen(false); setMentionQuery('') }}>Discard draft</button></div>
         </div>
         <div className="glass pad">
           <button disabled={!ideaCommunity || archivedCommunity || voting} className={voted ? 'btn' : 'btn p'} style={{ width: '100%', justifyContent: 'center' }} onClick={() => { void toggleBacking() }}><Icon name="support" />{!ideaCommunity ? 'Loading community…' : archivedCommunity ? 'Archived · read-only' : voting ? 'Saving…' : voted ? 'Backed' : 'Back this idea'}</button>
