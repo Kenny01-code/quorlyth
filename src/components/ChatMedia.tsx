@@ -245,56 +245,33 @@ function VoicePreview({ note, disabled, onRemove }: { note: VoiceNoteDraft; disa
   </div>
 }
 
-function ChatAttachmentItem({ attachment }: { attachment: ChatAttachment }) {
-  const app = useApp()
-  const [url, setUrl] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [unavailable, setUnavailable] = useState(false)
-  useEffect(() => {
-    let active = true
-    setUrl('')
-    setUnavailable(false)
-    setLoading(true)
-    const getUrl = app.backend?.getChatFileUrl
-    if (!getUrl) {
-      setUnavailable(true)
-      setLoading(false)
-      return () => { active = false }
-    }
-    void getUrl(attachment.path).then(value => {
-      if (active) setUrl(value)
-    }).catch(() => {
-      if (active) setUnavailable(true)
-    }).finally(() => {
-      if (active) setLoading(false)
-    })
-    return () => { active = false }
-  }, [app.backend, attachment.path])
+type AttachmentPreviewKind = 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'document'
 
-  if (attachment.kind === 'voice' || attachment.mimeType.startsWith('audio/')) {
-    return <div className="chat-media-attachment is-audio">
-      <span className="chat-media-file-icon"><Icon name="mic" size={15} /></span>
-      <div className="chat-media-attachment-copy">
-        <b>Voice note</b>
-        <small>{attachment.durationMs ? formatDuration(attachment.durationMs) + ' · ' : ''}{formatBytes(attachment.size)}</small>
-        {attachment.caption && <p className="chat-media-attachment-caption">{attachment.caption}</p>}
-      </div>
-      {url ? <audio controls preload="metadata" src={url} aria-label="Voice note" /> : <small className="chat-media-muted">{loading ? 'Loading audio…' : unavailable ? 'Audio unavailable' : ''}</small>}
-    </div>
-  }
+function attachmentPreviewKind(attachment: ChatAttachment): AttachmentPreviewKind {
+  const mime = (attachment.mimeType || '').toLowerCase()
+  const name = attachment.name.toLowerCase()
+  if (attachment.kind === 'voice' || mime.startsWith('audio/')) return 'audio'
+  if (mime.startsWith('image/')) return 'image'
+  if (mime.startsWith('video/')) return 'video'
+  if (mime === 'application/pdf' || name.endsWith('.pdf')) return 'pdf'
+  if (mime.startsWith('text/') || /\\.(txt|md|csv|json|xml|html|log)$/i.test(name)) return 'text'
+  return 'document'
+}
 
-  return <div className="chat-media-attachment">
-    <span className="chat-media-file-icon"><Icon name={attachment.mimeType.startsWith('image/') ? 'image' : 'file'} size={15} /></span>
-    <div className="chat-media-attachment-copy">
-      <b title={attachment.name}>{attachment.name}</b>
-      <small>{formatBytes(attachment.size)} · {attachment.mimeType || 'File'}</small>
-      {attachment.caption && <p className="chat-media-attachment-caption">{attachment.caption}</p>}
-    </div>
-    {url
-      ? <EvidencePreview url={url} name={attachment.name} mimeType={attachment.mimeType} compact />
-      : <small className="chat-media-muted">{loading ? 'Preparing secure preview…' : unavailable ? 'File unavailable' : ''}</small>}
-    {url && <a href={url} target="_blank" rel="noreferrer" download={attachment.name}>Download <Icon name="arrow-down" size={12} /></a>}
-  </div>
+function attachmentKindLabel(kind: AttachmentPreviewKind) {
+  return kind === 'image' ? 'Image'
+    : kind === 'video' ? 'Video'
+      : kind === 'audio' ? 'Audio'
+        : kind === 'pdf' ? 'PDF document'
+          : kind === 'text' ? 'Text document' : 'Document'
+}
+
+function attachmentKindIcon(kind: AttachmentPreviewKind) {
+  return kind === 'image' ? 'image'
+    : kind === 'video' ? 'video'
+      : kind === 'audio' ? 'file-audio'
+        : kind === 'pdf' ? 'file-text'
+          : kind === 'text' ? 'file-text' : 'file'
 }
 
 function ChatAttachmentMediaGallery({ attachments }: { attachments: ChatAttachment[] }) {
@@ -302,8 +279,10 @@ function ChatAttachmentMediaGallery({ attachments }: { attachments: ChatAttachme
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [failed, setFailed] = useState<string[]>([])
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const viewerPanelRef = useRef<HTMLElement | null>(null)
   const current = activeIndex === null ? null : attachments[activeIndex]
   const currentUrl = current ? urls[current.path] || '' : ''
+  const currentKind = current ? attachmentPreviewKind(current) : null
 
   useEffect(() => {
     let alive = true
@@ -333,13 +312,24 @@ function ChatAttachmentMediaGallery({ attachments }: { attachments: ChatAttachme
     const oldRoot = document.documentElement.style.overflow
     document.body.style.overflow = 'hidden'
     document.documentElement.style.overflow = 'hidden'
+    const focus = window.requestAnimationFrame(() => viewerPanelRef.current?.focus())
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setActiveIndex(null)
-      if (attachments.length > 1 && event.key === 'ArrowRight') setActiveIndex(value => value === null ? null : (value + 1) % attachments.length)
-      if (attachments.length > 1 && event.key === 'ArrowLeft') setActiveIndex(value => value === null ? null : (value - 1 + attachments.length) % attachments.length)
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setActiveIndex(null)
+      }
+      if (attachments.length > 1 && event.key === 'ArrowRight') {
+        event.preventDefault()
+        setActiveIndex(value => value === null ? null : (value + 1) % attachments.length)
+      }
+      if (attachments.length > 1 && event.key === 'ArrowLeft') {
+        event.preventDefault()
+        setActiveIndex(value => value === null ? null : (value - 1 + attachments.length) % attachments.length)
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
+      window.cancelAnimationFrame(focus)
       document.body.style.overflow = oldBody
       document.documentElement.style.overflow = oldRoot
       window.removeEventListener('keydown', onKeyDown)
@@ -350,39 +340,57 @@ function ChatAttachmentMediaGallery({ attachments }: { attachments: ChatAttachme
   const next = () => setActiveIndex(value => value === null ? null : (value + 1) % attachments.length)
 
   return <>
-    <div className="chat-media-gallery" aria-label="Attached media">
+    <div className="chat-media-gallery" aria-label="Attachments">
       {attachments.map((item, index) => {
         const url = urls[item.path]
-        return <button key={item.path} type="button" className="chat-media-gallery__tile" onClick={() => setActiveIndex(index)} disabled={!url} aria-label={'Open ' + item.name}>
-          {url
-            ? item.mimeType.startsWith('video/')
+        const kind = attachmentPreviewKind(item)
+        return <button key={item.path} type="button" className={'chat-media-gallery__tile is-' + kind} onClick={() => setActiveIndex(index)} disabled={!url} aria-label={'Open ' + item.name}>
+          {url && kind === 'image'
+            ? <img src={url} alt={item.name} loading="lazy" />
+            : url && kind === 'video'
               ? <><video src={url} muted preload="metadata" /><span className="chat-media-gallery__video"><Icon name="play" size={16} /></span></>
-              : <img src={url} alt={item.name} loading="lazy" />
-            : <span className="chat-media-gallery__loading">{failed.includes(item.path) ? 'Preview unavailable' : 'Loading media…'}</span>}
-          <span className="chat-media-gallery__filename">{item.name}</span>
+              : <span className="chat-media-gallery__file">
+                  <Icon name={attachmentKindIcon(kind)} size={28} />
+                  <strong>{kind === 'audio' && item.kind === 'voice' ? 'Voice note' : attachmentKindLabel(kind)}</strong>
+                  <small>{url ? formatBytes(item.size) : failed.includes(item.path) ? 'Preview unavailable' : 'Loading attachment…'}</small>
+                </span>}
+          <span className="chat-media-gallery__filename">{item.caption || item.name}</span>
         </button>
       })}
     </div>
     {activeIndex !== null && current && typeof document !== 'undefined' && createPortal(
       <div className="ql-evidence-viewer ql-media-gallery-viewer" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setActiveIndex(null) }}>
-        <section className="ql-evidence-viewer__panel" role="dialog" aria-modal="true" aria-label={'Media preview: ' + current.name} tabIndex={-1}>
+        <section ref={viewerPanelRef} className="ql-evidence-viewer__panel" role="dialog" aria-modal="true" aria-label={'Attachment preview: ' + current.name} tabIndex={-1}>
           <header className="ql-evidence-viewer__header">
-            <div className="ql-evidence-viewer__title"><span className="ql-evidence-preview__type">{current.mimeType.startsWith('video/') ? 'Video' : 'Image'}</span><strong>{current.name}</strong><small>{formatBytes(current.size)}</small></div>
+            <div className="ql-evidence-viewer__title"><span className="ql-evidence-preview__type">{currentKind ? attachmentKindLabel(currentKind) : 'Attachment'}</span><strong>{current.name}</strong><small>{formatBytes(current.size)}{current.mimeType ? ' · ' + current.mimeType : ''}</small></div>
             <div className="chat-media-viewer__head-actions">
               <span>{activeIndex + 1} / {attachments.length}</span>
-              <button type="button" className="ql-evidence-viewer__close" onClick={() => setActiveIndex(null)} aria-label="Close media preview">×</button>
+              <button type="button" className="ql-evidence-viewer__close" onClick={() => setActiveIndex(null)} aria-label="Close attachment preview">×</button>
             </div>
           </header>
           <div className="ql-evidence-viewer__body chat-media-viewer__body">
             {attachments.length > 1 && <button type="button" className="chat-media-viewer__nav is-prev" onClick={previous} aria-label="Previous attachment"><Icon name="chevron-left" size={24} /></button>}
-            {currentUrl ? current.mimeType.startsWith('video/')
-              ? <video className="ql-evidence-viewer__media" src={currentUrl} controls autoPlay playsInline />
-              : <img className="ql-evidence-viewer__image" src={currentUrl} alt={current.name} />
-              : <p className="chat-media-muted">This media preview is unavailable. You can still try downloading the original file.</p>}
+            {!currentUrl
+              ? <p className="chat-media-muted">{failed.includes(current.path) ? 'This private attachment is unavailable. Check your community access or try again.' : 'Preparing a secure preview…'}</p>
+              : currentKind === 'image'
+                ? <img className="ql-evidence-viewer__image" src={currentUrl} alt={current.name} />
+                : currentKind === 'video'
+                  ? <video className="ql-evidence-viewer__media" src={currentUrl} controls autoPlay playsInline />
+                  : currentKind === 'audio'
+                    ? <div className="chat-media-viewer__audio"><Icon name="file-audio" size={34} /><strong>{current.kind === 'voice' ? 'Voice note' : current.name}</strong>{current.caption && <p>{current.caption}</p>}<audio className="ql-evidence-viewer__audio" src={currentUrl} controls preload="metadata" /></div>
+                    : currentKind === 'pdf' || currentKind === 'text'
+                      ? <iframe className={'ql-evidence-viewer__frame' + (currentKind === 'pdf' ? ' ql-evidence-viewer__frame--pdf' : '')} src={currentKind === 'pdf' ? currentUrl + '#view=FitH' : currentUrl} title={'Document preview: ' + current.name} />
+                      : <div className="chat-media-viewer__document">
+                          <Icon name="file-text" size={42} />
+                          <strong>{current.name}</strong>
+                          <span>{current.mimeType || 'Document'} · {formatBytes(current.size)}</span>
+                          <p>This document format is best opened or downloaded in its original app. Your attachment is still stored securely in this community.</p>
+                          <a className="btn p" href={currentUrl} target="_blank" rel="noreferrer" download={current.name}><Icon name="download" size={14} />Download document</a>
+                        </div>}
             {attachments.length > 1 && <button type="button" className="chat-media-viewer__nav is-next" onClick={next} aria-label="Next attachment"><Icon name="chevron-right" size={24} /></button>}
           </div>
           <footer className="ql-evidence-viewer__footer">
-            <span>{attachments.length > 1 ? 'Use the arrows or your keyboard to browse attachments.' : current.mimeType}</span>
+            <span>{current.caption || (attachments.length > 1 ? 'Use the arrows or your keyboard to browse all attachments.' : current.mimeType || 'Attachment')}</span>
             {currentUrl && <a className="btn" href={currentUrl} target="_blank" rel="noreferrer" download={current.name}><Icon name="download" size={14} />Download</a>}
           </footer>
         </section>
@@ -394,10 +402,7 @@ function ChatAttachmentMediaGallery({ attachments }: { attachments: ChatAttachme
 
 export function ChatAttachmentList({ attachments }: { attachments?: ChatAttachment[] }) {
   if (!attachments?.length) return null
-  const media = attachments.filter(item => item.mimeType.startsWith('image/') || item.mimeType.startsWith('video/'))
-  const other = attachments.filter(item => !media.includes(item))
   return <div className="chat-media-attachments">
-    {media.length > 0 && <ChatAttachmentMediaGallery attachments={media} />}
-    {other.map((attachment, index) => <ChatAttachmentItem key={attachment.path + '-' + index} attachment={attachment} />)}
+    <ChatAttachmentMediaGallery attachments={attachments} />
   </div>
 }
