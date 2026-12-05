@@ -70,6 +70,7 @@ export function SocialPublishingPanel({ text, link, preferredPlatform, attachmen
   useEffect(() => {
     let alive = true
     setAttachedImageUrl('')
+    setAttachmentUrlLoading(false)
     if (!selectedAttachmentPath || !a.backend?.getChatFileUrl) return () => { alive = false }
     setAttachmentUrlLoading(true)
     void a.backend.getChatFileUrl(selectedAttachmentPath)
