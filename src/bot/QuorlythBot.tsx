@@ -1123,8 +1123,8 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     const t = (text ?? input).trim() || (hasAttachments ? 'Please review the attached files.' : '')
     if ((!t && !hasAttachments) || busy || uploadingChatFiles) return
     const requestsImage = !raw && !hasAttachments
-      && /\\b(generate|create|make|draw|design|render|illustrate|paint)\\b/i.test(t)
-      && /\\b(image|picture|artwork|illustration|poster|wallpaper|logo|graphic|visual|cover art)\\b/i.test(t)
+      && /\b(generate|create|make|draw|design|render|illustrate|paint)\\b/i.test(t)
+      && /\b(image|picture|artwork|illustration|poster|wallpaper|logo|graphic|visual|cover art)\\b/i.test(t)
     const messageChatId = baseChat?.id || (hasAttachments || requestsImage ? 'c_' + slug() : undefined)
     let outgoingUserMessage: ChatMsg = { r: 'u', t }
     if (hasAttachments) {
