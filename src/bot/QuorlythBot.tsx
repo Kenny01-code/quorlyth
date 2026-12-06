@@ -18,7 +18,7 @@ import { Chat, ChatAttachment, ChatMsg, Community, Idea, Profile, Status, SpaceS
 import { emitWorkflowEvent, executeWorkflowActions, newWorkflowId, persistWorkflowRun } from '../lib/automation'
 import type { WorkflowAction, WorkflowActionType, WorkflowDefinition, WorkflowTrigger } from '../lib/automation'
 import { cn, slug, when } from '../lib/util'
-import { askJson, prefetchElevenLabsSpeech, speakText, startRealtime, stopSpeechPlayback, streamChat } from '../ai/client'
+import { askJson, generateImage, prefetchElevenLabsSpeech, speakText, startRealtime, stopSpeechPlayback, streamChat } from '../ai/client'
 import type { SpeechPlayback, GroundingData } from '../ai/client'
 import type { RobotApi } from './Robot'
 import { ChatMenu } from './ChatMenu'
@@ -1122,7 +1122,10 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     const hasAttachments = filesToAttach.length > 0
     const t = (text ?? input).trim() || (hasAttachments ? 'Please review the attached files.' : '')
     if ((!t && !hasAttachments) || busy || uploadingChatFiles) return
-    const messageChatId = baseChat?.id || (hasAttachments ? 'c_' + slug() : undefined)
+    const requestsImage = !raw && !hasAttachments
+      && /\\b(generate|create|make|draw|design|render|illustrate|paint)\\b/i.test(t)
+      && /\\b(image|picture|artwork|illustration|poster|wallpaper|logo|graphic|visual|cover art)\\b/i.test(t)
+    const messageChatId = baseChat?.id || (hasAttachments || requestsImage ? 'c_' + slug() : undefined)
     let outgoingUserMessage: ChatMsg = { r: 'u', t }
     if (hasAttachments) {
       if (!navigator.onLine) { a.toast('Reconnect to upload files before sending this message.'); return }
@@ -1163,6 +1166,66 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
       const direct = handleDirectNavigation(t)
       if (direct) return
       recordActivity('Request received', 'QuorlythBot received your request and is matching it to available tools and data.', 'complete')
+      if (requestsImage) {
+        stopVoice()
+        setView('chat')
+        setBusy(true)
+        setStatus('Generating image')
+        setThinkingTask('Turning your description into a visual')
+        recordActivity('Image generation started', 'Preparing a private image from your description.')
+        robot.current?.think(true)
+        const draft = add(baseChat, outgoingUserMessage, undefined, messageChatId)
+        const uploaded: ChatAttachment[] = []
+        try {
+          if (!a.me) throw new Error('Sign in to Quorlyth before generating an image.')
+          if (!a.backend?.uploadChatFile) throw new Error('Secure image storage is not configured for this session.')
+          const accessToken = await (a.backend.auth.accessToken?.() ?? Promise.resolve(null))
+          if (!accessToken) throw new Error('Your Quorlyth session could not be verified. Refresh and try again.')
+          ctl.current = new AbortController()
+          const images = await generateImage(t, {
+            accessToken,
+            size: '1024x1024',
+            quality: 'high',
+            signal: ctl.current.signal,
+          })
+          if (!images.length) throw new Error('The image service returned no usable image. Please try again.')
+          for (const [index, image] of images.entries()) {
+            const binary = Uint8Array.from(atob(image.b64_json), character => character.charCodeAt(0))
+            const file = new File([new Blob([binary], { type: image.mimeType })], 'quorlyth-generated-' + Date.now() + '-' + (index + 1) + '.webp', { type: image.mimeType })
+            const path = await a.backend.uploadChatFile(messageChatId!, file)
+            uploaded.push({
+              path,
+              name: file.name,
+              mimeType: file.type,
+              size: file.size,
+              uploadedAt: Date.now(),
+              kind: 'file',
+            })
+          }
+          const reply = 'Here’s the image I created from your description. Open it to view or download the full version. Tell me what you’d like changed and I’ll create another version.'
+          const next = { ...draft, msgs: [...draft.msgs, { r: 'a' as const, t: reply, attachments: uploaded }] }
+          persist(next)
+          recordActivity('Image ready', 'The generated image is attached to this private QuorlythBot chat.', 'complete')
+          robot.current?.talk(false)
+        } catch (failure) {
+          if (a.backend?.deleteChatFile) {
+            for (const attachment of uploaded) {
+              try { await a.backend.deleteChatFile(attachment.path) } catch { /* Keep the original prompt and show the error. */ }
+            }
+          }
+          const message = friendlyBotError(failure)
+          const next = { ...draft, msgs: [...draft.msgs, { r: 'a' as const, t: message }] }
+          persist(next)
+          recordActivity('Image generation needs attention', message, 'error')
+        } finally {
+          setBusy(false)
+          setStatus('Online')
+          setThinkingTask('')
+          ctl.current = null
+          robot.current?.think(false)
+        }
+        return
+      }
       if (isSocialPublishIntent(t)) {
         stopVoice()
         setView('chat')
@@ -4348,6 +4411,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                         return (
                           <div key={i} className="am ma qbot-assistant-message">
                             <div className="mt"><BotMessageContent content={m.t} />{(m as any).live && <span className="btyping" aria-label="QuorlythBot is typing"><i /><i /><i /></span>}</div>
+                            {m.attachments?.length ? <ChatMessageAttachments attachments={m.attachments} getUrl={a.backend?.getChatFileUrl} /> : null}
                             {m.btns?.length ? <div className="qbot-inline-actions">{m.btns.map((b, k) => <button key={k} className="chip on" onClick={() => act(b)}>{b.l}</button>)}</div> : null}
                             {!(m as any).live && <div className="mact" role="toolbar" aria-label="Message actions">
                               <button aria-label="Copy reply" title="Copy" onClick={() => {
