@@ -197,6 +197,41 @@ export async function askJson<T = any>(prompt: string, o: {
   return r.json()
 }
 
+export interface GeneratedBotImage {
+  b64_json: string
+  mimeType: 'image/webp'
+}
+
+/** Generate one image through Quorlyth's authenticated, server-side image route. */
+export async function generateImage(prompt: string, options: {
+  accessToken: string
+  size?: '1024x1024' | '1536x1024' | '1024x1536'
+  quality?: 'medium' | 'high'
+  signal?: AbortSignal
+}): Promise<GeneratedBotImage[]> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (!options.accessToken) throw new Error('Sign in to Quorlyth before generating an image.')
+  headers.Authorization = 'Bearer ' + options.accessToken
+  const response = await fetch(aiApiUrl('/api/image'), {
+    method: 'POST',
+    signal: options.signal,
+    headers,
+    body: JSON.stringify({
+      prompt: prompt.trim(),
+      size: options.size || '1024x1024',
+      quality: options.quality || 'high',
+    }),
+  })
+  if (!response.ok) throw new Error(await readError(response))
+  const payload = await response.json() as { images?: unknown }
+  if (!Array.isArray(payload.images) || !payload.images.length) {
+    throw new Error('The image service returned no image. Please try again.')
+  }
+  return payload.images.slice(0, 1).filter((image: any) =>
+    image && typeof image.b64_json === 'string' && image.b64_json.length > 0 && image.mimeType === 'image/webp'
+  ) as GeneratedBotImage[]
+}
+
 export type RealtimeEvent =
   | { type: 'state'; state: 'connecting' | 'listening' | 'thinking' | 'speaking' | 'closed' }
   | { type: 'speech_started' }
