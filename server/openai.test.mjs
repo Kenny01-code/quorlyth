@@ -32,7 +32,7 @@ test('image generation validates prompt, output size and quality', () => {
     quality: 'medium',
   })
   assert.throws(() => normalizeImageGenerationBody({ prompt: '   ' }), /Describe the image/)
-  assert.throws(() => normalizeImageGenerationBody({ prompt: 'A poster', size: '99999x99999' }), error => error.status === undefined || error.message === 'A poster')
+  assert.throws(() => normalizeImageGenerationBody({ prompt: 'A poster', size: '99999x99999' }), /supported image size/)
 })
 
 test('image generation refuses requests without an authenticated Quorlyth session', async () => {
