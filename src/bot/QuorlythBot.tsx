@@ -12,6 +12,7 @@ import { BotIcon as Icon } from './BotIcon'
 import { BotMessageContent } from './MessageContent'
 import { Orb, preloadOrbRenderer } from './Orb'
 import { Av } from '../components/ui'
+import { ChatAttachmentList } from '../components/ChatMedia'
 import { useApp } from '../data/AppProvider'
 import { userFacingMutationError } from '../lib/userFacingErrors'
 import { Chat, ChatAttachment, ChatMsg, Community, Idea, Profile, Status, SpaceSettings } from '../lib/types'
@@ -108,41 +109,8 @@ function ChatPendingAttachments({ files, onRemove, disabled }: {
   </div>
 }
 
-function ChatMessageAttachments({ attachments, getUrl }: { attachments: ChatAttachment[]; getUrl?: (path: string) => Promise<string> }) {
-  const [urls, setUrls] = useState<Record<string, string>>({})
-  useEffect(() => {
-    let active = true
-    setUrls({})
-    if (!getUrl || !attachments.length) return () => { active = false }
-    void Promise.all(attachments.map(async attachment => {
-      try { return [attachment.path, await getUrl(attachment.path)] as const }
-      catch { return [attachment.path, ''] as const }
-    })).then(entries => {
-      if (active) setUrls(Object.fromEntries(entries))
-    })
-    return () => { active = false }
-  }, [attachments, getUrl])
-  return (
-    <div className="qbot-chat-attachments" aria-label="Message attachments">
-      {attachments.map(attachment => {
-        const url = urls[attachment.path]
-        const isImage = attachment.mimeType.startsWith('image/')
-        const isVideo = attachment.mimeType.startsWith('video/')
-        const kind = attachment.mimeType === 'application/pdf' ? 'PDF' : isImage ? 'IMAGE' : isVideo ? 'VIDEO' : 'FILE'
-        return (
-          <div className="qbot-chat-attachment" key={attachment.path}>
-            {url && isImage && <a className="qbot-chat-attachment__preview" href={url} target="_blank" rel="noreferrer" aria-label={'Open ' + attachment.name}><img src={url} alt={attachment.name} loading="lazy" /></a>}
-            {url && isVideo && <video className="qbot-chat-attachment__video" src={url} controls preload="metadata" aria-label={attachment.name} />}
-            <div className="qbot-chat-attachment__meta">
-              <span className="qbot-chat-attachment__kind">{kind}</span>
-              {url ? <a href={url} target="_blank" rel="noreferrer" download={attachment.name}>{attachment.name}</a> : <span>{attachment.name}</span>}
-              <small>{readableFileSize(attachment.size)}{!url && getUrl ? ' · Preview unavailable' : ''}</small>
-            </div>
-          </div>
-        )
-      })}
-    </div>
-  )
+function ChatMessageAttachments({ attachments }: { attachments: ChatAttachment[]; getUrl?: (path: string) => Promise<string> }) {
+  return <ChatAttachmentList attachments={attachments} />
 }
 
 function friendlyBotError(error: unknown): string {
