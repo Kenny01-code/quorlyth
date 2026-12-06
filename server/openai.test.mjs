@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
-import { chat, json, realtimeSession, speak, speakElevenLabs, speakElevenLabsStream, speakStream } from './openai.mjs'
+import { chat, image, json, normalizeImageGenerationBody, realtimeSession, speak, speakElevenLabs, speakElevenLabsStream, speakStream } from './openai.mjs'
 
 const originalFetch = globalThis.fetch
 const originalGeminiKey = process.env.GEMINI_API_KEY
@@ -19,6 +19,35 @@ const originalAiTtsProvider = process.env.AI_TTS_PROVIDER
 const originalFirstTokenTimeout = process.env.AI_FIRST_TOKEN_TIMEOUT_MS
 const originalGeminiProviderTimeout = process.env.AI_GEMINI_PROVIDER_TIMEOUT_MS
 const originalYoutubeKey = process.env.YOUTUBE_API_KEY
+
+test('image generation validates prompt, output size and quality', () => {
+  assert.deepEqual(normalizeImageGenerationBody({ prompt: 'A cinematic orange glass sculpture' }), {
+    prompt: 'A cinematic orange glass sculpture',
+    size: '1024x1024',
+    quality: 'high',
+  })
+  assert.deepEqual(normalizeImageGenerationBody({ prompt: 'A poster', size: '1536x1024', quality: 'medium' }), {
+    prompt: 'A poster',
+    size: '1536x1024',
+    quality: 'medium',
+  })
+  assert.throws(() => normalizeImageGenerationBody({ prompt: '   ' }), /Describe the image/)
+  assert.throws(() => normalizeImageGenerationBody({ prompt: 'A poster', size: '99999x99999' }), error => error.status === undefined || error.message === 'A poster')
+})
+
+test('image generation refuses requests without an authenticated Quorlyth session', async () => {
+  process.env.OPENAI_API_KEY = 'test-openai-secret'
+  let upstreamCalls = 0
+  globalThis.fetch = async () => {
+    upstreamCalls += 1
+    throw new Error('The upstream image API must not be called for unauthenticated requests.')
+  }
+  const res = response()
+  await image({ body: { prompt: 'A beautiful editorial poster' }, headers: {} }, res)
+  assert.equal(res.statusCode, 401)
+  assert.equal(upstreamCalls, 0)
+  assert.match(res.output, /Sign in to Quorlyth/)
+})
 
 function response() {
   return {
