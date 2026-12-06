@@ -831,7 +831,7 @@ export async function image(req, res) {
   try {
     const body = normalizeImageGenerationBody(await readBody(req))
     const authorization = req.headers?.authorization || req.headers?.Authorization || ''
-    if (typeof authorization !== 'string' || !/^Bearer\\s+/i.test(authorization)) {
+    if (typeof authorization !== 'string' || !/^Bearer\s+/i.test(authorization)) {
       return send(res, 401, { error: 'Sign in to Quorlyth before generating an image.' })
     }
     // Re-authenticate through the same RLS-aware session validator used by chat.
