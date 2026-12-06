@@ -160,8 +160,14 @@ export function normalizeImageGenerationBody(value) {
     throw requestError(413, 'This image description is too long. Shorten it and try again.')
   }
   const allowedSizes = new Set(['1024x1024', '1536x1024', '1024x1536'])
-  const size = allowedSizes.has(value.size) ? value.size : '1024x1024'
-  const quality = ['medium', 'high'].includes(value.quality) ? value.quality : 'high'
+  if (value.size !== undefined && !allowedSizes.has(value.size)) {
+    throw requestError(400, 'Choose a supported image size: square, landscape or portrait.')
+  }
+  if (value.quality !== undefined && !['medium', 'high'].includes(value.quality)) {
+    throw requestError(400, 'Choose medium or high image quality.')
+  }
+  const size = value.size || '1024x1024'
+  const quality = value.quality || 'high'
   return { prompt, size, quality }
 }
 
