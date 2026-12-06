@@ -1,10 +1,11 @@
 import http from 'node:http'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { chat, json, realtimeSession, speak, speakElevenLabs, speakElevenLabsStream, speakStream } from './openai.mjs'
+import { chat, image, json, realtimeSession, speak, speakElevenLabs, speakElevenLabsStream, speakStream } from './openai.mjs'
 
 const ROUTES = {
   '/api/chat': chat,
+  '/api/image': image,
   '/api/json': json,
   '/api/realtime-session': realtimeSession,
   '/api/speak': speak,
