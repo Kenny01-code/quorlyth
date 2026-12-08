@@ -24,7 +24,7 @@ test('automation set builder separates many workflows from long action chains', 
 
   assert.match(review, /One request\. \{workflows\.length\} workflows\./)
   assert.match(review, /Save all as drafts/)
-  assert.match(review, /onEdit=\{workflow =>/)
+  assert.match(review, /onClick=\{\(\) => onEdit\(workflow\)\}/)
 })
 
 test('automation set creation does not auto-activate or invent external endpoints', async () => {
