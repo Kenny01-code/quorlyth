@@ -26,13 +26,19 @@ test('idea deletion is limited to its creator or the actual owner of the linked 
   assert.match(provider, /if \(c\.createdBy\) return c\.createdBy === me\.id[\s\S]*?return false/)
 })
 
-test('automation field selection uses the orange, centred checkmark treatment', async () => {
-  const css = await read('src/styles/automation-ai.css')
-  const screen = await read('src/screens/Automations.tsx')
+test('guided automation creation has a compact live preview and an orange build action', async () => {
+  const [screen, builder, styles] = await Promise.all([
+    read('src/screens/Automations.tsx'),
+    read('src/components/AutomationGuidedBuilder.tsx'),
+    read('src/styles/automation-guided-builder.css'),
+  ])
 
-  assert.match(screen, /Fields Quorlyth may change/)
-  assert.match(screen, /Uncheck anything you want preserved when editing an existing workflow/)
-  assert.match(css, /\.wa-ai-field-choices input:checked\s*\{[^}]*background:\s*#e87949/i)
-  assert.match(css, /\.wa-ai-field-choices input:checked::after\s*\{[^}]*margin:\s*2px auto 0/)
-  assert.match(css, /\.wa-ai-field-choices input:focus-visible/)
+  assert.match(screen, /Create automation/)
+  assert.match(screen, /Build with QuorlythBot/)
+  assert.match(screen, /guidedBuilderOpen/)
+  assert.match(builder, /LIVE WORKFLOW PREVIEW/)
+  assert.match(builder, /DRAFT · NOT RUNNING/)
+  assert.match(builder, /Nothing is sent yet/)
+  assert.match(styles, /\.wa-guided-build[\s\S]*?background:linear-gradient/)
+  assert.match(styles, /\.wa-guided-action-choice\.is-selected/)
 })
