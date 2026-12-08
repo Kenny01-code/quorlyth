@@ -1243,3 +1243,31 @@
     transition:none!important;
   }
 }
+
+
+/* Shared attachment menu and actual audio-note recording inside QuorlythBot. */
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-menu-root{grid-area:1/1/2/2!important;position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-symbol.chat-media-add{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:12px!important;background:#202020!important;color:#efefef!important;box-shadow:none!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-symbol.chat-media-add:hover:not(:disabled){border-color:rgba(217,119,54,.58)!important;background:#241a13!important;color:#ffad79!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-mic{grid-area:1/3/2/4!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;flex-basis:36px!important;border:1px solid rgba(217,119,54,.42)!important;border-radius:12px!important;background:rgba(217,119,54,.1)!important;color:#f5a06b!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-mic:hover:not(:disabled){border-color:rgba(243,161,111,.75)!important;background:rgba(217,119,54,.2)!important;color:#ffc197!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home:has(.chat-media-pending),
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home:has(.chat-media-recording-panel){grid-template-rows:auto minmax(48px,auto)!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-pending{grid-area:1/1/2/6!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important;gap:7px!important;width:100%!important;margin:0!important;padding:0 0 8px!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-pending-item{min-width:0!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:11px!important;background:linear-gradient(145deg,#23201e,#171615)!important;color:#fff7f0!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-pending-item .chat-media-file-copy b{color:#fff7f0!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-pending-item .chat-media-file-copy small{color:#baa99a!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-recording-panel{grid-area:1/1/2/6!important;width:100%!important;margin-bottom:7px!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-menu{background:#171513!important;border-color:rgba(255,255,255,.15)!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-menu :is(button,b,small,svg){color:#f4eee7!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-issue{grid-column:1/-1!important;grid-row:1!important;color:#ffb7a4!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home:has(.chat-media-pending) > textarea,
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home:has(.chat-media-recording-panel) > textarea{grid-area:2/2/3/3!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home:has(.chat-media-pending) > .qbot-compose-live,
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home:has(.chat-media-recording-panel) > .qbot-compose-live{grid-area:2/4/3/5!important}
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home:has(.chat-media-pending) > .qbot-compose-send,
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home:has(.chat-media-recording-panel) > .qbot-compose-send{grid-area:2/5/3/6!important}
+@media(max-width:760px){
+  #ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-symbol.chat-media-add,
+  #ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home .chat-media-mic{width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important}
+}
