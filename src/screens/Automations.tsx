@@ -1390,7 +1390,7 @@ function AutomationWorkspace() {
               <QuorlythGlyph name="timeline" size={15} />Build automation set
             </button>
           </div>
-          <span>One request can create up to {MAX_AUTOMATION_BATCH_WORKFLOWS} separate workflows and {MAX_AUTOMATION_BATCH_ACTIONS} total action steps. Build one focused flow or split a larger brief into independent automations. Nothing runs until you activate it.</span>
+          <span>One request can create up to {MAX_AUTOMATION_BATCH_WORKFLOWS} separate workflows and {MAX_AUTOMATION_BATCH_ACTIONS} total action steps. Build one focused flow or split a larger brief into independent automations. Nothing starts running until you turn it on.</span>
         </div>
         {aiBuildStatus !== 'idle' && <div className={'wa-ai-build-status is-' + aiBuildStatus} role="status" aria-live="polite">
           <div className="wa-ai-build-status-head"><span className="wa-ai-pulse" /><strong>{aiBuildStatus === 'ready' ? 'Workflow ready for review' : aiBuildStatus === 'error' ? 'Workflow build needs attention' : aiBuildMessage || 'Quorlyth is working'}</strong><span>{aiBuildStatus.toUpperCase()}</span></div>
