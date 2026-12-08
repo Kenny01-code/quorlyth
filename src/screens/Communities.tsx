@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../lib/Icon'
 import { Gate } from '../components/Gate'
@@ -393,6 +393,7 @@ function Detail({ cid }: { cid: string }) {
   const [ideaAIBusy, setIdeaAIBusy] = useState(false)
   const [postingIdea, setPostingIdea] = useState(false)
   const [ideaMediaFiles, setIdeaMediaFiles] = useState<File[]>([])
+  const ideaMediaPickerRef = useRef<HTMLInputElement>(null)
   const [ideaMediaError, setIdeaMediaError] = useState('')
   const [ideaMediaPreviewUrls, setIdeaMediaPreviewUrls] = useState<string[]>([])
   useEffect(() => {
@@ -584,32 +585,17 @@ function Detail({ cid }: { cid: string }) {
                 <div className="acts" style={{ margin: 0, flexWrap: 'wrap' }}><button type="button" className="btn p" onClick={useIdeaAIDraft}><Icon name="check" size={14} />Use this draft</button><button type="button" className="btn" onClick={() => setIdeaAIDraft(null)}>Discard</button></div>
               </div>}
               <label className="field"><span>Title</span><input value={f.title} maxLength={120} onChange={e => setF({ ...f, title: e.target.value })} placeholder="A short name for it" /></label>
-              <label className="field"><span>Details</span><textarea value={f.body} maxLength={2000} onChange={e => setF({ ...f, body: e.target.value })} placeholder="What should happen and why would people want it" /></label>
+              <label className="field idea-details-field"><span>Details</span>
+                <div className="idea-details-composer" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); addIdeaMedia(event.dataTransfer.files) }}>
+                  <textarea value={f.body} maxLength={2000} onChange={e => setF({ ...f, body: e.target.value })} placeholder="What should happen and why would people want it" />
+                  <input ref={ideaMediaPickerRef} className="idea-media-file-input" type="file" multiple accept={IDEA_MEDIA_MIME_TYPES.join(',')} aria-label="Add images or videos to this idea" disabled={postingIdea || !!preview} onChange={event => { if (event.currentTarget.files) addIdeaMedia(event.currentTarget.files); event.currentTarget.value = '' }} />
+                  <button type="button" className="idea-media-attach" aria-label="Attach images or videos" title="Attach images or videos" disabled={postingIdea || !!preview} onClick={() => ideaMediaPickerRef.current?.click()}><Icon name="plus" size={17} /><Icon name="paperclip" size={14} /></button>
+                </div>
+              </label>
+              <p className="idea-media-hint">Images and videos · Up to {IDEA_MEDIA_MAX_FILES} files · 25 MB each · You can also drop files into the details field.</p>
               <LinkPreviewList text={f.body} compact />
               <label className="field"><span>Tags</span><input value={f.tags} maxLength={70} onChange={e => setF({ ...f, tags: e.target.value })} placeholder="Up to three, separated by commas" /></label>
               <div className="idea-media-upload">
-                <label
-                  className="idea-media-dropzone"
-                  onDragOver={event => event.preventDefault()}
-                  onDrop={event => {
-                    event.preventDefault()
-                    addIdeaMedia(event.dataTransfer.files)
-                  }}
-                >
-                  <Icon name="paperclip" size={18} />
-                  <span><strong>Add images or videos</strong><small>Drop files here or choose from your device · up to {IDEA_MEDIA_MAX_FILES} files, 25 MB each</small></span>
-                  <input
-                    type="file"
-                    multiple
-                    accept={IDEA_MEDIA_MIME_TYPES.join(',')}
-                    aria-label="Add images or videos to this idea"
-                    disabled={postingIdea || !!preview}
-                    onChange={event => {
-                      if (event.currentTarget.files) addIdeaMedia(event.currentTarget.files)
-                      event.currentTarget.value = ''
-                    }}
-                  />
-                </label>
                 {ideaMediaError && <p className="idea-media-error" role="alert">{ideaMediaError}</p>}
                 {ideaMediaFiles.length > 0 && (
                   <div className="idea-media-pending" aria-label="Selected idea attachments">
