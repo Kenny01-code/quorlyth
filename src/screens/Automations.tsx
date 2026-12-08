@@ -1384,7 +1384,7 @@ function AutomationWorkspace() {
         <div className="wa-ai-architect-actions">
           <div className="wa-ai-build-options">
             <button type="button" className="btn p" onClick={() => void buildWorkflowWithAI()} disabled={aiBuildStatus === 'generating' || aiBuildStatus === 'filling' || !aiFields.length}>
-              <QuorlythGlyph name="idea" size={15} />{aiBuildStatus === 'generating' || aiBuildStatus === 'filling' ? 'Building your automation…' : aiTargetWorkflowId ? 'Build my changes' : 'Build one workflow'}
+              <QuorlythGlyph name="idea" size={15} />{aiBuildStatus === 'generating' || aiBuildStatus === 'filling' ? 'Building your automation…' : aiTargetWorkflowId ? 'Build my changes' : 'Build my automation'}
             </button>
             <button type="button" className="btn wa-ai-batch-button" onClick={() => void buildAutomationSetWithAI()} disabled={aiBuildStatus === 'generating' || aiBuildStatus === 'filling'}>
               <QuorlythGlyph name="timeline" size={15} />Build automation set
