@@ -334,3 +334,15 @@
 .chat-media-gallery__voice .chat-voice-player{max-width:420px}
 @media(max-width:540px){.chat-media-recording-panel{padding:11px}.chat-media-recording-actions{justify-content:stretch}.chat-media-recording-actions button{flex:1}.chat-media-pending-item.is-voice{flex-wrap:wrap}.chat-media-pending-item.is-voice .chat-voice-player{flex-basis:100%}.chat-voice-player__time{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.chat-media-recording-wave i{animation:none}.chat-media-mic,.chat-media-symbol{transition:none}}
+
+
+/* Discussion reply uses the same inline plus/mic composer as Messages. */
+.discussion-reply-input-row{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;gap:6px;padding:7px;border:1px solid rgba(62,46,34,.14);border-radius:14px;background:#fffaf3}
+.discussion-reply-input-row .chat-media-composer.is-inline,.discussion-reply-input-row .chat-media-actions{display:contents!important}
+.discussion-reply-input-row .chat-media-menu-root{grid-column:1;grid-row:1}
+.discussion-reply-input-row .chat-media-mic{grid-column:3;grid-row:1;width:36px;height:36px;flex-basis:36px;border-color:rgba(184,77,39,.24);background:#f7e8da;color:#a44b28}
+.discussion-reply-input-row textarea{grid-column:2;grid-row:1;width:100%;min-width:0;min-height:58px!important;max-height:180px;resize:vertical;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:8px 5px!important;color:#30251f!important;font:inherit;font-size:12px}
+.discussion-reply-input-row textarea::placeholder{color:#9b8d7f}
+.discussion-reply-input-row .chat-media-pending,.discussion-reply-input-row .chat-media-recording-panel,.discussion-reply-input-row .chat-media-issue{grid-column:1/-1;grid-row:2}
+.discussion-reply-field{display:grid;gap:7px}
+@media(max-width:540px){.discussion-reply-input-row{grid-template-columns:34px minmax(0,1fr) 34px;gap:4px;padding:6px}.discussion-reply-input-row .chat-media-mic{width:34px;height:34px;flex-basis:34px}}
