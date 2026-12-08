@@ -23,8 +23,8 @@ test('landing copy is fixed and the editorial reveal respects reduced motion', a
   assert.match(styles, /prefers-reduced-motion:reduce[\s\S]*?\.qth-editorial-word/)
 })
 
-test('the automation builder is natural-language first and keeps advanced controls optional', async () => {
-  const [automations, canvas, runtime, worker, migration, automationCore, architecture] = await Promise.all([
+test('the automation builder starts with a guided setup and keeps execution under user control', async () => {
+  const [automations, canvas, runtime, worker, migration, automationCore, architecture, guided] = await Promise.all([
     source('src/screens/Automations.tsx'),
     source('src/components/WorkflowCanvas.tsx'),
     source('src/components/AutomationRuntime.tsx'),
@@ -32,11 +32,16 @@ test('the automation builder is natural-language first and keeps advanced contro
     source('supabase/migrations/20261105111008_persistent_automation_worker.sql'),
     source('src/lib/automation.ts'),
     source('src/screens/Architecture.tsx'),
+    source('src/components/AutomationGuidedBuilder.tsx'),
   ])
 
-  assert.match(automations, /Describe the work\. I’ll build the automation\./)
-  assert.match(automations, /<details className="wa-ai-advanced">/)
-  assert.match(automations, /Build my automation/)
+  assert.match(automations, /Build with QuorlythBot/)
+  assert.match(automations, /Create automation/)
+  assert.match(automations, /<AutomationGuidedBuilder/)
+  assert.match(guided, /What should Quorlyth do\?/)
+  assert.match(guided, /LIVE WORKFLOW PREVIEW/)
+  assert.match(guided, /Build with QuorlythBot/)
+  assert.doesNotMatch(automations, /<details className="wa-ai-advanced">/)
   assert.match(automations, /Nothing starts running until you turn it on/)
   assert.match(automations, /usedSafeNotificationFallback/)
   assert.match(automations, /Choose a workspace in Automation advanced options/)
@@ -75,7 +80,7 @@ test('automation setup explains the describe-review-activate journey before the 
   assert.match(automations, /Describe/)
   assert.match(automations, /Review/)
   assert.match(automations, /Activate/)
-  assert.match(automations, /Deadline alerts/)
+  assert.match(automations, /Object\.entries\(TRIGGER_INFO\)/)
   assert.match(styles, /\.wa-plain-guide-steps/)
   assert.match(styles, /\.wa-connected-services-list/)
 })
