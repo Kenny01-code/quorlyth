@@ -2220,14 +2220,17 @@ function WorkspaceProjectView() {
           {commentReplyTo && <div className="chip qth-discussion-replying">Replying to {a.nm(projectComments.find(comment => comment.id === commentReplyTo)?.authorId || '')}<button type="button" className="lk" onClick={() => setCommentReplyTo(null)}>Cancel</button></div>}
           {canContribute && <form className="sw-comment-form" onSubmit={postComment} style={{ marginTop: 'auto' }}>
             <div className="sw-field"><span>Message the team</span><div className="sw-comment-editor">
-              <textarea ref={commentInput} value={commentText} onChange={e=>updateCommentDraft(e.target.value, e.currentTarget.selectionStart)} onKeyDown={event => {
-                if (event.key === 'Escape' && mentionQuery) { event.preventDefault(); setMentionQuery(null); return }
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault()
-                  if (mentionQuery && mentionCandidates.length) { insertWorkspaceMention(mentionCandidates[0].userId); return }
-                  event.currentTarget.form?.requestSubmit()
-                }
-              }} maxLength={3000} rows={discussionMode === 'expanded' ? 3 : 2} placeholder="Message the team. Type @ to tag someone or @everyone." aria-label="Message the project team." />
+              <div className="sw-comment-input-row">
+                <ChatMediaComposer key={id} files={commentFiles} onFilesChange={setCommentFiles} captions={commentFileCaptions} onCaptionsChange={setCommentFileCaptions} voiceNote={commentVoiceNote} onVoiceNoteChange={setCommentVoiceNote} disabled={busy==='comment'} inline />
+                <textarea ref={commentInput} value={commentText} onChange={e=>updateCommentDraft(e.target.value, e.currentTarget.selectionStart)} onKeyDown={event => {
+                  if (event.key === 'Escape' && mentionQuery) { event.preventDefault(); setMentionQuery(null); return }
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault()
+                    if (mentionQuery && mentionCandidates.length) { insertWorkspaceMention(mentionCandidates[0].userId); return }
+                    event.currentTarget.form?.requestSubmit()
+                  }
+                }} maxLength={3000} rows={discussionMode === 'expanded' ? 3 : 2} placeholder="Message the team. Type @ to tag someone or @everyone." aria-label="Message the project team." />
+              </div>
               <LinkPreviewList text={commentText} compact />
               {mentionQuery && mentionCandidates.length > 0 && <div className="sw-mention-menu" role="listbox" aria-label="Mention a teammate">
                 {mentionCandidates.map(person => <button key={person.userId} type="button" role="option" aria-selected="false" onMouseDown={event => event.preventDefault()} onClick={() => insertWorkspaceMention(person.userId)}>
@@ -2248,7 +2251,6 @@ function WorkspaceProjectView() {
                 {pollOptions.length<6&&<button type="button" className="sw-poll-add-option" onClick={()=>setPollOptions(current=>[...current,''])}>Add another option</button>}
                 <label className="sw-poll-multiple"><input type="checkbox" checked={pollAllowMultiple} onChange={event=>setPollAllowMultiple(event.target.checked)}/><span>Allow multiple selections</span></label>
               </section>}
-              <ChatMediaComposer key={id} files={commentFiles} onFilesChange={setCommentFiles} captions={commentFileCaptions} onCaptionsChange={setCommentFileCaptions} voiceNote={commentVoiceNote} onVoiceNoteChange={setCommentVoiceNote} disabled={busy==='comment'} />
             </div></div>
             <div className="sw-comment-compose-footer"><span>{commentText.length}/3000</span><button className="btn p" type="submit" disabled={busy==='comment'||(!commentText.trim()&&!commentFiles.length&&!commentVoiceNote&&!pollComposerOpen)}><QuorlythGlyph name="send" size={14}/>{busy==='comment'?'Sending…':'Send'}</button></div>
           </form>}
