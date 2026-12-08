@@ -16,6 +16,7 @@ import {
   isSafeWorkflowWebhookUrl,
   newWorkflowId,
   normalizeWorkflowTrigger,
+  inferWorkflowTriggerFromRequest,
   workflowWithGraph,
   validateWorkflowGraph,
 } from './automation'
@@ -210,6 +211,7 @@ export function buildAutomationBatch(specs: AIWorkflowSpec[], context: Automatio
   const workflows = specs.map((spec, index) => {
     const trigger = normalizeWorkflowTrigger(spec.trigger)
     if (!trigger || !allowedTriggers.includes(trigger)) throw new Error('Workflow ' + (index + 1) + ' needs one supported Quorlyth event trigger. Check the prompt and generate the set again.')
+    if (trigger === 'manual' && inferWorkflowTriggerFromRequest(context.request) !== 'manual') throw new Error('A manual workflow can only be created when you explicitly ask for a manual or on-demand run.')
     const rawActions = Array.isArray(spec.actions) ? spec.actions : []
     if (!rawActions.length) throw new Error('“' + short(spec.name, 'Workflow ' + (index + 1), 100) + '” has no action steps.')
     if (rawActions.length > MAX_WORKFLOW_ACTIONS) throw new Error('Each workflow can contain at most ' + MAX_WORKFLOW_ACTIONS + ' action steps.')
