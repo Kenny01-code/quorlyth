@@ -37,6 +37,7 @@ test('automation set creation does not auto-activate or invent external endpoint
   assert.match(library, /exact Slack channel name in your description/)
   assert.match(library, /every email recipient in your description/)
   assert.match(library, /exact Linear issue identifier in your description/)
+  assert.match(library, /const path = String\(raw\.httpPath \|\| ''\)\.trim\(\)/)
   assert.match(library, /exact API path in your description/)
   assert.match(library, /A manual workflow can only be created/)
   assert.match(screen, /All external actions must remain drafts/)
