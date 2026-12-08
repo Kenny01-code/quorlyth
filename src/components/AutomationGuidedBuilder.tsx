@@ -29,6 +29,7 @@ export function AutomationGuidedBuilder({ open, projects, triggers, onClose, onB
   const [taskTitle, setTaskTitle] = useState('Follow up on the latest workspace update')
   const [taskDescription, setTaskDescription] = useState('Review the latest workspace activity and agree on the next action.')
   const [error, setError] = useState('')
+  const defaultProjectId = projects.length === 1 ? projects[0].id : ''
 
   useEffect(() => {
     if (!open) return
@@ -39,8 +40,8 @@ export function AutomationGuidedBuilder({ open, projects, triggers, onClose, onB
     setMessage('A quick update from the workspace. This announcement was prepared with Quorlyth Automations.')
     setTaskTitle('Follow up on the latest workspace update')
     setTaskDescription('Review the latest workspace activity and agree on the next action.')
-    setProjectId(projects.length === 1 ? projects[0].id : '')
-  }, [open, projects])
+    setProjectId(defaultProjectId)
+  }, [open, defaultProjectId])
 
   useEffect(() => {
     if (!open) return
