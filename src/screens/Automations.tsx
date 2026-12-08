@@ -850,7 +850,7 @@ function AutomationWorkspace() {
             return { id, type, title: String(raw.title || ACTION_INFO.http_request.title).trim().slice(0,100), connectionId, httpMethod: method as WorkflowAction['httpMethod'], httpPath: path, httpBody }
           }
           if (type === 'send_team_message') {
-            const projectId = String(raw.projectId || (projectOptions.length === 1 ? projectOptions[0].id : '')).trim()
+            const projectId = String(projectChoice || raw.projectId || (projectOptions.length === 1 ? projectOptions[0].id : '')).trim()
             if (!projectOptions.some(project => project.id === projectId)) throw new Error('Choose the exact project to receive this team message.')
             const message = String(raw.message || '{{workflow.name}}: {{event.title}}').trim().slice(0,320)
             if (!message) throw new Error('Write the message for the project team.')
