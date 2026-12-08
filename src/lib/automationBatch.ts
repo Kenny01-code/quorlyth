@@ -141,6 +141,7 @@ function buildAction(raw: NonNullable<AIWorkflowSpec['actions']>[number], contex
       const nativeChannel = String(raw.nativeChannel || '').trim()
       const message = short(raw.message, '{{event.title}}', 4000)
       if (!nativeChannel) throw new Error('Quorlyth needs the exact Slack channel name.')
+      if (!context.request.toLocaleLowerCase().includes(nativeChannel.toLocaleLowerCase())) throw new Error('Include the exact Slack channel name in your description so Quorlyth does not guess where to send the message.')
       return { id, type, title: short(raw.title, 'Send a Slack message', 100), connectionId, nativeAction: 'slack_message', nativeChannel, message }
     }
     if (nativeAction === 'gmail_email') {
@@ -150,6 +151,7 @@ function buildAction(raw: NonNullable<AIWorkflowSpec['actions']>[number], contex
       const emailBody = String(raw.emailBody || '').trim()
       const recipients = emailTo.split(/[;,\n]+/).map(value => value.trim()).filter(Boolean)
       if (!recipients.length || recipients.length > 20 || recipients.some(value => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))) throw new Error('Add between 1 and 20 real email recipients before generating the workflow.')
+      if (recipients.some(recipient => !context.request.toLocaleLowerCase().includes(recipient.toLocaleLowerCase()))) throw new Error('Include every email recipient in your description so Quorlyth does not invent who receives the email.')
       if (!emailSubject || !emailBody) throw new Error('Quorlyth needs an email subject and message before creating a Gmail action.')
       return { id, type, title: short(raw.title, 'Send an email with Gmail', 100), connectionId, nativeAction: 'gmail_email', emailTo, emailSubject: emailSubject.slice(0, 250), emailBody: emailBody.slice(0, 20000) }
     }
@@ -166,6 +168,7 @@ function buildAction(raw: NonNullable<AIWorkflowSpec['actions']>[number], contex
         }
       }
       const linearIssueId = String(raw.linearIssueId || '').trim().slice(0, 100)
+      if (nativeAction === 'linear_update_issue' && (!linearIssueId || !context.request.toLocaleLowerCase().includes(linearIssueId.toLocaleLowerCase()))) throw new Error('Include the exact Linear issue identifier in your description before asking Quorlyth to update it.')
       const linearIssueTitle = String(raw.linearIssueTitle || '').trim().slice(0, 250)
       const linearIssueDescription = String(raw.linearIssueDescription || '').trim().slice(0, 12000)
       if (!linearIssueId || (!linearIssueTitle && !linearIssueDescription)) throw new Error('A Linear update needs a real issue identifier and a new title or description.')
@@ -176,6 +179,7 @@ function buildAction(raw: NonNullable<AIWorkflowSpec['actions']>[number], contex
     if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) throw new Error('Choose a supported API request method.')
     const path = String(raw.httpPath || '/').trim()
     if (!path.startsWith('/') || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) throw new Error('Use a path on the connected API service, not another website.')
+    if (!context.request.includes(path)) throw new Error('Include the exact API path in your description. Quorlyth will not guess an external API endpoint.')
     const httpBody = String(raw.httpBody || '').trim()
     if (httpBody && ['POST', 'PUT', 'PATCH'].includes(method)) {
       try { JSON.parse(httpBody) } catch { throw new Error('Quorlyth returned an invalid JSON API request body. Edit the request or try again.') }
