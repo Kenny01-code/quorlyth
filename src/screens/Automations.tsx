@@ -1105,7 +1105,7 @@ function AutomationWorkspace() {
           'Use only the exact supported trigger IDs and action IDs supplied in this prompt. Never invent a trigger, account, connection ID, workspace, endpoint, recipient or permission.',
           'Use http_request only with an exact saved API connection. Use webhook only if the exact endpoint string appears in user_request.',
           'Do not create a social publishing action unless the exact connected publishing account and post content are available. Instagram and Pinterest require a valid public HTTPS image URL; Pinterest requires one of that account’s board IDs.',
-          'Do not fabricate email recipients, Slack channel names, Linear issue identifiers or project IDs. If required details are missing, omit that external action and add a notify action explaining which setup is needed.',
+          'Do not fabricate email recipients, Slack channel names, Linear issue identifiers, API paths, project IDs or webhook endpoints. Gmail recipients, Slack channel names, Linear update issue identifiers and custom API paths must appear explicitly in user_request. If required details are missing, omit that external action and add a notify action explaining exactly what the user needs to supply.',
           'No workflow may be activated or executed while being generated. All generated workflows are drafts.',
           'Each workflow must have one supported trigger and at least one action. Add condition only when it can be evaluated from the supplied event fields.',
           'Use event placeholders where helpful: {{event.title}}, {{event.body}}, {{event.summary}}, {{event.deadline}}, {{event.deadlineAt}}, {{event.entityType}}, {{workflow.name}}.',
