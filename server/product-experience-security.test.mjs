@@ -46,6 +46,7 @@ test('the automation builder starts with a guided setup and keeps execution unde
   assert.match(automations, /usedSafeNotificationFallback/)
   assert.match(automations, /Choose a workspace in Automation advanced options/)
   assert.doesNotMatch(automations, /aiProjectChoice \|\| raw\.projectId/)
+  assert.match(automations, /String\(projectChoice \|\| raw\.projectId/)
   assert.match(automations, /Run sample test/)
   assert.match(automations, /does not wait for or simulate a real project deadline/)
   assert.match(automations, /window\.confirm\(/)
