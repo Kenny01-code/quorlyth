@@ -270,8 +270,12 @@ function Inner() {
           </div>
         </div>
         {opts.length > 0 && <div style={{ marginTop: 18 }}><p className="dim" style={{ marginBottom: 8 }}>Options</p>{opts.map((o, k) => <div key={k} className="row" style={{ alignItems: 'flex-start' }}><div className="t"><p className="dim">{o.label}</p><p className="q-writeup" style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{o.text}</p></div><button className="btn" style={{ padding: '8px 16px' }} onClick={() => { setDraft(o.text); setHt([]) }}>Use this</button></div>)}</div>}
-        <label className="field"><span style={{ display: 'flex', justifyContent: 'space-between' }}><span>Your post</span><span className="dim" style={{ color: draft.length > lim ? '#fff' : undefined, fontWeight: draft.length > lim ? 500 : undefined }}>{draft.length} / {lim}</span></span>
-          <textarea ref={ta} value={draft} onChange={e => setDraft(e.target.value)} style={{ minHeight: 170 }} placeholder="Write a post, or let QuorlythBot draft one" /></label>
+        <label className="field q-promo-post-field"><span style={{ display: 'flex', justifyContent: 'space-between' }}><span>Your post</span><span className="dim" style={{ color: draft.length > lim ? '#fff' : undefined, fontWeight: draft.length > lim ? 500 : undefined }}>{draft.length} / {lim}</span></span>
+          <div className="q-promo-post-input">
+            <textarea ref={ta} value={draft} onChange={e => setDraft(e.target.value)} style={{ minHeight: 170 }} placeholder="Write a post, or let QuorlythBot draft one" />
+            <button type="button" className="q-promo-post-attach" onClick={() => postMediaInput.current?.click()} disabled={preparingPost} aria-label="Attach images or videos" title="Attach images or videos"><Icon name="plus" size={17} /><Icon name="paperclip" size={14} /></button>
+          </div>
+        </label>
         <div className="q-promo-media-picker">
           <input ref={postMediaInput} type="file" accept="image/*,video/*" multiple hidden onChange={event => {
             const selectedFiles = Array.from(event.currentTarget.files || [])
@@ -283,8 +287,7 @@ function Inner() {
             setPostMediaFiles(current => [...current, ...accepted.filter(file => file.size > 0 && file.size <= 25 * 1024 * 1024)].slice(0, 8))
             event.currentTarget.value = ''
           }} />
-          <button type="button" className="chip" onClick={() => postMediaInput.current?.click()} disabled={preparingPost}><Icon name="image-plus" size={15} />Add images or videos</button>
-          <span className="dim">Up to 8 files · 25 MB each</span>
+          <span className="dim q-promo-media-hint">Images and videos · Up to 8 files · 25 MB each</span>
           {!!postMediaPreviews.length && <div className="q-promo-media-grid">
             {postMediaPreviews.map(({ file, url }, index) => <div className="q-promo-media-card" key={file.name + ':' + file.lastModified + ':' + index}>
               {file.type.startsWith('video/') ? <video src={url} controls preload="metadata" /> : <img src={url} alt={file.name} />}
