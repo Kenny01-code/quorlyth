@@ -7,6 +7,7 @@ import { Head } from '../components/ui'
 import { QuorlythGlyph } from '../components/QuorlythGlyph'
 import { SocialBrandIcon } from '../components/SocialBrandIcon'
 import { WorkflowMap } from '../components/WorkflowMap'
+import { AutomationGuidedBuilder } from '../components/AutomationGuidedBuilder'
 import { WorkflowCanvas } from '../components/WorkflowCanvas'
 import { AutomationConnections } from '../components/AutomationConnections'
 import { automationConnectionRequest } from '../lib/automationConnections'
@@ -209,6 +210,7 @@ function AutomationWorkspace() {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [aiPrompt, setAiPrompt] = useState('')
+  const [guidedBuilderOpen, setGuidedBuilderOpen] = useState(false)
   const [aiTargetWorkflowId, setAiTargetWorkflowId] = useState('')
   const [aiFields, setAiFields] = useState<AIField[]>(['identity', 'trigger', 'condition', 'actions'])
   const [aiProjectChoice, setAiProjectChoice] = useState('')
@@ -593,13 +595,14 @@ function AutomationWorkspace() {
     }
   }
 
-  async function buildWorkflowWithAI() {
+  async function buildWorkflowWithAI(requestOverride?: string, projectChoiceOverride?: string) {
+    const projectChoice = projectChoiceOverride ?? aiProjectChoice
     if (!app.backend || !userId) return setError('Sign in before asking QuorlythBot to build an automation.')
     if (!aiFields.length) return setError('Select at least one workflow field for QuorlythBot to build.')
     const existing = aiTargetWorkflowId ? workflows.find(workflow => workflow.id === aiTargetWorkflowId) || null : null
     if (aiTargetWorkflowId && !existing) return setError('That workflow is no longer available. Refresh and choose it again.')
     const base = existing || freshWorkflow(userId)
-    const userRequest = aiPrompt.trim() || (existing
+    const userRequest = requestOverride?.trim() || aiPrompt.trim() || (existing
       ? 'Improve this workflow using your recommended defaults while preserving the current purpose.'
       : 'Recommend the most useful automation for my Quorlyth workspace and configure it with safe defaults.')
     const availableTriggers = Object.entries(TRIGGER_INFO).map(([id, item]) => ({ id, title: item.title, description: item.description }))
@@ -647,7 +650,7 @@ function AutomationWorkspace() {
           actions: existing.actions,
         } : null,
         fields_allowed_to_change: fieldsToChange,
-        current_project_choice: aiProjectChoice || '',
+        current_project_choice: projectChoice || '',
         available_workspaces: projectOptions,
         supported_triggers: availableTriggers,
         supported_actions: availableActions,
@@ -762,7 +765,7 @@ function AutomationWorkspace() {
           const type = raw.type as WorkflowActionType
           const id = newWorkflowId()
           if (type === 'create_task') {
-            const requestedProject = String(aiProjectChoice || (projectOptions.length === 1 ? projectOptions[0].id : '')).trim()
+            const requestedProject = String(projectChoice || (projectOptions.length === 1 ? projectOptions[0].id : '')).trim()
             const projectId = projectOptions.find(project => project.id === requestedProject)?.id
             if (!projectId) {
               usedSafeNotificationFallback = true
@@ -1130,10 +1133,24 @@ function AutomationWorkspace() {
 
   return (
     <div className="wa-screen">
-      <Head kicker="WORKFLOW AUTOMATION" title="Make work move on its own." right={<button className="btn p" type="button" onClick={() => document.getElementById('wa-ai-prompt')?.focus()}><QuorlythGlyph name="idea" size={15} />Build with QuorlythBot</button>} />
+      <Head kicker="WORKFLOW AUTOMATION" title="Make work move on its own." right={<div className="wa-head-actions"><button className="btn" type="button" onClick={() => setGuidedBuilderOpen(true)}><QuorlythGlyph name="idea" size={15} />Build with QuorlythBot</button><button className="btn p" type="button" onClick={() => beginNew()}><QuorlythGlyph name="add" size={15} />Create automation</button></div>} />
+      <AutomationGuidedBuilder
+        open={guidedBuilderOpen}
+        projects={manageableProjects.map(project => ({ id: project.id, title: project.title }))}
+        triggers={Object.entries(TRIGGER_INFO).map(([value, item]) => ({ value: value as WorkflowTrigger, label: item.title, description: item.description }))}
+        onClose={() => setGuidedBuilderOpen(false)}
+        onBuild={(prompt, projectId) => {
+          setAiPrompt(prompt)
+          setAiProjectChoice(projectId)
+          setAiTargetWorkflowId('')
+          setAiFields(['identity', 'trigger', 'condition', 'actions'])
+          setGuidedBuilderOpen(false)
+          void buildWorkflowWithAI(prompt, projectId)
+        }}
+      />
 
       <section className="wa-hero glass pad">
-        <div className="wa-hero-copy"><span className="wa-hero-kicker"><QuorlythGlyph name="brand" size={14} />A little less busywork</span><h3>Tell Quorlyth what to do.<br /><span>Let it handle the repeatable work.</span></h3><p>Turn everyday events into useful notifications and follow-up tasks. Describe the result you want, review the automation QuorlythBot prepares, and choose when it should start.</p><div className="wa-hero-actions"><button className="btn p" type="button" onClick={() => document.getElementById('wa-ai-prompt')?.focus()}><QuorlythGlyph name="idea" size={15} />Describe an automation</button><button className="btn" type="button" onClick={() => setTab('runs')}><QuorlythGlyph name="progress" size={15} />View run history</button></div></div>
+        <div className="wa-hero-copy"><span className="wa-hero-kicker"><QuorlythGlyph name="brand" size={14} />A little less busywork</span><h3>Tell Quorlyth what to do.<br /><span>Let it handle the repeatable work.</span></h3><p>Choose the event, destination and outcome. QuorlythBot assembles the workflow, then gives you a draft to inspect before anything runs.</p><div className="wa-hero-actions"><button className="btn p" type="button" onClick={() => setGuidedBuilderOpen(true)}><QuorlythGlyph name="idea" size={15} />Build with QuorlythBot</button><button className="btn" type="button" onClick={() => beginNew()}><QuorlythGlyph name="add" size={15} />Create manually</button><button className="btn" type="button" onClick={() => setTab('runs')}><QuorlythGlyph name="progress" size={15} />Run history</button></div></div>
         <div className="wa-hero-visual" aria-label="Example workflow: idea submitted, filter, create review task">
           <div className="wa-float-label wa-label-trigger">TRIGGER</div>
           <div className="wa-preview-node"><span className="wa-preview-node-icon"><QuorlythGlyph name="idea" size={17} /></span><div><small>WHEN THIS HAPPENS</small><strong>New idea submitted</strong></div><QuorlythGlyph name="check" size={14} /></div>
@@ -1181,69 +1198,12 @@ function AutomationWorkspace() {
         <AutomationConnections onChange={setApiConnections} />
         <p className="wa-connected-services-note"><b>Capability boundary:</b> Quorlyth can prepare posts for the exact connected account you select. Background publishing stays disabled until the isolated preview worker is deployed; this protects the shared live backend. Instagram and Pinterest need a public HTTPS image URL, and Pinterest also needs a board.</p>
       </section>
-      <section className="wa-ai-architect glass pad" aria-labelledby="wa-ai-architect-title">
-        <div className="wa-ai-architect-head">
-          <span className="wa-ai-architect-mark"><QuorlythGlyph name="brand" size={20} /></span>
-          <div>
-            <p className="wa-eyebrow">QUORLYTHBOT · AUTOMATION ARCHITECT</p>
-            <h3 id="wa-ai-architect-title">Describe the work. I’ll build the automation.</h3>
-            <p>No trigger menus or canvas knowledge needed. Tell Quorlyth what should happen, review the plan it creates, then decide when to turn it on.</p>
-          </div>
+      <section className="wa-bot-entry" aria-label="Guided automation creation">
+        <div className="wa-bot-entry-copy">
+          <span className="wa-bot-entry-mark">Q</span>
+          <div><strong>Build a workflow without starting from a blank canvas.</strong><p>Choose a trigger, action and workspace. QuorlythBot handles the workflow structure and prepares a draft for your review.</p></div>
         </div>
-        <label className="wa-ai-prompt-label">
-          <span>What should happen automatically?</span>
-          <textarea id="wa-ai-prompt" value={aiPrompt} onChange={event => setAiPrompt(event.target.value)} rows={4} maxLength={1800} placeholder="Example: When a member shares an idea, let me know. If a teammate starts a task, notify the project lead. Keep me informed when evidence is approved." />
-        </label>
-        <div className="wa-ai-example-prompts" aria-label="Example automation requests">
-          <span>START WITH AN EXAMPLE</span>
-          <button type="button" onClick={() => setAiPrompt('When a project, unfinished task or milestone reaches its deadline, send me a notification with the item title and due date.')}>Deadline alerts</button>
-          <button type="button" onClick={() => setAiPrompt('When a new community idea is submitted, send me a notification, then create a review task in my selected workspace.')}>Idea review handoff</button>
-          <button type="button" onClick={() => setAiPrompt('When a workspace task is completed, notify me and create a follow-up task in my selected workspace.')}>Task follow-up</button>
-        </div>
-        <details className="wa-ai-advanced">
-          <summary>Advanced options <span>Optional · for more control</span></summary>
-          <div className="wa-ai-controls">
-            <label><span>Update an existing workflow</span>
-              <select value={aiTargetWorkflowId} onChange={event => setAiTargetWorkflowId(event.target.value)}>
-                <option value="">Create a new automation</option>
-                {orderedWorkflows.map(workflow => <option key={workflow.id} value={workflow.id}>{workflow.name}</option>)}
-              </select>
-            </label>
-            <label><span>Workspace for any tasks Quorlyth creates</span>
-              <select value={aiProjectChoice} onChange={event => setAiProjectChoice(event.target.value)}>
-                <option value="">No workspace selected · use a notification instead</option>
-                {manageableProjects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}
-              </select>
-            </label>
-            <label><span>Default publishing account</span>
-              <select value={aiSocialConnectionChoice} onChange={event => setAiSocialConnectionChoice(event.target.value)}>
-                <option value="">Choose a connected account…</option>
-                {publishableSocialConnections.map(connection => <option key={connection.connection_id} value={connection.connection_id}>{connection.provider === 'x' ? 'X' : connection.provider === 'linkedin' ? 'LinkedIn' : connection.provider === 'facebook' ? 'Facebook Page' : connection.provider === 'instagram' ? 'Instagram' : 'Pinterest'} · {connection.account_name || connection.username || 'Connected account'}</option>)}
-              </select>
-            </label>
-          </div>
-          <div className="wa-ai-field-choices">
-            <div><span>Fields Quorlyth may change</span><small>Uncheck anything you want preserved when editing an existing workflow.</small></div>
-            {AI_FIELDS.map(field => <label key={field.id}>
-              <input type="checkbox" checked={aiFields.includes(field.id)} onChange={event => setAiFields(current => event.target.checked ? [...current, field.id] : current.filter(value => value !== field.id))} />
-              <span>{field.label}</span>
-            </label>)}
-          </div>
-        </details>
-        <div className="wa-ai-architect-actions">
-          <button type="button" className="btn p" onClick={() => void buildWorkflowWithAI()} disabled={aiBuildStatus === 'generating' || aiBuildStatus === 'filling' || !aiFields.length}>
-            <QuorlythGlyph name="idea" size={15} />{aiBuildStatus === 'generating' || aiBuildStatus === 'filling' ? 'Building your automation…' : aiTargetWorkflowId ? 'Build my changes' : 'Build my automation'}
-          </button>
-          <span>Up to 128 action steps, 3 webhook calls and 3 social posts. Quorlyth builds the plan live. Review the complete draft before it can run. Nothing starts running until you turn it on. External publishing starts only after you review and activate it.</span>
-        </div>
-        {aiBuildStatus !== 'idle' && <div className={'wa-ai-build-status is-' + aiBuildStatus} role="status" aria-live="polite">
-          <div className="wa-ai-build-status-head"><span className="wa-ai-pulse" /><strong>{aiBuildStatus === 'ready' ? 'Workflow ready for review' : aiBuildStatus === 'error' ? 'Workflow build needs attention' : aiBuildMessage || 'Quorlyth is working'}</strong><span>{aiBuildStatus.toUpperCase()}</span></div>
-          <div className="wa-ai-build-steps">
-            {aiBuildSteps.map(step => <div key={step.id} className={'wa-ai-build-step is-' + step.status}><i>{step.status === 'done' ? '✓' : step.status === 'failed' ? '!' : step.status === 'running' ? '·' : ''}</i><span>{step.label}</span><small>{step.status === 'done' ? 'Complete' : step.status === 'failed' ? 'Needs attention' : step.status === 'running' ? 'Working' : 'Queued'}</small></div>)}
-          </div>
-          {aiBuildStatus === 'error' && <p className="wa-error" role="alert">{aiBuildMessage || 'QuorlythBot could not complete the workflow request. Check the AI provider configuration and try again.'}</p>}
-          {aiBuildStatus === 'ready' && <p className="wa-ai-ready-note">The workflow has been filled into the editable canvas below. Inspect every node and connection before saving or activating it.</p>}
-        </div>}
+        <button type="button" className="btn p" onClick={() => setGuidedBuilderOpen(true)}><QuorlythGlyph name="idea" size={15} />Open guided builder</button>
       </section>
 
       <div className="wa-stats">
