@@ -609,41 +609,12 @@
   border-color:rgba(249,115,22,.3) !important;
   box-shadow:inset 0 1px rgba(255,255,255,.075),0 26px 48px -34px #000 !important;
 }
-#root main#main .wa-screen .wa-workflow-symbol,
-#root main#main .wa-screen .wa-template-icon {
+#root main#main .wa-screen .wa-workflow-symbol {
   border:1px solid rgba(249,115,22,.22);
   border-radius:14px;
   background:rgba(249,115,22,.08);
   color:#ffb17b;
 }
-#root main#main .wa-screen .wa-template-section {
-  border:1px solid rgba(244,238,228,.13);
-  border-radius:23px;
-  background:linear-gradient(145deg,#29231e,#1d1915) !important;
-  color:#f4eee4;
-  box-shadow:inset 0 1px rgba(255,255,255,.055),0 25px 60px -48px #000;
-}
-#root main#main .wa-screen .wa-template-section::before {
-  background:
-    radial-gradient(ellipse 44% 62% at 100% 0%,rgba(249,115,22,.15),transparent 72%),
-    radial-gradient(ellipse 48% 55% at 0% 100%,rgba(217,119,85,.07),transparent 72%);
-  opacity:1;
-  animation:qpx-ambient 12s ease-in-out infinite alternate;
-}
-#root main#main .wa-screen .wa-template-section :is(h3,h4,p,strong,span,small) { color:inherit; }
-#root main#main .wa-screen .wa-template-card {
-  border:1px solid rgba(244,238,228,.14);
-  border-radius:16px;
-  background:rgba(255,255,255,.045);
-  box-shadow:inset 0 1px rgba(255,255,255,.045);
-  transition:transform .3s var(--qpx-ease),background .3s,border-color .3s;
-}
-#root main#main .wa-screen .wa-template-card:hover {
-  transform:translateY(-4px);
-  border-color:rgba(249,115,22,.36);
-  background:rgba(249,115,22,.06);
-}
-
 /* Shared composer details — premium affordances, same ergonomic rhythm */
 .chat-media-composer { gap:11px !important; }
 .chat-media-actions { gap:9px !important; }
@@ -941,7 +912,6 @@
   #root main#main .wa-screen .wa-hero::after,
   #root main#main .wa-screen .wa-ai-architect::before,
   #root main#main .wa-screen .wa-ai-architect-mark,
-  #root main#main .wa-screen .wa-template-section::before,
   #root main#main .wa-screen .wa-preview-node,
   #root main#main .wa-screen .wa-preview-connector::after,
   .chat-media-menu,.chat-media-recording-panel {
