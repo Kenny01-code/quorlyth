@@ -76,17 +76,18 @@ test('all connected account providers use their real inline brand SVGs', async (
 })
 
 test('Bot attachment previews live inside the composer above the text field', async () => {
-  const [bot, css] = await Promise.all([
+  const [bot, media, css] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
+    source('src/components/ChatMedia.tsx'),
     source('src/styles/bot-premium-chat.css'),
   ])
-  assert.match(bot, /ChatPendingAttachments files=\{pendingChatFiles\}/)
-  assert.match(bot, /URL\.createObjectURL\(file\)/)
-  assert.match(bot, /URL\.revokeObjectURL\(item\.url\)/)
-  assert.match(bot, /qbot-pending-attachment__preview/)
-  assert.match(bot, /<video className="qbot-pending-attachment__preview"/)
-  assert.match(css, /\.ast-in\.qbot-reference-composer-home:has\(\.qbot-pending-attachments\)/)
-  assert.match(css, /grid-column:1\/-1!important/)
+  assert.match(bot, /<ChatMediaComposer[\s\S]*?files=\{pendingChatFiles\}[\s\S]*?voiceNote=\{pendingVoiceNote\}/)
+  assert.match(bot, /onVoiceTyping=\{dictate\}/)
+  assert.match(media, /URL\.createObjectURL\(file\)/)
+  assert.match(media, /URL\.revokeObjectURL\(next\)/)
+  assert.match(media, /<video src=\{url\} controls preload="metadata"/)
+  assert.match(css, /\.ast-in\.qbot-reference-composer-home:has\(\.chat-media-pending\)/)
+  assert.match(css, /grid-area:1\/1\/2\/6!important/)
   assert.match(css, /grid-template-rows:auto minmax\(48px,auto\)!important/)
 })
 
