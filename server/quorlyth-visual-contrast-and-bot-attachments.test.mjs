@@ -38,35 +38,49 @@ test('Community milestone outcomes use ivory surfaces, black writeups and orange
 })
 
 test('QuorlythBot plus opens real attachments and preserves attachment metadata', async () => {
-  const [bot, types, backend, styles] = await Promise.all([
+  const [bot, media, types, backend, styles] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
+    source('src/components/ChatMedia.tsx'),
     source('src/lib/types.ts'),
     source('src/backend.ts'),
     source('src/styles/bot-premium-chat.css'),
   ])
-  assert.ok(bot.includes('aria-label="Add attachments"'))
-  assert.ok(bot.includes('attachmentPicker.current?.click()'))
+  assert.ok(bot.includes('aria-label="Add an attachment"') || media.includes('aria-label="Add an attachment"'))
+  assert.ok(bot.includes('ChatMediaComposer'))
+  assert.ok(media.includes('onClick={() => setMenuOpen(open => !open)}'))
   assert.ok(bot.includes('chatBackend.uploadChatFile(messageChatId!, file)'))
+  assert.ok(bot.includes("kind: 'voice' as const"))
+  assert.ok(bot.includes('durationMs: voiceNoteToAttach.durationMs'))
   assert.ok(bot.includes('ChatMessageAttachments attachments={m.attachments}'))
+  assert.ok(types.includes("kind?: 'file' | 'voice'"))
   assert.ok(types.includes('attachments?: ChatAttachment[]'))
   assert.ok(backend.includes('async uploadChatFile(contextId, file)'))
   assert.ok(backend.includes('async getChatFileUrl(path)'))
-  assert.ok(styles.includes('qbot-chat-attachment__preview'))
-  assert.ok(styles.includes('qbot-chat-attachment__video'))
+  assert.ok(media.includes('VoiceAudioPlayer'))
+  assert.ok(media.includes('MediaRecorder'))
+  assert.ok(styles.includes('.chat-media-symbol.chat-media-add'))
+  assert.ok(styles.includes('.chat-media-recording-panel'))
 })
 
 test('QuorlythBot keeps voice and mic icons distinct and removes the extra transcript layer', async () => {
-  const [bot, styles] = await Promise.all([
+  const [bot, media, styles] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
+    source('src/components/ChatMedia.tsx'),
     source('src/styles/bot-premium-chat.css'),
   ])
   assert.ok(bot.includes('qbot-compose-live'))
   assert.ok(bot.includes('<Icon name="voice" size={16} />'))
-  assert.ok(bot.includes('qbot-compose-mic'))
-  assert.ok(bot.includes('<Icon name="mic" size={16} />'))
+  assert.ok(bot.includes('onVoiceTyping={dictate}'))
+  assert.ok(media.includes('<Icon name="mic" size={17} />'))
+  assert.ok(media.includes('Pause'))
+  assert.ok(media.includes('Resume'))
+  assert.ok(media.includes('Discard'))
+  assert.ok(media.includes('VoiceAudioPlayer'))
+  assert.ok(bot.includes('recordingNote'))
   assert.ok(!bot.includes('className="qbot-activity-feed"'))
   assert.ok(styles.includes('.qbot-conversation.qbot-chat-surface > .ast-log'))
   assert.ok(styles.includes('qbot-assistant-byline'))
+  assert.ok(styles.includes('.chat-media-mic'))
 })
 
 test('community explorer keeps its animated companions while individual covers stay character-free', async () => {
