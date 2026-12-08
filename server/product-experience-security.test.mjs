@@ -42,7 +42,7 @@ test('the automation builder starts with a guided setup and keeps execution unde
   assert.match(guided, /LIVE WORKFLOW PREVIEW/)
   assert.match(guided, /Build with QuorlythBot/)
   assert.doesNotMatch(automations, /<details className="wa-ai-advanced">/)
-  assert.match(automations, /Nothing starts running until you turn it on/)
+  assert.match(automations, /Nothing runs in the background until you activate it/)
   assert.match(automations, /usedSafeNotificationFallback/)
   assert.match(automations, /Choose a workspace in Automation advanced options/)
   assert.doesNotMatch(automations, /aiProjectChoice \|\| raw\.projectId/)
