@@ -2409,13 +2409,10 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
       setRecordingNote(false)
       robot.current?.listen(false)
       const transcript = dictationText.current.trim()
-      if (transcript && !busy) {
-        setStatus('Sending voice note')
-        setInput('')
-        void send(transcript)
-      } else if (transcript) {
+      if (transcript) {
         setInput(transcript)
-        a.toast('QuorlythBot is busy. Your voice note is ready in the composer.')
+        setStatus('Voice typing ready')
+        a.toast('Speech added to your message. Review it before sending.')
       } else {
         setStatus('Online')
       }
