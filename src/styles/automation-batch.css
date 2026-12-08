@@ -277,3 +277,41 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* A deliberate split between single-flow creation and multi-flow orchestration. */
+.wa-ai-build-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.wa-ai-build-options .wa-ai-batch-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  color: #f5e9dc;
+  border: 1px solid rgba(249, 115, 22, .48);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(249,115,22,.2), rgba(249,115,22,.08));
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 5px 18px rgba(0,0,0,.16);
+  font-size: 11px;
+  font-weight: 700;
+  transition: transform .2s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.wa-ai-build-options .wa-ai-batch-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(249,115,22,.85);
+  background: linear-gradient(135deg, rgba(249,115,22,.3), rgba(249,115,22,.12));
+  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 10px 24px rgba(0,0,0,.2);
+}
+.wa-ai-build-options .wa-ai-batch-button:focus-visible {
+  outline: 2px solid #fb923c;
+  outline-offset: 3px;
+}
+.wa-ai-build-options .wa-ai-batch-button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 760px) {
+  .wa-ai-build-options { display: grid; grid-template-columns: 1fr; width: 100%; }
+}
