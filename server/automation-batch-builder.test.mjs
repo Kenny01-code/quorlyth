@@ -12,7 +12,7 @@ test('automation set builder separates many workflows from long action chains', 
   assert.match(library, /MAX_AUTOMATION_BATCH_WORKFLOWS = 12/)
   assert.match(library, /MAX_AUTOMATION_BATCH_ACTIONS = 100/)
   assert.match(library, /export function buildAutomationBatch\(specs: AIWorkflowSpec\[\]/)
-  assert.match(library, /Split distinct start events into separate workflows/)
+  assert.match(screen, /Split distinct start events into separate workflows/)
   assert.match(library, /validateWorkflowGraph\(draft\)/)
   assert.match(library, /inferWorkflowTriggerFromRequest\(context\.request\)/)
 
