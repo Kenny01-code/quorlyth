@@ -85,7 +85,7 @@ test('Bot attachment previews live inside the composer above the text field', as
   assert.match(bot, /onVoiceTyping=\{dictate\}/)
   assert.match(media, /URL\.createObjectURL\(file\)/)
   assert.match(media, /URL\.revokeObjectURL\(next\)/)
-  assert.match(media, /<video src=\{url\} controls preload="metadata"/)
+  assert.match(media, /<EvidencePreview url=\{url\} name=\{file\.name\} mimeType=\{file\.type\} compact \/>/)
   assert.match(css, /\.ast-in\.qbot-reference-composer-home:has\(\.chat-media-pending\)/)
   assert.match(css, /grid-area:1\/1\/2\/6!important/)
   assert.match(css, /grid-template-rows:auto minmax\(48px,auto\)!important/)
