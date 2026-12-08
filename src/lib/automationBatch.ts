@@ -177,9 +177,9 @@ function buildAction(raw: NonNullable<AIWorkflowSpec['actions']>[number], contex
     if (!connection || connection.source === 'oauth') throw new Error('Choose an exact saved API-key connection before adding a custom API action.')
     const method = String(raw.httpMethod || 'GET').toUpperCase()
     if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) throw new Error('Choose a supported API request method.')
-    const path = String(raw.httpPath || '/').trim()
+    const path = String(raw.httpPath || '').trim()
+    if (!path || !context.request.includes(path)) throw new Error('Include the exact API path in your description. Quorlyth will not guess an external API endpoint.')
     if (!path.startsWith('/') || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) throw new Error('Use a path on the connected API service, not another website.')
-    if (!context.request.includes(path)) throw new Error('Include the exact API path in your description. Quorlyth will not guess an external API endpoint.')
     const httpBody = String(raw.httpBody || '').trim()
     if (httpBody && ['POST', 'PUT', 'PATCH'].includes(method)) {
       try { JSON.parse(httpBody) } catch { throw new Error('Quorlyth returned an invalid JSON API request body. Edit the request or try again.') }
