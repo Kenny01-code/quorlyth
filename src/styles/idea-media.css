@@ -203,3 +203,16 @@
     margin-left: 29px;
   }
 }
+
+
+/* Keep idea media selection inside the writing surface, like the other Quorlyth composers. */
+.idea-details-composer{position:relative;min-width:0}
+.idea-details-composer textarea{box-sizing:border-box;width:100%;min-height:140px;padding:12px 13px 58px!important;border:1px solid rgba(33,26,23,.14)!important;border-radius:13px!important;background:#fff!important;color:#211a17!important;resize:vertical}
+.idea-details-composer textarea:focus{border-color:rgba(184,77,39,.58)!important;box-shadow:0 0 0 3px rgba(184,77,39,.1)!important;outline:none}
+.idea-details-composer textarea::placeholder{color:#9c8e80}
+.idea-media-file-input{display:none!important}
+.idea-media-attach{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;justify-content:center;gap:4px;width:39px;height:36px;border:1px solid rgba(184,77,39,.3);border-radius:10px;background:linear-gradient(145deg,rgba(249,115,22,.17),rgba(249,115,22,.07));color:#a94b25;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
+.idea-media-attach:hover:not(:disabled){border-color:rgba(184,77,39,.58);background:#f6e6d9;transform:translateY(-1px)}
+.idea-media-attach:disabled{opacity:.42;cursor:not-allowed}
+.idea-media-hint{margin:-5px 0 10px 2px;color:#827366;font-size:9px;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.idea-media-attach{transition:none}}
