@@ -253,7 +253,7 @@ export function ChatMediaComposer({ files, onFilesChange, voiceNote, onVoiceNote
           onClick={() => { setMenuQuery(''); setMenuOpen(open => !open) }}
           aria-label="Add an attachment"
           title="Add an attachment"
-          aria-haspopup="menu"
+          aria-haspopup="dialog"
           aria-expanded={menuOpen}
         ><Icon name="plus" size={18} />{pendingCount > 0 && <span className="chat-media-symbol-count">{pendingCount}</span>}</button>
         {menuOpen && <div className="chat-media-menu" role="dialog" aria-label="Add to your message">
