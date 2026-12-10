@@ -109,6 +109,18 @@
 .chat-media-recording-panel{border-radius:18px;border-color:rgba(249,115,22,.32);background:radial-gradient(ellipse at 0 0,rgba(249,115,22,.16),transparent 60%),linear-gradient(145deg,#27211b,#171411);box-shadow:0 18px 40px -28px rgba(0,0,0,.75),inset 0 1px rgba(255,255,255,.06)}
 .chat-media-issue{border-radius:11px}
 
+
+/* Natural writing rhythm: the field expands with its content and caps its own scroll area. */
+#ast #bot.qbot-ultra .ast-in.qbot-reference-composer-home>textarea,
+.chat-page .chat-compose-row textarea,
+.discussion-reply-input-row textarea,
+.sw-team-discussion .sw-comment-input-row textarea {
+  field-sizing: content;
+  resize: none !important;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
 @media(max-width:640px){
   .chat-media-menu{width:min(330px,calc(100vw - 28px));padding:12px;border-radius:18px}
   .chat-media-menu__grid{grid-template-columns:1fr}
