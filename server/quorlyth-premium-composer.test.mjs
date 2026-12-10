@@ -38,3 +38,16 @@ test('composer drop zones enforce the staged attachment limits and feed caption 
   assert.match(idea, /ComposerDropZone/)
   assert.match(workspace, /ComposerDropZone/)
 })
+
+test('idea and social publishing use the polished attachment controls', async () => {
+  const styles = await read('src/styles/composer-experience.css')
+  const promote = await read('src/screens/Promote.tsx')
+  const communities = await read('src/screens/Communities.tsx')
+
+  assert.match(styles, /idea-details-composer \.idea-media-attach/)
+  assert.match(styles, /q-promo-post-input \.q-promo-post-attach/)
+  assert.match(styles, /q-promo-post-input\.is-drop-active/)
+  assert.match(promote, /function addPostMedia/)
+  assert.match(promote, /addPostMedia\(event\.dataTransfer\.files\)/)
+  assert.match(communities, /onDrop=\{event => \{ event\.preventDefault\(\); addIdeaMedia\(event\.dataTransfer\.files\) \}\}/)
+})
