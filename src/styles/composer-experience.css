@@ -133,3 +133,126 @@
   .chat-media-menu{animation:none!important}
   .chat-media-symbol.chat-media-add,.chat-media-mic,.chat-media-pending-item,.composer-drop-zone{transition:none!important}
 }
+
+
+/* Idea creation and social publishing use the same tactile attachment language. */
+.idea-details-composer .idea-media-attach,
+.q-promo-post-input .q-promo-post-attach {
+  width:42px;
+  height:40px;
+  border:1px solid rgba(184,77,39,.26);
+  border-radius:14px;
+  background:linear-gradient(145deg,#fff5eb,#f1dcca);
+  color:#9f4825;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 10px 22px -18px rgba(78,43,23,.55);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .22s,background .22s,box-shadow .22s;
+}
+.idea-details-composer .idea-media-attach:hover:not(:disabled),
+.q-promo-post-input .q-promo-post-attach:hover:not(:disabled) {
+  transform:translateY(-2px);
+  border-color:rgba(184,77,39,.55);
+  background:linear-gradient(145deg,#fff8f1,#f3ddca);
+  box-shadow:inset 0 1px 0 #fff,0 13px 25px -16px rgba(115,55,27,.42);
+}
+.idea-details-composer .idea-media-attach:focus-visible,
+.q-promo-post-input .q-promo-post-attach:focus-visible {
+  outline:2px solid rgba(249,115,22,.8);
+  outline-offset:3px;
+}
+.idea-media-pending-item {
+  gap:7px;
+  padding:8px;
+  border-color:rgba(91,67,49,.13);
+  border-radius:14px;
+  background:linear-gradient(145deg,#fffefa,#f7f0e7);
+  box-shadow:0 10px 24px -21px rgba(61,39,22,.42),inset 0 1px 0 #fff;
+}
+.idea-media-pending-item img,
+.idea-media-pending-item video {
+  height:104px;
+  border-radius:9px;
+}
+.idea-media-pending-item button {
+  border-radius:9px;
+  background:#fffaf3;
+  color:#895137;
+}
+.idea-media-hint,
+.q-promo-media-hint {
+  color:#887665;
+  font-size:9px;
+  line-height:1.6;
+}
+
+/* Social post writing canvas: calm, spacious and drag-aware. */
+.q-promo-post-input {
+  overflow:visible;
+  border:1px solid rgba(91,67,49,.15);
+  border-radius:19px;
+  background:linear-gradient(145deg,#fffefa,#f8f1e8);
+  box-shadow:inset 0 1px 0 #fff,0 15px 36px -30px rgba(69,43,24,.42);
+  transition:border-color .22s,box-shadow .22s;
+}
+.q-promo-post-input:focus-within {
+  border-color:rgba(184,77,39,.4);
+  box-shadow:0 0 0 3px rgba(184,77,39,.075),inset 0 1px 0 #fff,0 18px 38px -28px rgba(69,43,24,.4);
+}
+.q-promo-post-input textarea {
+  min-height:190px!important;
+  padding:18px 18px 70px!important;
+  border:0!important;
+  border-radius:18px!important;
+  background:transparent!important;
+  color:#30241c!important;
+  font-size:13px!important;
+  line-height:1.8!important;
+  box-shadow:none!important;
+}
+.q-promo-post-input textarea::placeholder { color:#9a8b7d!important; }
+.q-promo-post-input.is-drop-active {
+  border-color:rgba(249,115,22,.82);
+  box-shadow:0 0 0 4px rgba(249,115,22,.1),0 18px 42px -26px rgba(150,70,35,.4);
+}
+.q-promo-post-input.is-drop-active:after {
+  content:"Drop photos or videos to attach";
+  position:absolute;
+  z-index:20;
+  inset:8px;
+  display:grid;
+  place-items:center;
+  border:1px dashed rgba(184,77,39,.58);
+  border-radius:14px;
+  background:rgba(255,249,241,.94);
+  color:#793d20;
+  font-size:12px;
+  font-weight:750;
+  pointer-events:none;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+.q-promo-post-input .q-promo-post-attach {
+  left:14px;
+  bottom:14px;
+}
+.q-promo-media-grid { gap:10px!important; }
+.q-promo-media-card {
+  overflow:hidden;
+  border-radius:15px!important;
+  box-shadow:0 12px 26px -22px rgba(61,39,22,.5);
+}
+.q-promo-media-card>div {
+  align-items:center;
+  padding:8px 9px!important;
+  background:#fffaf3!important;
+}
+.q-promo-media-card>div>span {
+  color:#4d3b2d!important;
+  font-size:9px!important;
+}
+.q-promo-media-card>div .chip {
+  border-radius:9px!important;
+}
+@media(max-width:640px) {
+  .q-promo-post-input textarea { min-height:170px!important; }
+  .q-promo-post-input.is-drop-active:after { font-size:10px; }
+}
