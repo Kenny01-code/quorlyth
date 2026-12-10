@@ -12,7 +12,7 @@ import { BotIcon as Icon } from './BotIcon'
 import { BotMessageContent } from './MessageContent'
 import { Orb, preloadOrbRenderer } from './Orb'
 import { Av } from '../components/ui'
-import { ChatAttachmentList, ChatMediaComposer } from '../components/ChatMedia'
+import { ChatAttachmentList, ChatMediaComposer, ComposerDropZone } from '../components/ChatMedia'
 import type { VoiceNoteDraft } from '../components/ChatMedia'
 import { useApp } from '../data/AppProvider'
 import { userFacingMutationError } from '../lib/userFacingErrors'
@@ -4534,7 +4534,12 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                 <div className={cn('bc', 'qbot-home-composer')}>
                   {slash.length > 0 && <div className="bsl">{slash.map((s, i) => <button key={s.id} className={cn('bsi', i === slashSel && 'on')} onClick={() => { setInput(''); if (s.id === 'find' || s.id === 'improve') setInput('/' + s.id + ' '); else skill(s.id) }}><Icon name={s.icon} size={16} /><b>/{s.id}</b><span className="dim">{s.d}</span></button>)}</div>}
                   {tour >= 0 && <div className="ast-q"><button className="chip on" onClick={() => { const steps = a.owner ? TOUR_OWNER : TOUR_MEMBER; setTour(tour + 1); step(steps, tour + 1) }}>Next</button><button className="chip" onClick={() => { setTour(-1); robot.current?.set('rest') }}>End tour</button></div>}
-                  <div className={cn('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home')}>
+                  <ComposerDropZone className={cn('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home')} files={pendingChatFiles} voiceNote={pendingVoiceNote} disabled={uploadingChatFiles || busy} onError={message => a.toast(message)} onFilesChange={next => {
+                      const added = next.filter(file => !pendingChatFiles.includes(file))
+                      const issue = chatAttachmentError(added, pendingChatFiles.length + (pendingVoiceNote ? 1 : 0))
+                      if (issue) a.toast(issue)
+                      else setPendingChatFiles(next)
+                    }}>
                     <ChatMediaComposer
                       files={pendingChatFiles}
                       onFilesChange={next => {
@@ -4554,7 +4559,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                       onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (slash.length) { const s = slash[slashSel] || slash[0]; setInput(''); if (s.id === 'find' || s.id === 'improve') setInput('/' + s.id + ' '); else skill(s.id) } else send() } }} />
                     <button className={cn('btn', 'qbot-compose-live', live && 'rec')} aria-label={live ? 'End Live Talk' : 'Start Live Talk'} title={live ? 'End Live Talk' : 'Start Live Talk'} onPointerEnter={() => { void preloadOrbRenderer().catch(() => undefined) }} onFocus={() => { void preloadOrbRenderer().catch(() => undefined) }} onClick={startLive}><Icon name="voice" size={16} /></button>
                     <button className="btn p qbot-compose-send" aria-label="Send" title={busy ? 'QuorlythBot is responding' : 'Send message'} disabled={busy || uploadingChatFiles || (!input.trim() && pendingChatFiles.length === 0 && !pendingVoiceNote)} onClick={() => send()}><Icon name="arrow-up" size={17} /></button>
-                  </div>
+                  </ComposerDropZone>
                   <p className="dim qbot-disclaimer">{uploadingChatFiles ? 'Uploading your files securely…' : 'QuorlythBot can make mistakes. Check important details.'}</p>
                 </div>
               )}
