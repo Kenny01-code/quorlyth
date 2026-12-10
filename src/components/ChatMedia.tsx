@@ -1,5 +1,5 @@
 import '../styles/chat-media.css'
-import { ChangeEvent, DragEvent as ReactDragEvent, ReactNode, useEffect, useRef, useState } from 'react'
+import { ChangeEvent, ClipboardEvent as ReactClipboardEvent, DragEvent as ReactDragEvent, ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../lib/Icon'
 import type { ChatAttachment as ChatAttachmentData } from '../lib/types'
@@ -263,11 +263,11 @@ export function ChatMediaComposer({ files, onFilesChange, voiceNote, onVoiceNote
           </div>
           <label className="chat-media-menu__search">
             <Icon name="search" size={15} />
-            <input type="search" value={menuQuery} onChange={event => setMenuQuery(event.target.value)} placeholder="Search attachments and tools…" aria-label="Search message tools" />
+            <input type="search" autoFocus value={menuQuery} onChange={event => setMenuQuery(event.target.value)} placeholder="Search attachments and tools…" aria-label="Search message tools" />
             <kbd>Esc</kbd>
           </label>
           <div className="chat-media-menu__grid" role="group" aria-label="Available message tools">
-            {visibleMenuItems.map(item => <button key={item.id} type="button" role="menuitem" disabled={disabled || (mediaLimitReached && item.action !== 'voice-typing')} onClick={() => selectComposerTool(item)}>
+            {visibleMenuItems.map(item => <button key={item.id} type="button" disabled={disabled || (mediaLimitReached && item.action !== 'voice-typing')} onClick={() => selectComposerTool(item)}>
               <span className={'chat-media-menu__tool-icon is-' + item.id}><Icon name={item.icon} size={17} /></span>
               <span className="chat-media-menu__tool-copy"><b>{item.label}</b><small>{item.description}</small></span>
               <Icon name="arrow-up-right" size={13} />
@@ -351,13 +351,8 @@ export function ComposerDropZone({
     const next = event.relatedTarget
     if (!(next instanceof Node) || !event.currentTarget.contains(next)) setDragging(false)
   }
-  function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
-    if (!carriesFiles(event)) return
-    event.preventDefault()
-    setDragging(false)
-    if (disabled) return
-    const incoming = Array.from(event.dataTransfer.files || [])
-    if (!incoming.length) return
+  function stageIncomingFiles(incoming: File[]) {
+    if (!incoming.length || disabled) return
     if (incoming.some(file => file.size <= 0)) {
       onError?.('One of the selected files is empty. Choose another file.')
       return
@@ -379,6 +374,20 @@ export function ComposerDropZone({
     onCaptionsChange?.([...captions, ...incoming.map(() => '')])
   }
 
+  function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
+    if (!carriesFiles(event)) return
+    event.preventDefault()
+    setDragging(false)
+    stageIncomingFiles(Array.from(event.dataTransfer.files || []))
+  }
+
+  function handlePaste(event: ReactClipboardEvent<HTMLDivElement>) {
+    const incoming = Array.from(event.clipboardData.files || [])
+    if (!incoming.length) return
+    event.preventDefault()
+    stageIncomingFiles(incoming)
+  }
+
   return <div
     className={'composer-drop-zone ' + className + (dragging ? ' is-drop-active' : '')}
     data-composer-dropzone
@@ -386,6 +395,7 @@ export function ComposerDropZone({
     onDragOver={handleDragOver}
     onDragLeave={handleDragLeave}
     onDrop={handleDrop}
+    onPaste={handlePaste}
   >
     {children}
   </div>
