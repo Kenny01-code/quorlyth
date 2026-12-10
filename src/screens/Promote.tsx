@@ -42,6 +42,7 @@ function Inner() {
   const [pubAttachments, setPubAttachments] = useState<ChatAttachment[]>([])
   const [postMediaFiles, setPostMediaFiles] = useState<File[]>([])
   const [postMediaPreviews, setPostMediaPreviews] = useState<Array<{ file: File; url: string }>>([])
+  const [mediaDragging, setMediaDragging] = useState(false)
   const postMediaInput = useRef<HTMLInputElement>(null)
   const [preparingPost, setPreparingPost] = useState(false)
   const [activeStep, setActiveStep] = useState<'content' | 'audience' | 'distribution' | 'review' | null>(null)
@@ -174,6 +175,19 @@ function Inner() {
     setHt(next); setDraft(d => syncTags(d, next)); setTagIn('')
   }
   const removeTag = (t: string) => { const next = ht.filter(x => x !== t); setHt(next); setDraft(d => syncTags(d, next)) }
+  function addPostMedia(files: FileList | File[]) {
+    const selectedFiles = Array.from(files)
+    if (!selectedFiles.length) return
+    const accepted = selectedFiles.filter(file => file.type.startsWith('image/') || file.type.startsWith('video/'))
+    if (accepted.length !== selectedFiles.length) a.toast('Only image and video files can be attached to a post.')
+    const oversized = accepted.filter(file => file.size > 25 * 1024 * 1024)
+    if (oversized.length) a.toast('Each image or video must be 25 MB or smaller.')
+    const valid = accepted.filter(file => file.size > 0 && file.size <= 25 * 1024 * 1024)
+    setPostMediaFiles(current => {
+      if (current.length + valid.length > 8) a.toast('A post can contain up to 8 images or videos.')
+      return [...current, ...valid].slice(0, 8)
+    })
+  }
   const insertEmoji = (e: string) => {
     const el = ta.current; const s = el?.selectionStart ?? draft.length, en = el?.selectionEnd ?? s
     const v = draft.slice(0, s) + e + draft.slice(en); setDraft(v)
@@ -271,20 +285,37 @@ function Inner() {
         </div>
         {opts.length > 0 && <div style={{ marginTop: 18 }}><p className="dim" style={{ marginBottom: 8 }}>Options</p>{opts.map((o, k) => <div key={k} className="row" style={{ alignItems: 'flex-start' }}><div className="t"><p className="dim">{o.label}</p><p className="q-writeup" style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{o.text}</p></div><button className="btn" style={{ padding: '8px 16px' }} onClick={() => { setDraft(o.text); setHt([]) }}>Use this</button></div>)}</div>}
         <label className="field q-promo-post-field"><span style={{ display: 'flex', justifyContent: 'space-between' }}><span>Your post</span><span className="dim" style={{ color: draft.length > lim ? '#fff' : undefined, fontWeight: draft.length > lim ? 500 : undefined }}>{draft.length} / {lim}</span></span>
-          <div className="q-promo-post-input">
+          <div
+            className={cn('q-promo-post-input', mediaDragging && 'is-drop-active')}
+            onDragEnter={event => {
+              if (!Array.from(event.dataTransfer.types || []).includes('Files')) return
+              event.preventDefault()
+              setMediaDragging(true)
+            }}
+            onDragOver={event => {
+              if (!Array.from(event.dataTransfer.types || []).includes('Files')) return
+              event.preventDefault()
+              event.dataTransfer.dropEffect = 'copy'
+              setMediaDragging(true)
+            }}
+            onDragLeave={event => {
+              const next = event.relatedTarget
+              if (!(next instanceof Node) || !event.currentTarget.contains(next)) setMediaDragging(false)
+            }}
+            onDrop={event => {
+              if (!Array.from(event.dataTransfer.types || []).includes('Files')) return
+              event.preventDefault()
+              setMediaDragging(false)
+              if (!preparingPost) addPostMedia(event.dataTransfer.files)
+            }}
+          >
             <textarea ref={ta} value={draft} onChange={e => setDraft(e.target.value)} style={{ minHeight: 170 }} placeholder="Write a post, or let QuorlythBot draft one" />
             <button type="button" className="q-promo-post-attach" onClick={() => postMediaInput.current?.click()} disabled={preparingPost} aria-label="Attach images or videos" title="Attach images or videos"><Icon name="plus" size={17} /><Icon name="paperclip" size={14} /></button>
           </div>
         </label>
         <div className="q-promo-media-picker">
           <input ref={postMediaInput} type="file" accept="image/*,video/*" multiple hidden onChange={event => {
-            const selectedFiles = Array.from(event.currentTarget.files || [])
-            if (!selectedFiles.length) return
-            const accepted = selectedFiles.filter(file => file.type.startsWith('image/') || file.type.startsWith('video/'))
-            if (accepted.length !== selectedFiles.length) a.toast('Only image and video files can be attached to a post.')
-            const oversized = accepted.filter(file => file.size > 25 * 1024 * 1024)
-            if (oversized.length) a.toast('Each image or video must be 25 MB or smaller.')
-            setPostMediaFiles(current => [...current, ...accepted.filter(file => file.size > 0 && file.size <= 25 * 1024 * 1024)].slice(0, 8))
+            addPostMedia(event.currentTarget.files || [])
             event.currentTarget.value = ''
           }} />
           <span className="dim q-promo-media-hint">Images and videos · Up to 8 files · 25 MB each</span>
