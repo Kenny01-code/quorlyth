@@ -16,7 +16,7 @@ import { isPastDateChange, isPastDateInput, minimumDateInput, PAST_DATE_MESSAGE 
 import { emitWorkflowEvent } from '../lib/automation'
 import { userFacingMutationError } from '../lib/userFacingErrors'
 import { WorkSubmission } from '../lib/types'
-import { ChatAttachment, ChatMediaComposer, VoiceNoteDraft } from '../components/ChatMedia'
+import { ChatAttachment, ChatMediaComposer, ComposerDropZone, VoiceNoteDraft } from '../components/ChatMedia'
 
 type WorkspaceTab = 'overview' | 'tasks' | 'evidence' | 'team'
 type WorkspaceProject = {
@@ -2220,7 +2220,7 @@ function WorkspaceProjectView() {
           {commentReplyTo && <div className="chip qth-discussion-replying">Replying to {a.nm(projectComments.find(comment => comment.id === commentReplyTo)?.authorId || '')}<button type="button" className="lk" onClick={() => setCommentReplyTo(null)}>Cancel</button></div>}
           {canContribute && <form className="sw-comment-form" onSubmit={postComment} style={{ marginTop: 'auto' }}>
             <div className="sw-field"><span>Message the team</span><div className="sw-comment-editor">
-              <div className="sw-comment-input-row">
+              <ComposerDropZone key={id} className="sw-comment-input-row" files={commentFiles} onFilesChange={setCommentFiles} captions={commentFileCaptions} onCaptionsChange={setCommentFileCaptions} voiceNote={commentVoiceNote} disabled={busy==='comment'} onError={setError}>
                 <ChatMediaComposer key={id} files={commentFiles} onFilesChange={setCommentFiles} captions={commentFileCaptions} onCaptionsChange={setCommentFileCaptions} voiceNote={commentVoiceNote} onVoiceNoteChange={setCommentVoiceNote} disabled={busy==='comment'} inline />
                 <textarea ref={commentInput} value={commentText} onChange={e=>updateCommentDraft(e.target.value, e.currentTarget.selectionStart)} onKeyDown={event => {
                   if (event.key === 'Escape' && mentionQuery) { event.preventDefault(); setMentionQuery(null); return }
@@ -2230,7 +2230,7 @@ function WorkspaceProjectView() {
                     event.currentTarget.form?.requestSubmit()
                   }
                 }} maxLength={3000} rows={discussionMode === 'expanded' ? 3 : 2} placeholder="Message the team. Type @ to tag someone or @everyone." aria-label="Message the project team." />
-              </div>
+              </ComposerDropZone>
               <LinkPreviewList text={commentText} compact />
               {mentionQuery && mentionCandidates.length > 0 && <div className="sw-mention-menu" role="listbox" aria-label="Mention a teammate">
                 {mentionCandidates.map(person => <button key={person.userId} type="button" role="option" aria-selected="false" onMouseDown={event => event.preventDefault()} onClick={() => insertWorkspaceMention(person.userId)}>
