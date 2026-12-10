@@ -436,6 +436,7 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     } catch { return null }
   })
   const panel = useRef<HTMLDivElement>(null)
+  const attachmentPicker = useRef<HTMLInputElement>(null)
   const sidebarToggleRef = useRef<HTMLButtonElement>(null)
   const initialOpenHandled = useRef(false)
   const initialPromptHandled = useRef(0)
