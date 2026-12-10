@@ -76,19 +76,17 @@ test('all connected account providers use their real inline brand SVGs', async (
 })
 
 test('Bot attachment previews live inside the composer above the text field', async () => {
-  const [bot, media, css] = await Promise.all([
+  const [bot, css] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
-    source('src/components/ChatMedia.tsx'),
     source('src/styles/bot-premium-chat.css'),
   ])
-  assert.match(bot, /<ChatMediaComposer[\s\S]*?files=\{pendingChatFiles\}[\s\S]*?voiceNote=\{pendingVoiceNote\}/)
-  assert.match(bot, /onVoiceTyping=\{dictate\}/)
-  assert.match(media, /URL\.createObjectURL\(file\)/)
-  assert.match(media, /URL\.revokeObjectURL\(next\)/)
-  assert.match(media, /<EvidencePreview url=\{url\} name=\{file\.name\} mimeType=\{file\.type\} compact \/>/)
-  assert.match(css, /\.ast-in\.qbot-reference-composer-home:has\(\.chat-media-pending\)/)
-  assert.match(css, /grid-area:1\/1\/2\/6!important/)
-  assert.match(css, /grid-template-rows:auto minmax\(48px,auto\)!important/)
+  assert.match(bot, /<ChatPendingAttachments files=\{pendingChatFiles\} disabled=\{uploadingChatFiles\}/)
+  assert.match(bot, /<input ref=\{attachmentPicker\} className="qbot-file-picker"/)
+  assert.match(bot, /ChatPendingAttachments[\s\S]*?qbot-file-picker[\s\S]*?<textarea/)
+  assert.match(bot, /URL\.createObjectURL\(file\)/)
+  assert.match(bot, /URL\.revokeObjectURL\(item\.url\)/)
+  assert.match(css, /\.qbot-pending-attachments/)
+  assert.match(css, /\.qbot-pending-attachment__preview/)
 })
 
 test('Live Talk renders only the centered orb while preserving voice-state animation', async () => {
