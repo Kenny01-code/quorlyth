@@ -28,6 +28,7 @@ import { AppProvider } from './data/AppProvider'
 import App from './App'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import './styles/premium-product-experience.css'
+import './styles/composer-experience.css'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
