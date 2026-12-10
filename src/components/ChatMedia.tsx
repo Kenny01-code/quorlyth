@@ -12,6 +12,10 @@ export type VoiceNoteDraft = { file: File; durationMs: number }
 const MAX_FILES = 8
 const MAX_FILE_BYTES = 25 * 1024 * 1024
 const ACCEPTED = 'image/*,video/*,audio/*,application/pdf,text/plain,text/markdown,text/csv,application/json,application/zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation'
+const ACCEPTED_EXTENSIONS = new Set([
+  'avif', 'gif', 'jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm', 'm4a', 'mp3', 'wav', 'aac', 'ogg', 'flac',
+  'zip', 'pdf', 'doc', 'docx', 'odt', 'rtf', 'txt', 'md', 'csv', 'json', 'xls', 'xlsx', 'ods', 'ppt', 'pptx', 'odp',
+])
 
 function formatBytes(size: number) {
   if (size < 1024) return size + ' B'
@@ -260,7 +264,7 @@ export function ChatMediaComposer({ files, onFilesChange, voiceNote, onVoiceNote
           <label className="chat-media-menu__search">
             <Icon name="search" size={15} />
             <input type="search" value={menuQuery} onChange={event => setMenuQuery(event.target.value)} placeholder="Search attachments and tools…" aria-label="Search message tools" />
-            <kbd>⌘ K</kbd>
+            <kbd>Esc</kbd>
           </label>
           <div className="chat-media-menu__grid" role="group" aria-label="Available message tools">
             {visibleMenuItems.map(item => <button key={item.id} type="button" role="menuitem" disabled={disabled || (mediaLimitReached && item.action !== 'voice-typing')} onClick={() => selectComposerTool(item)}>
@@ -360,6 +364,11 @@ export function ComposerDropZone({
     }
     if (incoming.some(file => file.size > MAX_FILE_BYTES)) {
       onError?.('Each file must be 25 MB or smaller.')
+      return
+    }
+    const unsupported = incoming.find(file => !ACCEPTED_EXTENSIONS.has(file.name.split('.').pop()?.toLowerCase() || ''))
+    if (unsupported) {
+      onError?.(unsupported.name + ' is not a supported file type.')
       return
     }
     if (files.length + incoming.length + (voiceNote ? 1 : 0) > MAX_FILES) {
