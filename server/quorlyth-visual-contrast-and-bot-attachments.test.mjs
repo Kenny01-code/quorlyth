@@ -47,7 +47,7 @@ test('QuorlythBot plus opens real attachments and preserves attachment metadata'
   ])
   assert.ok(bot.includes('aria-label="Add an attachment"') || media.includes('aria-label="Add an attachment"'))
   assert.ok(bot.includes('ChatMediaComposer'))
-  assert.ok(media.includes('onClick={() => setMenuOpen(open => !open)}'))
+  assert.ok(media.includes("onClick={() => { setMenuQuery(''); setMenuOpen(open => !open) }}"))
   assert.ok(bot.includes('chatBackend.uploadChatFile(messageChatId!, file)'))
   assert.ok(bot.includes("kind: 'voice' as const"))
   assert.ok(bot.includes('durationMs: voiceNoteToAttach.durationMs'))
