@@ -1,5 +1,5 @@
 import '../styles/chat-media.css'
-import { ChangeEvent, useEffect, useRef, useState } from 'react'
+import { ChangeEvent, DragEvent as ReactDragEvent, ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../lib/Icon'
 import type { ChatAttachment as ChatAttachmentData } from '../lib/types'
@@ -52,6 +52,7 @@ export function ChatMediaComposer({ files, onFilesChange, voiceNote, onVoiceNote
   const fileInput = useRef<HTMLInputElement>(null)
   const menuRoot = useRef<HTMLDivElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [menuQuery, setMenuQuery] = useState('')
 
   useEffect(() => {
     if (!menuOpen) return
@@ -203,27 +204,73 @@ export function ChatMediaComposer({ files, onFilesChange, voiceNote, onVoiceNote
 
   const pendingCount = files.length + (voiceNote ? 1 : 0)
   const mediaLimitReached = pendingCount >= MAX_FILES
+  type ComposerTool = { id: string; label: string; description: string; icon: string; accept?: string; action?: 'record' | 'voice-typing' }
+  const menuItems: ComposerTool[] = [
+    { id: 'images', label: 'Photos & images', description: 'Add a picture or visual reference', icon: 'image', accept: 'image/*' },
+    { id: 'videos', label: 'Videos', description: 'Attach a video clip', icon: 'video', accept: 'video/*' },
+    { id: 'audio', label: 'Audio files', description: 'Add a sound or recording', icon: 'wave', accept: 'audio/*' },
+    { id: 'documents', label: 'Files & documents', description: 'PDFs, slides, sheets and more', icon: 'file', accept: ACCEPTED },
+    { id: 'voice-note', label: 'Record a voice note', description: 'Record, review and attach audio', icon: 'mic', action: 'record' },
+  ]
+  if (onVoiceTyping) menuItems.push({ id: 'voice-typing', label: 'Voice typing', description: 'Dictate directly into the message', icon: 'audio-lines', action: 'voice-typing' })
+  const visibleMenuItems = menuItems.filter(item => (item.label + ' ' + item.description).toLowerCase().includes(menuQuery.trim().toLowerCase()))
 
-  return <div className={'chat-media-composer' + (inline ? ' is-inline' : '')}>
+  function openFilePicker(accept = ACCEPTED) {
+    setMenuOpen(false)
+    setMenuQuery('')
+    if (!fileInput.current) return
+    fileInput.current.accept = accept
+    fileInput.current.click()
+  }
+
+  function selectComposerTool(item: ComposerTool) {
+    if (item.action === 'record') {
+      setMenuOpen(false)
+      setMenuQuery('')
+      void startRecording()
+      return
+    }
+    if (item.action === 'voice-typing') {
+      setMenuOpen(false)
+      setMenuQuery('')
+      onVoiceTyping?.()
+      return
+    }
+    openFilePicker(item.accept || ACCEPTED)
+  }
+
+  return <div className={'chat-media-composer' + (inline ? ' is-inline' : '')} data-chat-media-toolkit>
     <div className="chat-media-actions">
       <div className="chat-media-menu-root" ref={menuRoot}>
         <button
           type="button"
           className="chat-media-symbol chat-media-add"
           disabled={disabled || mediaLimitReached || recording}
-          onClick={() => setMenuOpen(open => !open)}
+          onClick={() => { setMenuQuery(''); setMenuOpen(open => !open) }}
           aria-label="Add an attachment"
           title="Add an attachment"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
         ><Icon name="plus" size={18} />{pendingCount > 0 && <span className="chat-media-symbol-count">{pendingCount}</span>}</button>
-        {menuOpen && <div className="chat-media-menu" role="menu" aria-label="Add to message">
-          <button type="button" role="menuitem" disabled={disabled || mediaLimitReached} onClick={() => { setMenuOpen(false); fileInput.current?.click() }}>
-            <Icon name="paperclip" size={15} /><span><b>Attach files</b><small>Images, videos, audio and documents</small></span>
-          </button>
-          {onVoiceTyping && <button type="button" role="menuitem" disabled={disabled} onClick={() => { setMenuOpen(false); onVoiceTyping() }}>
-            <Icon name="audio-lines" size={15} /><span><b>Voice typing</b><small>Turn speech into text instead</small></span>
-          </button>}
+        {menuOpen && <div className="chat-media-menu" role="dialog" aria-label="Add to your message">
+          <div className="chat-media-menu__head">
+            <span><b>Add to your message</b><small>Bring more context into the conversation.</small></span>
+            <span className="chat-media-menu__count">{pendingCount}/{MAX_FILES}</span>
+          </div>
+          <label className="chat-media-menu__search">
+            <Icon name="search" size={15} />
+            <input type="search" value={menuQuery} onChange={event => setMenuQuery(event.target.value)} placeholder="Search attachments and tools…" aria-label="Search message tools" />
+            <kbd>⌘ K</kbd>
+          </label>
+          <div className="chat-media-menu__grid" role="group" aria-label="Available message tools">
+            {visibleMenuItems.map(item => <button key={item.id} type="button" role="menuitem" disabled={disabled || (mediaLimitReached && item.action !== 'voice-typing')} onClick={() => selectComposerTool(item)}>
+              <span className={'chat-media-menu__tool-icon is-' + item.id}><Icon name={item.icon} size={17} /></span>
+              <span className="chat-media-menu__tool-copy"><b>{item.label}</b><small>{item.description}</small></span>
+              <Icon name="arrow-up-right" size={13} />
+            </button>)}
+            {!visibleMenuItems.length && <p className="chat-media-menu__empty">No tools match “{menuQuery}”. Try image, video, audio or file.</p>}
+          </div>
+          <div className="chat-media-menu__foot"><span>Up to {MAX_FILES} items</span><span>25 MB per file</span><span>Files stay attached to your draft until sent.</span></div>
         </div>}
       </div>
       <input ref={fileInput} className="chat-media-file-input" type="file" multiple accept={ACCEPTED} onChange={selectFiles} aria-label="Attach files" />
@@ -264,6 +311,77 @@ export function ChatMediaComposer({ files, onFilesChange, voiceNote, onVoiceNote
 }
 
 
+type ComposerDropZoneProps = {
+  children: ReactNode
+  className: string
+  files: File[]
+  onFilesChange: (files: File[]) => void
+  voiceNote?: VoiceNoteDraft | null
+  captions?: string[]
+  onCaptionsChange?: (captions: string[]) => void
+  disabled?: boolean
+  onError?: (message: string) => void
+}
+
+/** Shared drop target that feeds the same staged-file queue as the plus menu. */
+export function ComposerDropZone({
+  children, className, files, onFilesChange, voiceNote = null, captions = [],
+  onCaptionsChange, disabled = false, onError,
+}: ComposerDropZoneProps) {
+  const [dragging, setDragging] = useState(false)
+  const carriesFiles = (event: ReactDragEvent<HTMLDivElement>) =>
+    Array.from(event.dataTransfer.types || []).includes('Files')
+
+  function handleDragEnter(event: ReactDragEvent<HTMLDivElement>) {
+    if (disabled || !carriesFiles(event)) return
+    event.preventDefault()
+    setDragging(true)
+  }
+  function handleDragOver(event: ReactDragEvent<HTMLDivElement>) {
+    if (disabled || !carriesFiles(event)) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+    setDragging(true)
+  }
+  function handleDragLeave(event: ReactDragEvent<HTMLDivElement>) {
+    const next = event.relatedTarget
+    if (!(next instanceof Node) || !event.currentTarget.contains(next)) setDragging(false)
+  }
+  function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
+    if (!carriesFiles(event)) return
+    event.preventDefault()
+    setDragging(false)
+    if (disabled) return
+    const incoming = Array.from(event.dataTransfer.files || [])
+    if (!incoming.length) return
+    if (incoming.some(file => file.size <= 0)) {
+      onError?.('One of the selected files is empty. Choose another file.')
+      return
+    }
+    if (incoming.some(file => file.size > MAX_FILE_BYTES)) {
+      onError?.('Each file must be 25 MB or smaller.')
+      return
+    }
+    if (files.length + incoming.length + (voiceNote ? 1 : 0) > MAX_FILES) {
+      onError?.('Send up to 8 files or voice notes in one message.')
+      return
+    }
+    onFilesChange([...files, ...incoming])
+    onCaptionsChange?.([...captions, ...incoming.map(() => '')])
+  }
+
+  return <div
+    className={'composer-drop-zone ' + className + (dragging ? ' is-drop-active' : '')}
+    data-composer-dropzone
+    onDragEnter={handleDragEnter}
+    onDragOver={handleDragOver}
+    onDragLeave={handleDragLeave}
+    onDrop={handleDrop}
+  >
+    {children}
+  </div>
+}
+
 function PendingFilePreview({ file, caption, disabled, onCaptionChange, onRemove, showCaption = true }: {
   file: File
   caption: string
@@ -279,10 +397,10 @@ function PendingFilePreview({ file, caption, disabled, onCaptionChange, onRemove
     return () => URL.revokeObjectURL(next)
   }, [file])
 
-  return <article className="chat-media-pending-item">
+  return <article className={'chat-media-pending-item' + (file.type.startsWith('image/') ? ' is-image' : file.type.startsWith('video/') ? ' is-video' : file.type.startsWith('audio/') ? ' is-audio' : ' is-document')}>
     <div className="chat-media-pending-item__top">
-      <span className="chat-media-file-icon"><Icon name="file" size={15} /></span>
-      <span className="chat-media-file-copy"><b title={file.name}>{file.name}</b><small>{formatBytes(file.size)} · {file.type || 'File'}</small></span>
+      <span className="chat-media-file-icon"><Icon name={file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'wave' : 'file'} size={16} /></span>
+      <span className="chat-media-file-copy"><b title={file.name}>{file.name}</b><small>{file.type.startsWith('image/') ? 'Image' : file.type.startsWith('video/') ? 'Video' : file.type.startsWith('audio/') ? 'Audio' : file.type === 'application/pdf' ? 'PDF document' : 'Document'} · {formatBytes(file.size)}</small></span>
       <button type="button" disabled={disabled} aria-label={'Remove ' + file.name} title="Remove attachment" onClick={onRemove}><Icon name="x" size={14} /></button>
     </div>
     {url && <EvidencePreview url={url} name={file.name} mimeType={file.type} compact />}
