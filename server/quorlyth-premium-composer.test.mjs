@@ -22,9 +22,10 @@ test('shared composer exposes a searchable multimodal tool dock', async () => {
   assert.match(main, /composer-experience\.css/)
 })
 
-test('composer drop zones enforce the staged attachment limits and feed caption state', async () => {
+test('shared discussions keep their drop zones while QuorlythBot uses its bespoke composer', async () => {
   const media = await read('src/components/ChatMedia.tsx')
   const bot = await read('src/bot/QuorlythBot.tsx')
+  const botComposer = await read('src/bot/QuorlythBotComposer.tsx')
   const messages = await read('src/screens/Messages.tsx')
   const idea = await read('src/screens/IdeaPage.tsx')
   const workspace = await read('src/screens/StandaloneWorkspaces.tsx')
@@ -33,9 +34,10 @@ test('composer drop zones enforce the staged attachment limits and feed caption 
   assert.match(media, /MAX_FILE_BYTES/)
   assert.match(media, /MAX_FILES/)
   assert.match(media, /onCaptionsChange\?\.\(\[\.\.\.captions/)
-  assert.match(bot, /qbot-composer-plus/)
-  assert.match(bot, /ChatPendingAttachments/)
-  assert.doesNotMatch(bot, /ComposerDropZone|ChatMediaComposer/)
+  assert.match(bot, /<QuorlythBotComposer/)
+  assert.match(botComposer, /MediaRecorder/)
+  assert.match(botComposer, /onDrop=\{handleDrop\}/)
+  assert.doesNotMatch(bot, /ChatMediaComposer|ComposerDropZone|ChatPendingAttachments/)
   assert.match(messages, /ComposerDropZone/)
   assert.match(idea, /ComposerDropZone/)
   assert.match(workspace, /ComposerDropZone/)
