@@ -391,7 +391,7 @@ export function QuorlythBotComposer({
                   </div>
                   <div className="qbot-composer-recorder__actions">
                     <button type="button" className="qbot-composer-text-action" onClick={paused ? resumeVoiceRecording : pauseVoiceRecording}>
-                      <Icon name={paused ? 'voice' : 'stop'} size={15} />{paused ? 'Resume' : 'Pause'}
+                      <Icon name={paused ? 'play' : 'pause'} size={15} />{paused ? 'Resume' : 'Pause'}
                     </button>
                     <button type="button" className="qbot-composer-text-action is-muted" onClick={discardVoiceRecording}>
                       <Icon name="x" size={15} />Discard
