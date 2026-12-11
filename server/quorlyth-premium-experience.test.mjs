@@ -191,6 +191,7 @@ test('QuorlythBot gives Live Talk, voice recording and voice typing distinct sta
   assert.match(composer, /MediaRecorder/)
   assert.match(composer, /getUserMedia/)
   assert.match(composer, /pauseVoiceRecording/)
+  assert.match(composer, /paused \? 'play' : 'pause'/)
   assert.match(composer, /resumeVoiceRecording/)
   assert.match(composer, /discardVoiceRecording/)
   assert.match(composer, /onVoiceTyping\(\)/)
