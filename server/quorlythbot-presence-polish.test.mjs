@@ -17,15 +17,17 @@ test('the QuorlythBot close button is a separate far-right header control', asyn
   assert.ok(css.includes('flex-wrap:nowrap!important'))
 })
 
-test('the Live Talk orb is warmed early and the placeholder fades only after a real frame renders', async () => {
-  const [bot, component, renderer, css] = await Promise.all([
+test('the Live Talk orb is warmed before session start and the placeholder fades only after a real frame renders', async () => {
+  const [bot, composer, component, renderer, css] = await Promise.all([
     readSource('src/bot/QuorlythBot.tsx'),
+    readSource('src/bot/QuorlythBotComposer.tsx'),
     readSource('src/bot/Orb.tsx'),
     readSource('src/bot/orb3d.ts'),
     readSource('src/styles/bot-premium-chat.css'),
   ])
   assert.ok(bot.includes('preloadOrbRenderer()'))
-  assert.ok(bot.includes("onPointerEnter={() => { void preloadOrbRenderer().catch(() => undefined) }}"))
+  assert.ok(bot.includes("onStartLive={() => { void preloadOrbRenderer().catch(() => undefined); void startLive() }}"))
+  assert.ok(composer.includes('liveActive ? onStopLive : onStartLive'))
   assert.ok(component.includes('export function preloadOrbRenderer()'))
   assert.ok(component.includes('void preloadOrbRenderer().then(({ orb3d }) => {'))
   assert.ok(component.includes('qbot-orb-fallback is-ready'))
