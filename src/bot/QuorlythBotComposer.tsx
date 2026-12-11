@@ -178,6 +178,10 @@ export function QuorlythBotComposer({
 
   async function startVoiceRecording() {
     if (disabled || recording) return
+    if (files.length >= MAX_FILES) {
+      onError('You can attach up to 8 files to one message. Remove a file before recording a voice note.')
+      return
+    }
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       onError('Voice recording is not supported in this browser. You can still use Voice typing or attach an audio file.')
       return
@@ -211,7 +215,9 @@ export function QuorlythBotComposer({
         recorderRef.current = null
         if (!discardRecordingRef.current) {
           const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' })
-          if (blob.size > 0) {
+          if (blob.size > MAX_FILE_BYTES) {
+            onError('That voice recording is larger than the 25 MB attachment limit. Please record a shorter note.')
+          } else if (blob.size > 0) {
             const durationMs = Math.max(500, elapsedRef.current || (Date.now() - startedAtRef.current - pausedTotalRef.current))
             const extension = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm'
             const voiceFile = new File([blob], 'quorlyth-voice-note-' + Date.now() + '.' + extension, {
@@ -246,8 +252,11 @@ export function QuorlythBotComposer({
     const recorder = recorderRef.current
     if (!recorder || recorder.state !== 'recording') return
     try {
+      const now = Date.now()
+      elapsedRef.current = Math.max(0, now - startedAtRef.current - pausedTotalRef.current)
+      setElapsedMs(elapsedRef.current)
       recorder.pause()
-      pauseStartedAtRef.current = Date.now()
+      pauseStartedAtRef.current = now
       setPaused(true)
     } catch {
       onError('The voice recording could not be paused.')
