@@ -13,6 +13,7 @@ import { BotMessageContent } from './MessageContent'
 import { Orb, preloadOrbRenderer } from './Orb'
 import { Av } from '../components/ui'
 import { ChatAttachmentList } from '../components/ChatMedia'
+import { QuorlythBotComposer } from './QuorlythBotComposer'
 import { useApp } from '../data/AppProvider'
 import { userFacingMutationError } from '../lib/userFacingErrors'
 import { Chat, ChatAttachment, ChatMsg, Community, Idea, Profile, Status, SpaceSettings } from '../lib/types'
@@ -61,7 +62,7 @@ function usePlaceholder(role: 'owner' | 'member' | 'visitor', active: boolean) {
 const CHAT_ATTACHMENT_MAX_FILES = 8
 const CHAT_ATTACHMENT_MAX_SIZE = 25 * 1024 * 1024
 const CHAT_ATTACHMENT_EXTENSIONS = new Set([
-  'avif', 'gif', 'jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm', 'pdf',
+  'avif', 'gif', 'jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm', 'm4a', 'mp3', 'wav', 'aac', 'ogg', 'flac', 'pdf',
   'doc', 'docx', 'odt', 'rtf', 'txt', 'md', 'csv', 'xls', 'xlsx', 'ods', 'ppt', 'pptx', 'odp',
 ])
 function chatAttachmentError(files: readonly File[], currentCount = 0): string | null {
@@ -73,40 +74,6 @@ function chatAttachmentError(files: readonly File[], currentCount = 0): string |
     if (file.size > CHAT_ATTACHMENT_MAX_SIZE) return file.name + ' is larger than the 25 MB per-file limit.'
   }
   return null
-}
-function readableFileSize(size: number): string {
-  if (size < 1024) return size + ' B'
-  if (size < 1024 * 1024) return (size / 1024).toFixed(0) + ' KB'
-  return (size / (1024 * 1024)).toFixed(1) + ' MB'
-}
-
-function ChatPendingAttachments({ files, onRemove, disabled }: {
-  files: File[]
-  onRemove: (index: number) => void
-  disabled?: boolean
-}) {
-  const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({})
-  useEffect(() => {
-    const created = files.map((file, index) => ({
-      key: file.name + ':' + file.size + ':' + file.lastModified + ':' + index,
-      url: file.type.startsWith('image/') || file.type.startsWith('video/') ? URL.createObjectURL(file) : '',
-    }))
-    setPreviewUrls(Object.fromEntries(created.map(item => [item.key, item.url])))
-    return () => created.forEach(item => { if (item.url) URL.revokeObjectURL(item.url) })
-  }, [files])
-  return <div className="qbot-pending-attachments" aria-label="Files ready to send">
-    {files.map((file, index) => {
-      const key = file.name + ':' + file.size + ':' + file.lastModified + ':' + index
-      const url = previewUrls[key] || ''
-      return <div className="qbot-pending-attachment" key={key}>
-        {url && file.type.startsWith('image/') ? <img className="qbot-pending-attachment__preview" src={url} alt={file.name} /> :
-          url && file.type.startsWith('video/') ? <video className="qbot-pending-attachment__preview" src={url} muted playsInline preload="metadata" aria-label={file.name} /> :
-          <span className="qbot-pending-attachment__file" aria-hidden="true"><Icon name="file" size={20} /></span>}
-        <span className="qbot-pending-attachment__copy"><strong title={file.name}>{file.name}</strong><small>{readableFileSize(file.size)}</small></span>
-        <button type="button" aria-label={'Remove ' + file.name} disabled={disabled} onClick={() => onRemove(index)}>×</button>
-      </div>
-    })}
-  </div>
 }
 
 function ChatMessageAttachments({ attachments }: { attachments: ChatAttachment[]; getUrl?: (path: string) => Promise<string> }) {
@@ -435,7 +402,6 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
     } catch { return null }
   })
   const panel = useRef<HTMLDivElement>(null)
-  const attachmentPicker = useRef<HTMLInputElement>(null)
   const sidebarToggleRef = useRef<HTMLButtonElement>(null)
   const initialOpenHandled = useRef(false)
   const initialPromptHandled = useRef(0)
@@ -1104,7 +1070,8 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
       try {
         for (const file of filesToAttach) {
           const path = await chatBackend.uploadChatFile(messageChatId!, file)
-          uploaded.push({ path, name: file.name.slice(0, 180), mimeType: file.type || 'application/octet-stream', size: file.size, uploadedAt: Date.now() })
+          const voiceDurationMs = (file as File & { __qbotVoiceDurationMs?: number }).__qbotVoiceDurationMs
+          uploaded.push({ path, name: file.name.slice(0, 180), mimeType: file.type || 'application/octet-stream', size: file.size, uploadedAt: Date.now(), ...(typeof voiceDurationMs === 'number' ? { kind: 'voice' as const, durationMs: voiceDurationMs } : {}) })
         }
         outgoingUserMessage = { r: 'u', t, attachments: uploaded }
         setPendingChatFiles([])
@@ -2438,13 +2405,10 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
       setRecordingNote(false)
       robot.current?.listen(false)
       const transcript = dictationText.current.trim()
-      if (transcript && !busy) {
-        setStatus('Sending voice note')
-        setInput('')
-        void send(transcript)
-      } else if (transcript) {
+      if (transcript) {
         setInput(transcript)
-        a.toast('QuorlythBot is busy. Your voice note is ready in the composer.')
+        setStatus('Voice typing ready')
+        a.toast('Speech added to your message. Review it before sending.')
       } else {
         setStatus('Online')
       }
@@ -4560,22 +4524,47 @@ export function QuorlythBot({ initialOpen = false, openRequest = 0, voiceRequest
                   <p>{live.state === 'speaking'
                     ? live.bot || 'Preparing a spoken reply…'
                     : live.user || (live.state === 'thinking' ? 'Thinking through that…' : live.state === 'connecting' ? 'Connecting to Live Talk…' : 'I’m listening…')}</p>
+                  <div className="qbot-live-session-meta"><span>LIVE CONVERSATION</span><button type="button" onClick={stopLive}><Icon name="stop" size={13} />End session</button></div>
                 </div>
               </div>}
               {view === 'chat' && (
                 <div className={cn('bc', 'qbot-home-composer')}>
                   {slash.length > 0 && <div className="bsl">{slash.map((s, i) => <button key={s.id} className={cn('bsi', i === slashSel && 'on')} onClick={() => { setInput(''); if (s.id === 'find' || s.id === 'improve') setInput('/' + s.id + ' '); else skill(s.id) }}><Icon name={s.icon} size={16} /><b>/{s.id}</b><span className="dim">{s.d}</span></button>)}</div>}
                   {tour >= 0 && <div className="ast-q"><button className="chip on" onClick={() => { const steps = a.owner ? TOUR_OWNER : TOUR_MEMBER; setTour(tour + 1); step(steps, tour + 1) }}>Next</button><button className="chip" onClick={() => { setTour(-1); robot.current?.set('rest') }}>End tour</button></div>}
-                  <div className={cn('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home')}>
-                  {pendingChatFiles.length > 0 && <ChatPendingAttachments files={pendingChatFiles} disabled={uploadingChatFiles} onRemove={index => setPendingChatFiles(current => current.filter((_, fileIndex) => fileIndex !== index))} />}
-                  <input ref={attachmentPicker} className="qbot-file-picker" type="file" multiple accept="image/*,video/*,.pdf,.doc,.docx,.odt,.rtf,.txt,.md,.csv,.xls,.xlsx,.ods,.ppt,.pptx,.odp" aria-label="Choose message attachments" onChange={event => { const selected = Array.from(event.currentTarget.files || []); const issue = chatAttachmentError(selected, pendingChatFiles.length); if (issue) a.toast(issue); else setPendingChatFiles(current => [...current, ...selected]); event.currentTarget.value = '' }} />
-                    <button type="button" className="qbot-composer-plus" aria-label="Add attachments" title="Add files" disabled={uploadingChatFiles} onClick={() => attachmentPicker.current?.click()}><Icon name="plus" size={17} /></button>
-                    <textarea rows={1} value={input} placeholder={ph || 'How can I help you today?'} aria-label="Message" onChange={e => setInput(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (slash.length) { const s = slash[slashSel] || slash[0]; setInput(''); if (s.id === 'find' || s.id === 'improve') setInput('/' + s.id + ' '); else skill(s.id) } else send() } }} />
-                    <button className={cn('btn', 'qbot-compose-mic', recordingNote && 'rec')} aria-label={recordingNote ? 'Stop voice note' : 'Record voice note'} title={recordingNote ? 'Recording - click to stop and send' : 'Record a voice note'} onClick={dictate}><Icon name="mic" size={16} /></button>
-                    <button className={cn('btn', 'qbot-compose-live', live && 'rec')} aria-label={live ? 'End Live Talk' : 'Start Live Talk'} title={live ? 'End Live Talk' : 'Start Live Talk'} onPointerEnter={() => { void preloadOrbRenderer().catch(() => undefined) }} onFocus={() => { void preloadOrbRenderer().catch(() => undefined) }} onClick={startLive}><Icon name="voice" size={16} /></button>
-                    <button className="btn p qbot-compose-send" aria-label="Send" title={busy ? 'QuorlythBot is responding' : 'Send message'} disabled={busy || uploadingChatFiles || (!input.trim() && pendingChatFiles.length === 0)} onClick={() => send()}><Icon name="arrow-up" size={17} /></button>
-                  </div>
+                  <QuorlythBotComposer
+                    value={input}
+                    onChange={setInput}
+                    files={pendingChatFiles}
+                    onFilesChange={next => {
+                      const added = next.filter(file => !pendingChatFiles.includes(file))
+                      const issue = chatAttachmentError(added, pendingChatFiles.length)
+                      if (issue) a.toast(issue)
+                      else setPendingChatFiles(next)
+                    }}
+                    placeholder={ph || 'Ask QuorlythBot anything…'}
+                    busy={busy}
+                    uploading={uploadingChatFiles}
+                    voiceTypingActive={recordingNote}
+                    liveActive={!!live}
+                    onVoiceTyping={dictate}
+                    onStartLive={() => { void preloadOrbRenderer().catch(() => undefined); void startLive() }}
+                    onStopLive={stopLive}
+                    onSend={() => { void send() }}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' && !event.shiftKey) {
+                        event.preventDefault()
+                        if (slash.length) {
+                          const selectedSkill = slash[slashSel] || slash[0]
+                          setInput('')
+                          if (selectedSkill.id === 'find' || selectedSkill.id === 'improve') setInput('/' + selectedSkill.id + ' ')
+                          else skill(selectedSkill.id)
+                        } else {
+                          void send()
+                        }
+                      }
+                    }}
+                    onError={message => a.toast(message)}
+                  />
                   <p className="dim qbot-disclaimer">{uploadingChatFiles ? 'Uploading your files securely…' : 'QuorlythBot can make mistakes. Check important details.'}</p>
                 </div>
               )}

@@ -75,19 +75,26 @@ test('all connected account providers use their real inline brand SVGs', async (
   assert.match(css, /\.q-brand-svg-discord/)
 })
 
-test('Bot attachment previews live inside the composer above the text field', async () => {
-  const [bot, css] = await Promise.all([
+test('Bot attachment studio stages rich media previews and voice recordings in one dedicated composer', async () => {
+  const [bot, composer, styles] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
-    source('src/styles/bot-premium-chat.css'),
+    source('src/bot/QuorlythBotComposer.tsx'),
+    source('src/styles/qbot-composer-experience.css'),
   ])
-  assert.match(bot, /ChatPendingAttachments files=\{pendingChatFiles\}/)
-  assert.match(bot, /URL\.createObjectURL\(file\)/)
-  assert.match(bot, /URL\.revokeObjectURL\(item\.url\)/)
-  assert.match(bot, /qbot-pending-attachment__preview/)
-  assert.match(bot, /<video className="qbot-pending-attachment__preview"/)
-  assert.match(css, /\.ast-in\.qbot-reference-composer-home:has\(\.qbot-pending-attachments\)/)
-  assert.match(css, /grid-column:1\/-1!important/)
-  assert.match(css, /grid-template-rows:auto minmax\(48px,auto\)!important/)
+  assert.match(bot, /<QuorlythBotComposer/)
+  assert.match(bot, /voiceDurationMs/)
+  assert.match(composer, /URL\.createObjectURL\(file\)/)
+  assert.match(composer, /URL\.revokeObjectURL\(url\)/)
+  assert.match(composer, /className=\{\x27qbot-composer-file-card/)
+  assert.match(composer, /<audio controls/)
+  assert.match(composer, /MediaRecorder/)
+  assert.match(composer, /getUserMedia/)
+  assert.match(composer, /Finish & attach/)
+  assert.match(composer, /Voice typing/)
+  assert.match(styles, /\.qbot-composer-dock/)
+  assert.match(styles, /\.qbot-composer-staged__grid/)
+  assert.match(styles, /\.qbot-composer-waveform/)
+  assert.match(styles, /prefers-reduced-motion/)
 })
 
 test('Live Talk renders only the centered orb while preserving voice-state animation', async () => {

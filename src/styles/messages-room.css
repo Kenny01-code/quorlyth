@@ -466,7 +466,7 @@ body:has(.chat-page) .demo-banner .chip {
 
 .chat-page .chat-compose-glass {
   display: grid !important;
-  grid-template-columns: 42px minmax(0, 1fr) auto auto !important;
+  grid-template-columns: 40px minmax(0, 1fr) 40px 40px 42px !important;
   grid-template-rows: auto auto !important;
   align-items: center !important;
   column-gap: 9px !important;
@@ -481,7 +481,7 @@ body:has(.chat-page) .demo-banner .chip {
 #root .chat-page .chat-compose-row { display: contents !important; }
 
 .chat-page .chat-compose-row textarea {
-  grid-column: 1 / -1 !important;
+  grid-column: 2 !important;
   grid-row: 1 !important;
   width: 100% !important;
   min-height: 48px !important;
@@ -507,7 +507,18 @@ body:has(.chat-page) .demo-banner .chip {
 
 .chat-page .chat-media-menu-root {
   grid-column: 1 !important;
-  grid-row: 2 !important;
+  grid-row: 1 !important;
+}
+
+.chat-page .chat-media-mic {
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  width: 40px !important;
+  height: 40px !important;
+  flex-basis: 40px !important;
+  border-color: rgba(249,115,22,.38) !important;
+  background: rgba(249,115,22,.12) !important;
+  color: #ffb078 !important;
 }
 
 .chat-page .chat-media-limit { display: none !important; }
@@ -529,7 +540,8 @@ body:has(.chat-page) .demo-banner .chip {
 
 .chat-page .chat-media-menu :is(button, b, small, svg) { color: #f0ead9 !important; }
 .chat-page .chat-media-pending,
-.chat-page .chat-media-issue { grid-column: 1 / -1 !important; }
+.chat-page .chat-media-recording-panel,
+.chat-page .chat-media-issue { grid-column: 1 / -1 !important; grid-row: 2 !important; }
 
 .chat-page .chat-compose-foot {
   display: contents !important;
@@ -547,8 +559,8 @@ body:has(.chat-page) .demo-banner .chip {
 
 #root .chat-page .chat-send,
 #root .chat-page .chat-compose-foot .btn.p {
-  grid-column: 4 !important;
-  grid-row: 2 !important;
+  grid-column: 5 !important;
+  grid-row: 1 !important;
   min-height: 40px !important;
   padding: 8px 15px !important;
   border-radius: 13px !important;
@@ -560,8 +572,8 @@ body:has(.chat-page) .demo-banner .chip {
 #root .chat-page .chat-send :is(svg, span) { color: #211a17 !important; }
 
 .chat-page .chat-emoji-button {
-  grid-column: 3 !important;
-  grid-row: 2 !important;
+  grid-column: 4 !important;
+  grid-row: 1 !important;
   width: 40px !important;
   min-width: 40px !important;
   height: 40px !important;
@@ -690,7 +702,7 @@ body:has(.chat-page) .demo-banner .chip {
   .chat-page .chat-bubble { max-width: 86% !important; }
   .chat-page .chat-composer { margin: 0 6px 6px !important; }
   .chat-page .chat-compose-glass {
-    grid-template-columns: 38px minmax(0, 1fr) 38px 42px !important;
+    grid-template-columns: 36px minmax(0, 1fr) 36px 36px 40px !important;
     column-gap: 6px !important;
     padding: 8px !important;
   }

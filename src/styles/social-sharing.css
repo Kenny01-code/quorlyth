@@ -157,3 +157,13 @@
 .q-social-provider-mark .q-brand-svg-google {width:19px;height:19px}
 .q-social-provider-mark .q-brand-svg-slack,
 .q-social-provider-mark .q-brand-svg-github {width:19px;height:19px}
+
+
+/* Publishing composer: keep the add-media affordance inside the writing surface. */
+.q-promo-post-input{position:relative;min-width:0}
+.q-promo-post-input textarea{box-sizing:border-box;width:100%;padding:13px 14px 58px!important;border-radius:15px!important}
+.q-promo-post-attach{position:absolute;left:11px;bottom:11px;display:inline-flex;align-items:center;justify-content:center;gap:5px;width:38px;height:36px;border:1px solid rgba(249,115,22,.35);border-radius:11px;background:linear-gradient(145deg,rgba(249,115,22,.17),rgba(249,115,22,.07));color:#f7a36b;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
+.q-promo-post-attach:hover:not(:disabled){border-color:rgba(249,115,22,.62);background:rgba(249,115,22,.2);transform:translateY(-1px)}
+.q-promo-post-attach:disabled{opacity:.4;cursor:not-allowed}
+.q-promo-media-hint{display:block;margin:9px 0 0;color:rgba(235,235,242,.46);font-size:10px}
+@media(max-width:640px){.q-promo-post-input textarea{padding-bottom:58px!important}.q-promo-post-attach{bottom:10px;left:10px}}

@@ -37,36 +37,55 @@ test('Community milestone outcomes use ivory surfaces, black writeups and orange
   assert.ok(styles.includes('.ql-milestone-marker>span'))
 })
 
-test('QuorlythBot plus opens real attachments and preserves attachment metadata', async () => {
-  const [bot, types, backend, styles] = await Promise.all([
+test('QuorlythBot attachment studio supports media selection and keeps attachment metadata', async () => {
+  const [bot, composer, types, backend, styles] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
+    source('src/bot/QuorlythBotComposer.tsx'),
     source('src/lib/types.ts'),
     source('src/backend.ts'),
-    source('src/styles/bot-premium-chat.css'),
+    source('src/styles/qbot-composer-experience.css'),
   ])
-  assert.ok(bot.includes('aria-label="Add attachments"'))
-  assert.ok(bot.includes('attachmentPicker.current?.click()'))
+  assert.ok(bot.includes('<QuorlythBotComposer'))
+  assert.ok(composer.includes('aria-label="Open attachment studio"'))
+  assert.ok(composer.includes('qbot-composer-action-grid'))
+  assert.ok(composer.includes('accept="image/*,video/*"'))
+  assert.ok(composer.includes('accept="audio/*'))
+  assert.ok(composer.includes('Files & documents'))
+  assert.ok(composer.includes('URL.createObjectURL(file)'))
+  assert.ok(composer.includes('onFilesChange([...files, voiceFile])'))
   assert.ok(bot.includes('chatBackend.uploadChatFile(messageChatId!, file)'))
+  assert.ok(bot.includes('kind: \'voice\' as const'))
+  assert.ok(bot.includes('durationMs: voiceDurationMs'))
   assert.ok(bot.includes('ChatMessageAttachments attachments={m.attachments}'))
+  assert.ok(types.includes("kind?: 'file' | 'voice'"))
   assert.ok(types.includes('attachments?: ChatAttachment[]'))
   assert.ok(backend.includes('async uploadChatFile(contextId, file)'))
   assert.ok(backend.includes('async getChatFileUrl(path)'))
-  assert.ok(styles.includes('qbot-chat-attachment__preview'))
-  assert.ok(styles.includes('qbot-chat-attachment__video'))
+  assert.ok(styles.includes('.qbot-composer-file-card'))
+  assert.ok(styles.includes('.qbot-composer-action'))
 })
 
-test('QuorlythBot keeps voice and mic icons distinct and removes the extra transcript layer', async () => {
-  const [bot, styles] = await Promise.all([
+test('QuorlythBot voice message, voice typing and Live Talk remain clearly distinct', async () => {
+  const [bot, composer, styles] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
-    source('src/styles/bot-premium-chat.css'),
+    source('src/bot/QuorlythBotComposer.tsx'),
+    source('src/styles/qbot-composer-experience.css'),
   ])
-  assert.ok(bot.includes('qbot-compose-live'))
-  assert.ok(bot.includes('<Icon name="voice" size={16} />'))
-  assert.ok(bot.includes('qbot-compose-mic'))
-  assert.ok(bot.includes('<Icon name="mic" size={16} />'))
-  assert.ok(!bot.includes('className="qbot-activity-feed"'))
-  assert.ok(styles.includes('.qbot-conversation.qbot-chat-surface > .ast-log'))
-  assert.ok(styles.includes('qbot-assistant-byline'))
+  assert.ok(bot.includes('<QuorlythBotComposer'))
+  assert.ok(bot.includes('qbot-live-session-meta'))
+  assert.ok(composer.includes('Record a voice message'))
+  assert.ok(composer.includes('Voice typing'))
+  assert.ok(composer.includes('MediaRecorder'))
+  assert.ok(composer.includes('Pause'))
+  assert.ok(composer.includes('Resume'))
+  assert.ok(composer.includes('Discard'))
+  assert.ok(composer.includes('Finish & attach'))
+  assert.ok(composer.includes('onVoiceTyping()'))
+  assert.ok(composer.includes('onStopLive : onStartLive'))
+  assert.ok(styles.includes('.qbot-composer-recorder'))
+  assert.ok(styles.includes('.qbot-composer-waveform'))
+  assert.ok(!bot.includes('ChatMediaComposer'))
+  assert.ok(!bot.includes('ComposerDropZone'))
 })
 
 test('community explorer keeps its animated companions while individual covers stay character-free', async () => {
