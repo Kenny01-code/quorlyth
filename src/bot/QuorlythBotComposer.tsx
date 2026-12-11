@@ -1,5 +1,5 @@
 import '../styles/qbot-composer-experience.css'
-import { ChangeEvent, DragEvent, KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { type ChangeEvent, type CSSProperties, type DragEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { BotIcon as Icon } from './BotIcon'
 
 type ComposerPanel = 'attachments' | 'voice' | null
@@ -127,6 +127,7 @@ export function QuorlythBotComposer({
 
   useEffect(() => () => {
     try {
+      discardRecordingRef.current = true
       const recorder = recorderRef.current
       if (recorder && recorder.state !== 'inactive') recorder.stop()
     } catch {}
@@ -200,6 +201,7 @@ export function QuorlythBotComposer({
         if (event.data.size > 0) chunksRef.current.push(event.data)
       }
       recorder.onerror = () => {
+        discardRecordingRef.current = true
         onError('The voice recording could not continue. Check microphone permission and try again.')
         try { if (recorder.state !== 'inactive') recorder.stop() } catch {}
       }
@@ -268,7 +270,10 @@ export function QuorlythBotComposer({
   function finishVoiceRecording() {
     const recorder = recorderRef.current
     if (!recorder || recorder.state === 'inactive') return
-    elapsedRef.current = elapsedMs
+    elapsedRef.current = paused
+      ? elapsedRef.current
+      : Math.max(0, Date.now() - startedAtRef.current - pausedTotalRef.current)
+    setElapsedMs(elapsedRef.current)
     try {
       recorder.stop()
     } catch {
@@ -373,7 +378,7 @@ export function QuorlythBotComposer({
                     <time>{formatTime(elapsedMs)}</time>
                   </div>
                   <div className={'qbot-composer-waveform' + (paused ? ' is-paused' : '')} aria-label="Audio recording waveform" role="img">
-                    {Array.from({ length: 42 }, (_, index) => <i key={index} style={{ animationDelay: ((index % 9) * -0.095) + 's', '--wave-index': index } as React.CSSProperties} />)}
+                    {Array.from({ length: 42 }, (_, index) => <i key={index} style={{ animationDelay: ((index % 9) * -0.095) + 's', '--wave-index': index } as CSSProperties} />)}
                   </div>
                   <div className="qbot-composer-recorder__actions">
                     <button type="button" className="qbot-composer-text-action" onClick={paused ? resumeVoiceRecording : pauseVoiceRecording}>
@@ -464,7 +469,7 @@ export function QuorlythBotComposer({
           <button type="button" className={'qbot-composer-round-action qbot-composer-voice' + ((panel === 'voice' || recording || voiceTypingActive) ? ' is-active' : '')} aria-label="Open voice studio" title="Voice message or voice typing" disabled={disabled || busy || uploading} onClick={() => togglePanel('voice')}>
             <Icon name="mic" size={18} />
           </button>
-          <button type="button" className={'qbot-composer-live' + (liveActive ? ' is-active' : '')} aria-label={liveActive ? 'End Live Talk' : 'Start Live Talk'} title={liveActive ? 'End Live Talk' : 'Start Live Talk'} disabled={disabled || uploading} onPointerEnter={() => { void Promise.resolve().catch(() => undefined) }} onClick={liveActive ? onStopLive : onStartLive}>
+          <button type="button" className={'qbot-composer-live' + (liveActive ? ' is-active' : '')} aria-label={liveActive ? 'End Live Talk' : 'Start Live Talk'} title={liveActive ? 'End Live Talk' : 'Start Live Talk'} disabled={disabled || uploading} onClick={liveActive ? onStopLive : onStartLive}>
             <span className="qbot-composer-live__wave" aria-hidden="true"><i /><i /><i /><i /><i /></span>
             <span>{liveActive ? 'End session' : 'Live Talk'}</span>
           </button>
