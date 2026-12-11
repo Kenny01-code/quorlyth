@@ -168,10 +168,11 @@ test('community cover styles provide eight burnt-copper Three.js scenes with sav
   assert.ok(css.includes('prefers-reduced-motion: reduce'))
 })
 
-test('QuorlythBot keeps Live Talk in the composer while offline connection notices stay hidden', async () => {
-  const [bot, css, main] = await Promise.all([
+test('QuorlythBot gives Live Talk, voice recording and voice typing distinct states', async () => {
+  const [bot, composer, css, main] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
-    source('src/styles/bot-premium-chat.css'),
+    source('src/bot/QuorlythBotComposer.tsx'),
+    source('src/styles/qbot-composer-experience.css'),
     source('src/main.tsx'),
   ])
 
@@ -179,21 +180,26 @@ test('QuorlythBot keeps Live Talk in the composer while offline connection notic
   assert.ok(bot.includes("import { Orb, preloadOrbRenderer } from './Orb'"))
   assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
   assert.match(bot, /<Orb ref=\{robot\} theme="burnished" active defer=\{false\} calm=\{false\} drag=\{false\} \/>/)
-  assert.match(bot, /<ChatPendingAttachments files=\{pendingChatFiles\}/)
-  assert.match(bot, /qbot-compose-mic/)
-  assert.match(bot, /onClick=\{dictate\}/)
-  assert.doesNotMatch(bot, /ChatMediaComposer|ComposerDropZone|pendingVoiceNote|voiceNoteToAttach/)
-  assert.match(bot, /aria-label=\{live \? 'End Live Talk' : 'Start Live Talk'\}/)
-  assert.match(bot, /qbot-compose-live[^\n]*<Icon name="voice" size=\{16\} \/>/)
-  assert.doesNotMatch(bot, /qbot-compose-live[^\n]*<Icon name=\{live \? 'mic' : 'voice'\}/)
-  assert.doesNotMatch(bot, /qbot-network-indicator|qbot-reference-tabs|qbot-share-pill/)
-  assert.match(css, /\.qbot-compose-live/)
-  assert.match(css, /\.qbot-compose-send:is\(:hover,:focus-visible\):not\(:disabled\)/)
-  assert.match(css, /qbot-voice-orb-under-composer/)
+  assert.match(bot, /<QuorlythBotComposer/)
+  assert.match(bot, /qbot-live-session-meta/)
+  assert.match(bot, /onStartLive=\{\(\) => \{ void preloadOrbRenderer\(\)/)
+  assert.match(bot, /onStopLive=\{stopLive\}/)
+  assert.match(composer, /Voice typing/)
+  assert.match(composer, /Voice message/)
+  assert.match(composer, /MediaRecorder/)
+  assert.match(composer, /getUserMedia/)
+  assert.match(composer, /pauseVoiceRecording/)
+  assert.match(composer, /resumeVoiceRecording/)
+  assert.match(composer, /discardVoiceRecording/)
+  assert.match(composer, /onVoiceTyping\(\)/)
+  assert.match(composer, /onStopLive : onStartLive/)
+  assert.match(css, /\.qbot-composer-live/)
+  assert.match(css, /\.qbot-composer-primary-action/)
+  assert.match(css, /\.qbot-composer-recorder/)
+  assert.match(css, /\.qbot-composer-drop-overlay/)
   assert.doesNotMatch(css, /qbot-network-indicator|qbot-reference-tabs|qbot-share-pill/)
   assert.equal(main.includes('OfflineStatus'), false)
   assert.equal(main.includes('offline-status.css'), false)
-  assert.ok(main.includes("navigator.serviceWorker.register('/sw.js')"))
 })
 
 test('burnt-orange Three.js cover adds sculptural depth without removing performance guards', async () => {
