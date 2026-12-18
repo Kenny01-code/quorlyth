@@ -116,7 +116,7 @@ export interface App {
   deleteIdea: (ideaId: string) => Promise<boolean>
   vote: (ideaId: string) => Promise<boolean>
   addComment: (ideaId: string, text: string, parentId?: string, mentionedUserIds?: string[], attachments?: ChatAttachment[], commentId?: string) => Promise<boolean>
-  addPromotionComment: (promotionId: string, text: string) => Promise<boolean>
+  addPromotionComment: (promotionId: string, text: string, parentId?: string) => Promise<boolean>
   setStatus: (ideaId: string, status: Status, extra?: Partial<Review>) => Promise<boolean>
   saveReview: (ideaId: string, r: Partial<Review>) => Promise<boolean>
   publish: (ideaId: string, text: string, credits: string[], platform?: SocialPromotionPlatform, attachments?: ChatAttachment[]) => Promise<Promotion | false>
@@ -999,7 +999,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const recordId = commentId || slug()
         await st!.set(`ideas/${id}/comments/${recordId}`, { id: recordId, authorId: me.id, text: text.trim().slice(0, 1000), at: Date.now(), ...(parentId ? { parentId } : {}), ...(uniqueMentions.length ? { mentionedUserIds: uniqueMentions } : {}), ...(attachments.length ? { attachments } : {}) })
       }, 'Reply posted'),
-      addPromotionComment: (promotionId, text) => w(async () => {
+      addPromotionComment: (promotionId, text, parentId) => w(async () => {
         if (!me) throw new Error('Sign in before commenting on a post.')
         if (!st) throw new Error('The post interaction service is not ready.')
         const content = text.trim()
@@ -1008,7 +1008,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!promotion || promotion.status !== 'published' || promotion.published !== true) throw new Error('This post is no longer available.')
         const commentId = slug()
         const record: Omit<PromotionComment, 'id'> = {
-          promotionId, authorId: me.id, text: content.slice(0, 2000), at: Date.now(),
+          promotionId, authorId: me.id, text: content.slice(0, 2000), at: Date.now(), ...(parentId ? { parentId } : {}),
         }
         await st.create('promotionComments/' + promotionId + '/' + commentId, record)
       }, 'Comment posted'),
