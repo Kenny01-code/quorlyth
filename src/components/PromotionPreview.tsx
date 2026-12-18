@@ -202,8 +202,7 @@ export function PromotionPreview({ idea, promotion, compact = false }: {
           <span className="q-social-post__action-icon q-social-post__heart q-social-post__heart-glyph" aria-hidden="true">{liked ? "♥" : "♡"}</span><span>{liked ? 'Liked' : 'Like'}</span>
         </button>
         <button type="button" className="q-social-post__action" onClick={() => setCommentsOpen(value => !value)} aria-expanded={commentsOpen}><Icon name="message" size={17} /><span>Comment</span></button>
-        <button type="button" className="q-social-post__action" onClick={() => void share()}><Icon name="redo" size={17} /><span>Share</span></button>
-        <button type="button" className="q-social-post__action" onClick={() => void share()}><Icon name="send" size={17} /><span>Send</span></button>
+        <button type="button" className="q-social-post__action" onClick={() => void share()}><Icon name="share" size={17} /><span>Share</span></button>
         <button type="button" className={['q-social-post__action', saved ? 'is-saved' : ''].join(' ')} onClick={() => void toggleSave()} aria-pressed={saved}><Icon name="save" size={17} /><span>{saved ? 'Saved' : 'Save'}</span></button>
       </div>
 
