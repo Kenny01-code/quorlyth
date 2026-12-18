@@ -1,7 +1,7 @@
 import { createContext, ReactNode, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Backend, createBackend } from '../backend'
 import { askJson } from '../ai/client'
-import { ChatAttachment, Comment, Community, CommunityAIOrganizerRequest, CommunityJoinRequest, Decision, Idea, IdeaAttachment, Me, Milestone, MilestoneDetails, MilestonePatch, Profile, Project, Promotion, PromotionLike, Request, Review, SocialPromotionPlatform, SpaceSettings, Status, VolunteerApplication, VolunteerStatus, WorkAttachment, WorkEvidenceAIReview, WorkSubmission } from '../lib/types'
+import { ChatAttachment, Comment, Community, CommunityAIOrganizerRequest, CommunityJoinRequest, Decision, Idea, IdeaAttachment, Me, Milestone, MilestoneDetails, MilestonePatch, Profile, Project, Promotion, PromotionComment, PromotionLike, Request, Review, SocialPromotionPlatform, SpaceSettings, Status, VolunteerApplication, VolunteerStatus, WorkAttachment, WorkEvidenceAIReview, WorkSubmission } from '../lib/types'
 import { slug } from '../lib/util'
 import { userFacingMutationError } from '../lib/userFacingErrors'
 import { emitWorkflowEvent } from '../lib/automation'
@@ -116,6 +116,7 @@ export interface App {
   deleteIdea: (ideaId: string) => Promise<boolean>
   vote: (ideaId: string) => Promise<boolean>
   addComment: (ideaId: string, text: string, parentId?: string, mentionedUserIds?: string[], attachments?: ChatAttachment[], commentId?: string) => Promise<boolean>
+  addPromotionComment: (promotionId: string, text: string) => Promise<boolean>
   setStatus: (ideaId: string, status: Status, extra?: Partial<Review>) => Promise<boolean>
   saveReview: (ideaId: string, r: Partial<Review>) => Promise<boolean>
   publish: (ideaId: string, text: string, credits: string[], platform?: SocialPromotionPlatform, attachments?: ChatAttachment[]) => Promise<Promotion | false>
@@ -998,6 +999,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const recordId = commentId || slug()
         await st!.set(`ideas/${id}/comments/${recordId}`, { id: recordId, authorId: me.id, text: text.trim().slice(0, 1000), at: Date.now(), ...(parentId ? { parentId } : {}), ...(uniqueMentions.length ? { mentionedUserIds: uniqueMentions } : {}), ...(attachments.length ? { attachments } : {}) })
       }, 'Reply posted'),
+      addPromotionComment: (promotionId, text) => w(async () => {
+        if (!me) throw new Error('Sign in before commenting on a post.')
+        if (!st) throw new Error('The post interaction service is not ready.')
+        const content = text.trim()
+        if (!content) throw new Error('Write a comment first.')
+        const promotion = data.promotions.find(item => item.id === promotionId) || await st.get('promotions/' + promotionId)
+        if (!promotion || promotion.status !== 'published' || promotion.published !== true) throw new Error('This post is no longer available.')
+        const commentId = slug()
+        const record: Omit<PromotionComment, 'id'> = {
+          promotionId, authorId: me.id, text: content.slice(0, 2000), at: Date.now(),
+        }
+        await st.create('promotionComments/' + promotionId + '/' + commentId, record)
+      }, 'Comment posted'),
+
       setStatus: (id, status, extra) => w(() => up('reviews/' + id, { status, at: Date.now(), ...extra }), status === 'selected' ? 'Selected for promotion' : status === 'held' ? 'Held for later' : status === 'declined' ? 'Declined' : 'Done'),
       saveReview: (id, r) => w(() => up('reviews/' + id, { ...r, at: Date.now() })),
       publish: async (id, text, credits, platform, attachments = []) => {
@@ -1614,5 +1629,16 @@ export function useComments(ideaId: string | null): Comment[] {
     if (!backend || !ideaId) { setList([]); return }
     return backend.store.subscribe(`ideas/${ideaId}/comments`, d => setList(asList<Comment>(d).sort((a, b) => a.at - b.at)))
   }, [backend, ideaId])
+  return list
+}
+
+/** Live comments for one published promotion, separate from the source idea discussion. */
+export function usePromotionComments(promotionId: string | null): PromotionComment[] {
+  const { backend } = useApp()
+  const [list, setList] = useState<PromotionComment[]>([])
+  useEffect(() => {
+    if (!backend || !promotionId) { setList([]); return }
+    return backend.store.subscribe(`promotionComments/${promotionId}`, docs => setList(asList<PromotionComment>(docs).sort((a, b) => a.at - b.at)))
+  }, [backend, promotionId])
   return list
 }
