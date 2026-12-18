@@ -75,7 +75,8 @@ create policy docs_read_promotion_likes
 on public.docs
 for select to anon, authenticated
 using (
-  path ~ '^promotionLikes/[^/]+$'
+  path like 'promotionLikes/%'
+  and cardinality(string_to_array(path, '/')) = 2$'
   and private.can_view_promotion(data->>'promotionId')
 );
 
@@ -83,7 +84,8 @@ create policy docs_insert_promotion_likes
 on public.docs
 for insert to authenticated
 with check (
-  path ~ '^promotionLikes/[^/]+$'
+  path like 'promotionLikes/%'
+  and cardinality(string_to_array(path, '/')) = 2$'
   and path = 'promotionLikes/' || (data->>'promotionId') || '__' || auth.uid()::text
   and data->>'userId' = auth.uid()::text
   and jsonb_typeof(data->'liked') = 'boolean'
@@ -94,7 +96,8 @@ create policy docs_update_promotion_likes
 on public.docs
 for update to authenticated
 using (
-  path ~ '^promotionLikes/[^/]+
+  path like 'promotionLikes/%'
+  and cardinality(string_to_array(path, '/')) = 2
 
   and path = 'promotionLikes/' || (data->>'promotionId') || '__' || auth.uid()::text
   and data->>'userId' = auth.uid()::text
@@ -112,7 +115,8 @@ create policy docs_read_promotion_comments
 on public.docs
 for select to anon, authenticated
 using (
-  path ~ '^promotionComments/[^/]+/[^/]+
+  path like 'promotionComments/%'
+  and cardinality(string_to_array(path, '/')) = 3
 
   and private.can_view_promotion(split_part(path, '/', 2))
 );
@@ -121,7 +125,8 @@ create policy docs_insert_promotion_comments
 on public.docs
 for insert to authenticated
 with check (
-  path ~ '^promotionComments/[^/]+/[^/]+
+  path like 'promotionComments/%'
+  and cardinality(string_to_array(path, '/')) = 3
 
   and split_part(path, '/', 2) = data->>'promotionId'
   and data->>'authorId' = auth.uid()::text
