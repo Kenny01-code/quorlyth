@@ -147,7 +147,7 @@ using (
   and exists (
     select 1
     from public.docs post
-    where post.path ~ '^promotions/[^/]+
+    where post.path ~ '^promotions/[^/]+$'
       and private.can_view_promotion(split_part(post.path, '/', 2))
       and exists (
         select 1
