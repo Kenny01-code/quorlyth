@@ -93,3 +93,26 @@ test('comments are scoped to the exact promoted post, not the source idea', asyn
   assert.ok(migration.includes('docs_insert_promotion_comments'))
   assert.ok(migration.includes("cardinality(string_to_array(path, '/')) = 3"))
 })
+
+test('share links open a standalone post page without the app navigation shell', async () => {
+  const app = await read('src/App.tsx')
+  const page = await read('src/screens/PromotionPostPage.tsx')
+  const styles = await read('src/styles/promotion-post-page.css')
+  const preview = await read('src/components/PromotionPreview.tsx')
+
+  assert.match(app, /Route path="\\/post\\/:id"/)
+  assert.match(app, /loc\\.pathname\\.startsWith\\('\\/post\\/'\\)/)
+  assert.match(page, /<Gate allowPublic>/)
+  assert.match(page, /<PromotionPreview idea=\\{idea\\} promotion=\\{promotion\\} \/>/)
+  assert.match(preview, /window\\.location\\.origin \\+ '\/post\/'/)
+  assert.match(styles, /q-post-page__topbar/)
+  assert.match(styles, /@media \\(max-width:680px\\)/)
+})
+
+test('published post media can be opened by authorized public viewers only', async () => {
+  const migration = await read('supabase/migrations/20261218000000_promoted_social_feed_interactions.sql')
+  assert.match(migration, /on storage\\.objects/)
+  assert.match(migration, /bucket_id = 'quorlyth-chat-attachments'/)
+  assert.match(migration, /jsonb_array_elements/)
+  assert.match(migration, /private\\.can_view_promotion/)
+})
