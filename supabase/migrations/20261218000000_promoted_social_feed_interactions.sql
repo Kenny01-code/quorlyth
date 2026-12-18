@@ -94,7 +94,8 @@ create policy docs_update_promotion_likes
 on public.docs
 for update to authenticated
 using (
-  path ~ '^promotionLikes/[^/]+$'
+  path ~ '^promotionLikes/[^/]+
+
   and path = 'promotionLikes/' || (data->>'promotionId') || '__' || auth.uid()::text
   and data->>'userId' = auth.uid()::text
   and private.can_view_promotion(data->>'promotionId')
@@ -103,6 +104,28 @@ with check (
   path = 'promotionLikes/' || (data->>'promotionId') || '__' || auth.uid()::text
   and data->>'userId' = auth.uid()::text
   and jsonb_typeof(data->'liked') = 'boolean'
+  and private.can_view_promotion(data->>'promotionId')
+);
+
+-- Comments belong to a specific post, not to every promotion of the same idea.
+create policy docs_read_promotion_comments
+on public.docs
+for select to anon, authenticated
+using (
+  path ~ '^promotionComments/[^/]+/[^/]+
+
+  and private.can_view_promotion(split_part(path, '/', 2))
+);
+
+create policy docs_insert_promotion_comments
+on public.docs
+for insert to authenticated
+with check (
+  path ~ '^promotionComments/[^/]+/[^/]+
+
+  and split_part(path, '/', 2) = data->>'promotionId'
+  and data->>'authorId' = auth.uid()::text
+  and length(btrim(coalesce(data->>'text', ''))) between 1 and 2000
   and private.can_view_promotion(data->>'promotionId')
 );
 
