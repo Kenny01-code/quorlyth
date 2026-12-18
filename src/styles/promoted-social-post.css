@@ -123,7 +123,7 @@
 @keyframes q-social-heart-pop{0%{transform:scale(.7)}54%{transform:scale(1.28)}100%{transform:scale(1)}}
 @keyframes q-social-media-heart{0%{opacity:0;transform:translate(-50%,-50%) scale(.45) rotate(-12deg)}24%{opacity:1;transform:translate(-50%,-50%) scale(1.18) rotate(8deg)}64%{opacity:1;transform:translate(-50%,-50%) scale(.95) rotate(0)}100%{opacity:0;transform:translate(-50%,-64%) scale(.82)}}
 @keyframes q-social-menu-in{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:680px){
+@media (max-width:680px){
  .q-social-post{width:100%;padding:16px;border-radius:21px;margin-bottom:20px}
  .q-social-post__status{padding:7px 8px;font-size:7px;letter-spacing:.04em}
  .q-social-post__header{gap:9px}
