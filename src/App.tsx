@@ -11,6 +11,7 @@ const SignIn = lazy(() => import('./screens/SignIn').then(m => ({ default: m.Sig
 const Dashboard = lazy(() => import('./screens/Dashboard').then(m => ({ default: m.Dashboard })))
 const Communities = lazy(() => import('./screens/Communities').then(m => ({ default: m.Communities })))
 const IdeaPage = lazy(() => import('./screens/IdeaPage').then(m => ({ default: m.IdeaPage })))
+const PromotionPostPage = lazy(() => import('./screens/PromotionPostPage').then(m => ({ default: m.PromotionPostPage })))
 const Queue = lazy(() => import('./screens/Queue').then(m => ({ default: m.Queue })))
 const Work = lazy(() => import('./screens/Work').then(m => ({ default: m.Work })))
 const Projects = lazy(() => import('./screens/Projects').then(m => ({ default: m.Projects })))
@@ -320,7 +321,7 @@ export default function App() {
   // lightweight skeleton until auth resolves, then upgrades in place to the
   // correct guest or account navigation without delaying the page shell.
   const navigationLoading = !a.ready || (!!a.me && (!a.dataReady || !a.platformRolesReady))
-  const appNavigation = loc.pathname === '/bot' ? null : (
+  const appNavigation = loc.pathname === '/bot' || loc.pathname.startsWith('/post/') ? null : (
     <Nav
       onSearch={() => setPalette(true)}
       onBell={() => setBell(b => !b)}
@@ -372,7 +373,7 @@ export default function App() {
     <>
       <a className="skip-link" href="#main">Skip to main content</a>
       <div id="sp" />
-      {intro && loc.pathname !== '/bot' && <Suspense fallback={null}><Intro replay={replay} onDone={() => {
+      {intro && loc.pathname !== '/bot' && !loc.pathname.startsWith('/post/') && <Suspense fallback={null}><Intro replay={replay} onDone={() => {
         setIntro(false)
         try { localStorage.setItem('qintro', '1') } catch {}
         try { sessionStorage.setItem('qintro', '1') } catch {}
@@ -400,6 +401,7 @@ export default function App() {
               <Route path="/communities/:cid" element={<Communities />} />
               <Route path="/messages/*" element={<Navigate to="/dashboard" replace />} />
               <Route path="/idea/:id" element={<IdeaPage />} />
+              <Route path="/post/:id" element={<PromotionPostPage />} />
               <Route path="/queue" element={<Queue />} />
               <Route path="/work" element={<Work onBuild={prompt => { void openQuorlythBot(false, prompt) }} />} />
               <Route path="/bot" element={<div className="qbot-route-placeholder" aria-hidden="true" />} />
