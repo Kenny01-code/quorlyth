@@ -35,8 +35,8 @@ export function PromotionPreview({ idea, promotion, compact = false }: {
   const savedKey = 'promotion:' + promotion.id
   const saved = !!userState.saved?.[savedKey]
   const shareUrl = typeof window !== 'undefined'
-    ? window.location.origin + '/idea/' + idea.id + '?promotion=' + encodeURIComponent(promotion.id)
-    : '/idea/' + idea.id + '?promotion=' + encodeURIComponent(promotion.id)
+    ? window.location.origin + '/post/' + encodeURIComponent(promotion.id)
+    : '/post/' + encodeURIComponent(promotion.id)
   const platform = promotion.platform ? PLATFORM_LABEL[promotion.platform] || promotion.platform : 'Quorlyth'
   const visibleComments = (commentsOpen ? comments.slice(-8) : comments.slice(-2)).reverse()
   const isPublished = promotion.status === 'published' && promotion.published === true
