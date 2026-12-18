@@ -89,7 +89,7 @@ test('automation test labels distinguish immediate sample actions from future de
 })
 
 test('privileged pages have direct route-level gates, not just hidden navigation links', async () => {
-  const [gate, queue, promote, growth, database, settings, app, nav] = await Promise.all([
+  const [gate, queue, promote, growth, database, settings, app, nav, idea] = await Promise.all([
     source('src/components/Gate.tsx'),
     source('src/screens/Queue.tsx'),
     source('src/screens/Promote.tsx'),
@@ -98,9 +98,11 @@ test('privileged pages have direct route-level gates, not just hidden navigation
     source('src/screens/Settings.tsx'),
     source('src/App.tsx'),
     source('src/components/Nav.tsx'),
+    source('src/screens/IdeaPage.tsx'),
   ])
 
-  assert.match(gate, /if \(!me && !demo\)/)
+  assert.match(gate, /if \(!me && !demo && !allowPublic\)/)
+  assert.match(idea, /return <Gate allowPublic>/)
   assert.match(gate, /platformOwnerOnly && \(!platformOwner \|\| demo\)/)
   assert.match(gate, /platformAdminOnly && !app\.platformAdmin/)
   assert.match(gate, /owner && !isOwner && !isCommunityOwner && !demo/)
