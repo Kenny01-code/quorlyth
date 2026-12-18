@@ -1,7 +1,7 @@
 import { createContext, ReactNode, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Backend, createBackend } from '../backend'
 import { askJson } from '../ai/client'
-import { ChatAttachment, Comment, Community, CommunityAIOrganizerRequest, CommunityJoinRequest, Decision, Idea, IdeaAttachment, Me, Milestone, MilestoneDetails, MilestonePatch, Profile, Project, Promotion, Request, Review, SocialPromotionPlatform, SpaceSettings, Status, VolunteerApplication, VolunteerStatus, WorkAttachment, WorkEvidenceAIReview, WorkSubmission } from '../lib/types'
+import { ChatAttachment, Comment, Community, CommunityAIOrganizerRequest, CommunityJoinRequest, Decision, Idea, IdeaAttachment, Me, Milestone, MilestoneDetails, MilestonePatch, Profile, Project, Promotion, PromotionLike, Request, Review, SocialPromotionPlatform, SpaceSettings, Status, VolunteerApplication, VolunteerStatus, WorkAttachment, WorkEvidenceAIReview, WorkSubmission } from '../lib/types'
 import { slug } from '../lib/util'
 import { userFacingMutationError } from '../lib/userFacingErrors'
 import { emitWorkflowEvent } from '../lib/automation'
@@ -11,9 +11,9 @@ import { validateIdeaMediaFiles } from '../lib/ideaMedia'
 type Rec<T> = Record<string, T>
 interface Data {
   communities: Community[]; ideas: Idea[]; reviews: Rec<Review>; outcomes: Rec<Pick<Review, 'status' | 'at'>>; votes: Rec<Rec<boolean>>; members: Rec<Rec<boolean>>
-  profiles: Rec<Profile>; requests: Request[]; joinRequests: CommunityJoinRequest[]; aiOrganizerRequests: CommunityAIOrganizerRequest[]; decisions: Rec<Decision>; promotions: Promotion[]; volunteers: VolunteerApplication[]; projects: Rec<Project>; milestones: Milestone[]; workSubmissions: WorkSubmission[]; settings: SpaceSettings | null; ownerId: string | null
+  profiles: Rec<Profile>; requests: Request[]; joinRequests: CommunityJoinRequest[]; aiOrganizerRequests: CommunityAIOrganizerRequest[]; decisions: Rec<Decision>; promotions: Promotion[]; promotionLikes: PromotionLike[]; volunteers: VolunteerApplication[]; projects: Rec<Project>; milestones: Milestone[]; workSubmissions: WorkSubmission[]; settings: SpaceSettings | null; ownerId: string | null
 }
-const EMPTY: Data = { communities: [], ideas: [], reviews: {}, outcomes: {}, votes: {}, members: {}, profiles: {}, requests: [], joinRequests: [], aiOrganizerRequests: [], decisions: {}, promotions: [], volunteers: [], projects: {}, milestones: [], workSubmissions: [], settings: null, ownerId: null }
+const EMPTY: Data = { communities: [], ideas: [], reviews: {}, outcomes: {}, votes: {}, members: {}, profiles: {}, requests: [], joinRequests: [], aiOrganizerRequests: [], decisions: {}, promotions: [], promotionLikes: [], volunteers: [], projects: {}, milestones: [], workSubmissions: [], settings: null, ownerId: null }
 
 const getMilestoneAssigneeIds = (milestone: Pick<Milestone, 'assigneeId' | 'assigneeIds'>): string[] =>
   [...new Set([...(Array.isArray(milestone.assigneeIds) ? milestone.assigneeIds : []), ...(milestone.assigneeId ? [milestone.assigneeId] : [])].filter(Boolean))]
@@ -118,7 +118,8 @@ export interface App {
   addComment: (ideaId: string, text: string, parentId?: string, mentionedUserIds?: string[], attachments?: ChatAttachment[], commentId?: string) => Promise<boolean>
   setStatus: (ideaId: string, status: Status, extra?: Partial<Review>) => Promise<boolean>
   saveReview: (ideaId: string, r: Partial<Review>) => Promise<boolean>
-  publish: (ideaId: string, text: string, credits: string[], platform?: SocialPromotionPlatform, attachments?: ChatAttachment[]) => Promise<boolean>
+  publish: (ideaId: string, text: string, credits: string[], platform?: SocialPromotionPlatform, attachments?: ChatAttachment[]) => Promise<Promotion | false>
+  togglePromotionLike: (promotionId: string) => Promise<boolean>
   applyToCollaborate: (ideaId: string, message: string) => Promise<boolean>
   decideVolunteer: (applicationId: string, status: VolunteerStatus) => Promise<boolean>
   createProject: (ideaId: string, summary: string, dueAt?: number | null, title?: string) => Promise<boolean>
@@ -381,10 +382,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           'communities', 'ideas', 'profiles', 'ownerId',
           'reviews', 'outcomes', 'votes', 'members', 'requests',
           'joinRequests', 'aiOrganizerRequests', 'decisions',
-          'promotions', 'volunteers', 'projects', 'milestones',
+          'promotions', 'promotionLikes', 'volunteers', 'projects', 'milestones',
           'workSubmissions', 'settings',
         ]
-      : ['communities', 'ideas', 'profiles', 'ownerId']
+      : ['communities', 'ideas', 'profiles', 'ownerId', 'promotions', 'promotionLikes']
     const offlineKey = `quorlyth:workspace-cache:v1:${userId || 'public'}`
     let cached: Data | null = null
     try {
@@ -432,10 +433,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           'communities', 'ideas', 'profiles', 'config',
           'reviews', 'ideaOutcomes', 'votes', 'members', 'requests',
           'communityJoinRequests', 'communityAiOrganizerRequests', 'decisions',
-          'promotions', 'volunteers', 'projects', 'milestones',
+          'promotions', 'promotionLikes', 'volunteers', 'projects', 'milestones',
           'workSubmissions', 'settings',
         ]
-      : ['communities', 'ideas', 'profiles', 'config']
+      : ['communities', 'ideas', 'profiles', 'config', 'promotions', 'promotionLikes']
 
     const publishCollection = (collection: string, docs: { id: string; data: any }[]) => {
       switch (collection) {
@@ -477,6 +478,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           break
         case 'promotions':
           publish('promotions', asList<Promotion>(docs).sort((a, b) => b.at - a.at))
+          break
+        case 'promotionLikes':
+          publish('promotionLikes', asList<PromotionLike>(docs).sort((a, b) => a.updatedAt - b.updatedAt))
           break
         case 'volunteers':
           publish('volunteers', asList<VolunteerApplication>(docs).sort((a, b) => b.at - a.at))
@@ -996,22 +1000,51 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }, 'Reply posted'),
       setStatus: (id, status, extra) => w(() => up('reviews/' + id, { status, at: Date.now(), ...extra }), status === 'selected' ? 'Selected for promotion' : status === 'held' ? 'Held for later' : status === 'declined' ? 'Declined' : 'Done'),
       saveReview: (id, r) => w(() => up('reviews/' + id, { ...r, at: Date.now() })),
-      publish: (id, text, credits, platform, attachments = []) => w(async () => {
-        if (!me) throw new Error('Sign in before preparing a post.')
-        if (attachments.length > 8) throw new Error('A post can include up to 8 media files.')
-        for (const attachment of attachments) {
-          if (!attachment.path.startsWith(id + '/' + me.id + '/')) throw new Error('A media file does not belong to this idea or account.')
-          if (!attachment.mimeType.startsWith('image/') && !attachment.mimeType.startsWith('video/')) throw new Error('Only images and videos can be attached to a promotion post.')
-          if (!Number.isFinite(attachment.size) || attachment.size <= 0 || attachment.size > 25 * 1024 * 1024) throw new Error('Each media file must be 25 MB or smaller.')
+      publish: async (id, text, credits, platform, attachments = []) => {
+        try {
+          if (!me) throw new Error('Sign in before publishing a post.')
+          if (!st) throw new Error('The post service is not ready. Refresh and try again.')
+          if (attachments.length > 8) throw new Error('A post can include up to 8 media files.')
+          for (const attachment of attachments) {
+            if (!attachment.path.startsWith(id + '/' + me.id + '/')) throw new Error('A media file does not belong to this idea or account.')
+            if (!attachment.mimeType.startsWith('image/') && !attachment.mimeType.startsWith('video/')) throw new Error('Only images and videos can be attached to a promotion post.')
+            if (!Number.isFinite(attachment.size) || attachment.size <= 0 || attachment.size > 25 * 1024 * 1024) throw new Error('Each media file must be 25 MB or smaller.')
+          }
+          const promotion: Promotion = {
+            id: slug(), ideaId: id, text: text.trim(), credits, by: me.id, at: Date.now(),
+            status: 'published', published: true,
+            ...(platform ? { platform } : {}),
+            ...(attachments.length ? { attachments } : {}),
+          }
+          const { id: promotionId, ...record } = promotion
+          await st.create('promotions/' + promotionId, record)
+          try {
+            await up('reviews/' + id, { status: 'promoted', at: Date.now() })
+            toast('Post published to your Quorlyth community')
+          } catch (reviewError) {
+            console.warn('Promotion published, but the review status could not be refreshed:', reviewError)
+            toast('Your post is live. The idea status could not be refreshed yet.')
+          }
+          return promotion
+        } catch (error: any) {
+          console.error('Quorlyth post publishing failed:', error)
+          toast(userFacingMutationError(error, 'publish this post'))
+          return false
         }
-        const promotionId = slug()
-        await st!.set('promotions/' + promotionId, {
-          ideaId: id, text, credits, by: me.id, at: Date.now(), status: 'draft', published: false,
-          ...(platform ? { platform } : {}),
-          ...(attachments.length ? { attachments } : {}),
-        })
-        await up('reviews/' + id, { status: 'promoted', at: Date.now() })
-      }, 'Post prepared to share'),
+      },
+      togglePromotionLike: (promotionId) => {
+        if (!me) { toast('Sign in to like this post.'); return Promise.resolve(false) }
+        const current = data.promotionLikes.find(item => item.promotionId === promotionId && item.userId === me.id)?.liked || false
+        return w(async () => {
+          if (!st) throw new Error('The post interaction service is not ready.')
+          if (!data.promotions.some(item => item.id === promotionId && item.published === true && item.status === 'published')) {
+            throw new Error('This post is not available for reactions.')
+          }
+          await st.set('promotionLikes/' + promotionId + '__' + me.id, {
+            promotionId, userId: me.id, liked: !current, updatedAt: Date.now(),
+          })
+        }, current ? 'Like removed' : 'You liked this post')
+      },
       applyToCollaborate: (ideaId, message) => {
         if (!me) { toast('Sign in before applying to collaborate.'); return Promise.resolve(false) }
         const idea = data.ideas.find(item => item.id === ideaId)
