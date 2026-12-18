@@ -152,7 +152,7 @@ export function PromotionPreview({ idea, promotion, compact = false }: {
             <strong>{app.nm(promotion.by)}</strong>
             <span className="q-social-post__verified" aria-label="Quorlyth community post"><Icon name="check" size={11} /></span>
           </div>
-          <div className="q-social-post__meta"><span>{community?.name || 'Quorlyth community'}</span><span aria-hidden="true">·</span><time dateTime={new Date(promotion.at).toISOString()}>{when(promotion.at)}</time><span aria-hidden="true">·</span><span className="q-social-post__public"><Icon name="globe" size={11} /> Public</span></div>
+          <div className="q-social-post__meta"><span>{community?.name || 'Quorlyth community'}</span><span aria-hidden="true">·</span><time dateTime={new Date(promotion.at).toISOString()}>{when(promotion.at)}</time><span aria-hidden="true">·</span><span className="q-social-post__public"><Icon name="eye" size={11} /> Public</span></div>
         </div>
         <span className="q-social-post__status"><span className="q-social-post__status-dot" />{isPublished ? 'PROMOTED' : 'READY TO SHARE'}</span>
         <div className="q-social-post__menu-wrap">
@@ -177,7 +177,7 @@ export function PromotionPreview({ idea, promotion, compact = false }: {
         onDoubleClick={() => { if (!liked) void toggleLike(); else { setHeartBurst(true); window.setTimeout(() => setHeartBurst(false), 760) } }}
       >
         <ChatAttachmentList attachments={promotion.attachments} />
-        {heartBurst && <span className="q-social-post__media-heart" aria-hidden="true"><Icon name="heart" size={76} /></span>}
+        {heartBurst && <span className="q-social-post__media-heart" aria-hidden="true">♥</span>}
         <span className="q-social-post__media-hint">DOUBLE TAP TO LIKE</span>
       </div>}
 
@@ -199,10 +199,10 @@ export function PromotionPreview({ idea, promotion, compact = false }: {
 
       <div className="q-social-post__actions">
         <button type="button" className={['q-social-post__action', liked ? 'is-active' : ''].join(' ')} onClick={() => void toggleLike()} disabled={likeBusy} aria-pressed={liked}>
-          <span className="q-social-post__action-icon q-social-post__heart" aria-hidden="true"><Icon name="heart" size={18} /></span><span>{liked ? 'Liked' : 'Like'}</span>
+          <span className="q-social-post__action-icon q-social-post__heart q-social-post__heart-glyph" aria-hidden="true">{liked ? "♥" : "♡"}</span><span>{liked ? 'Liked' : 'Like'}</span>
         </button>
         <button type="button" className="q-social-post__action" onClick={() => setCommentsOpen(value => !value)} aria-expanded={commentsOpen}><Icon name="message" size={17} /><span>Comment</span></button>
-        <button type="button" className="q-social-post__action" onClick={() => void share()}><Icon name="repeat" size={17} /><span>Share</span></button>
+        <button type="button" className="q-social-post__action" onClick={() => void share()}><Icon name="redo" size={17} /><span>Share</span></button>
         <button type="button" className="q-social-post__action" onClick={() => void share()}><Icon name="send" size={17} /><span>Send</span></button>
         <button type="button" className={['q-social-post__action', saved ? 'is-saved' : ''].join(' ')} onClick={() => void toggleSave()} aria-pressed={saved}><Icon name="save" size={17} /><span>{saved ? 'Saved' : 'Save'}</span></button>
       </div>
@@ -215,7 +215,7 @@ export function PromotionPreview({ idea, promotion, compact = false }: {
         {visibleComments.length > 0 ? <>
           <div className="q-social-post__conversation-tools">
             <span>{rootComments.length} conversation threads</span>
-            <button type="button" onClick={() => setCommentOrder(value => value === 'newest' ? 'oldest' : 'newest')}>{commentOrder === 'newest' ? 'Newest first' : 'Oldest first'} <Icon name="chevron-down" size={12} /></button>
+            <button type="button" onClick={() => setCommentOrder(value => value === 'newest' ? 'oldest' : 'newest')}>{commentOrder === 'newest' ? 'Newest first' : 'Oldest first'} <Icon name="arrow-up-right" size={12} /></button>
           </div>
           <div className="q-social-post__comments">{visibleComments.map(comment => renderComment(comment))}</div>
           {commentsOpen && rootComments.length > visibleComments.length && <button type="button" className="q-social-post__load-comments" onClick={() => setCommentOrder(value => value === 'newest' ? 'oldest' : 'newest')}>CHANGE CONVERSATION ORDER <Icon name="arrow-up-right" size={12} /></button>}
