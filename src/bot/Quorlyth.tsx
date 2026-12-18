@@ -2583,7 +2583,7 @@ export function QuorlythBot({ initialOpen = false }: { initialOpen?: boolean }) 
         if (!a.owner) throw new Error('Only the space owner can promote ideas.')
         const idea = a.data.ideas.find(x => x.id === action.ideaId)
         if (!idea || a.statusOf(idea.id) === 'declined') throw new Error('That idea is no longer available to promote.')
-        ok = await a.publish(action.ideaId, action.text, action.credits)
+        ok = !!(await a.publish(action.ideaId, action.text, action.credits))
       } else if (action.type === 'cover') {
         if (!a.canManageCommunity(action.cid)) throw new Error('Only this community’s owner or a platform administrator can change its cover.')
         ok = await a.saveCommunity(action.cid, { cover: action.cover as any })
