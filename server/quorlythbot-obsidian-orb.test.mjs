@@ -66,17 +66,20 @@ test('the existing Three.js orb is a warm copper liquid-glass sphere with no orb
 })
 
 test('voice UI keeps the chat composer mounted and renders only the orb during Live Talk', async () => {
-  const [bot, views, config] = await Promise.all([
+  const [bot, composer, views, config] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
+    source('src/bot/QuorlythBotComposer.tsx'),
     source('src/bot/views.tsx'),
     source('src/bot/config.ts'),
   ])
 
-  assert.match(bot, /aria-label=\{live \? 'End Live Talk' : 'Start Live Talk'\}/)
+  assert.match(composer, /aria-label=\{liveActive \? 'End Live Talk' : 'Start Live Talk'\}/)
   assert.match(bot, /user: event\.text/)
   assert.match(bot, /bot: event\.text/)
   assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
   assert.match(bot, /<div className="qbot-live-orb-visual"><Orb/)
+  assert.match(bot, /qbot-live-session-meta/)
+  assert.match(composer, /onStopLive : onStartLive/)
   assert.doesNotMatch(bot, /live\?\.user|live\?\.bot|qbot-live-log|qbot-live-user|qbot-live-bot|qbot-live-orb-copy/)
   assert.match(views, /Orb finish/)
   assert.match(views, /Burnished copper glass with a warm pearl highlight/)
@@ -84,7 +87,6 @@ test('voice UI keeps the chat composer mounted and renders only the orb during L
   assert.doesNotMatch(views, /Robot finish|Robot size|Hidden/)
   assert.match(config, /theme: 'pearl'/)
 })
-
 
 test('the New chat sidebar action uses compact monochrome styling with orange interaction accents', async () => {
   const [bot, operatingSystem] = await Promise.all([
@@ -103,16 +105,18 @@ test('the New chat sidebar action uses compact monochrome styling with orange in
 })
 
 test('the chat mounts the Three.js orb only during Live Talk and keeps the composer docked', async () => {
-  const [bot, chat] = await Promise.all([
+  const [bot, composer, chat] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
+    source('src/bot/QuorlythBotComposer.tsx'),
     source('src/styles/bot-premium-chat.css'),
   ])
   assert.doesNotMatch(bot, /voiceOrbVisible|qbot-voice-orb-under-composer/)
   assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
   assert.match(bot, /<Orb ref=\{robot\} theme="burnished" active defer=\{false\} calm=\{false\} drag=\{false\} \/>/)
-  assert.match(bot, /className=\{cn\('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home'\)\}/)
-  assert.match(bot, /qbot-compose-live[^\n]*<Icon name="voice" size=\{16\} \/>/)
-  assert.doesNotMatch(bot, /qbot-compose-live[^\n]*<Icon name=\{live \? 'mic' : 'voice'\}/)
+  assert.match(bot, /qbot-live-session-meta/)
+  assert.match(bot, /<QuorlythBotComposer/)
+  assert.match(composer, /qbot-composer-live/)
+  assert.match(composer, /aria-label=\{liveActive \? 'End Live Talk' : 'Start Live Talk'\}/)
   assert.match(chat, /transcript scrolls, composer stays at the bottom/)
   assert.match(chat, /flex:0 0 auto!important/)
   assert.match(chat, /overflow-y:auto!important/)
@@ -143,16 +147,20 @@ test('voice studio exposes its playback lifecycle without mounting a chat orb', 
 })
 
 test('the compact ChatGPT-style Bot keeps Work in the sidebar without a top switch', async () => {
-  const [bot, operatingSystem, premium] = await Promise.all([
+  const [bot, composer, operatingSystem, premium, composerCss] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
+    source('src/bot/QuorlythBotComposer.tsx'),
     source('src/styles/bot-operating-system.css'),
     source('src/styles/bot-premium-chat.css'),
+    source('src/styles/qbot-composer-experience.css'),
   ])
 
   assert.ok(bot.includes("fullPage && 'qbot-reference-layout'"))
   assert.ok(bot.includes("fullPage && view === 'chat' && !msgs.length && 'qbot-empty-chat'"))
   assert.ok(bot.includes("fullPage && view === 'chat' && !!msgs.length && 'qbot-has-messages'"))
-  assert.ok(bot.includes("className={cn('ast-in', 'qbot-reference-composer', 'qbot-reference-composer-home')}"))
+  assert.ok(bot.includes('<QuorlythBotComposer'))
+  assert.ok(composer.includes('qbot-composer-experience'))
+  assert.ok(composer.includes('qbot-composer-live'))
   assert.ok(bot.includes("['work', 'briefcase-business', 'Work']"))
   assert.ok(bot.includes("['intelligence', 'insight', 'Intelligence']"))
   assert.ok(!bot.includes("qbot-reference-tabs"))
@@ -160,25 +168,23 @@ test('the compact ChatGPT-style Bot keeps Work in the sidebar without a top swit
   assert.ok(!bot.includes("qbot-share-pill"))
   assert.ok(!bot.includes("qbot-model-switch"))
   assert.ok(!bot.includes("qbot-core-selector"))
-  assert.ok(bot.includes("qbot-compose-live"))
-  assert.ok(bot.includes("'voice'"))
   assert.ok(bot.includes("qbot-disclaimer"))
 
   for (const region of ['bs-t', 'bs-n', 'bs-l', 'bs-f']) assert.ok(bot.includes('className="' + region + '"'))
   assert.ok(bot.includes("className={cn('bs-s', searchOpen && 'is-open')}"))
 
   assert.ok(operatingSystem.includes('grid-template-columns: minmax(0, 1fr) !important;'))
-  assert.ok(!operatingSystem.includes('qbot-reference-composer-home'))
   assert.ok(!operatingSystem.includes('qbot-reference-tabs'))
   assert.ok(!operatingSystem.includes('qbot-network-indicator'))
   assert.ok(!operatingSystem.includes('#f1f0ee'))
-  assert.ok(premium.includes('grid-template-columns: 40px minmax(0,1fr) 40px 40px 44px'))
   assert.ok(premium.includes('background: #080808 !important'))
   assert.ok(premium.includes('transcript scrolls, composer stays at the bottom'))
   assert.ok(premium.includes('qbot-voice-orb-under-composer {display:none!important}'))
-  assert.ok(!premium.includes('qbot-reference-tabs'))
-  assert.ok(!premium.includes('qbot-network-indicator'))
-  assert.ok(!premium.includes('qbot-share-pill'))
+  assert.ok(composerCss.includes('.qbot-composer-live'))
+  assert.ok(composerCss.includes('.qbot-composer-experience'))
+  assert.ok(!composerCss.includes('qbot-reference-tabs'))
+  assert.ok(!composerCss.includes('qbot-network-indicator'))
+  assert.ok(!composerCss.includes('qbot-share-pill'))
 })
 
 test('full-page Bot sidebar collapses cleanly, restores focus, and closes from backdrop or Escape', async () => {

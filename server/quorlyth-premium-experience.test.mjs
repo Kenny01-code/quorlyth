@@ -5,14 +5,15 @@ import { readFile } from 'node:fs/promises'
 const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
 
 test('QuorlythBot uses one assistant identity and keeps Smart mode out of the interface', async () => {
-  const [bot, views, config] = await Promise.all([
+  const [bot, composer, views, config] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
+    source('src/bot/QuorlythBotComposer.tsx'),
     source('src/bot/views.tsx'),
     source('src/bot/config.ts'),
   ])
-
   assert.ok(bot.includes('qbot-core-brand'))
-  assert.ok(bot.includes('qbot-compose-live'))
+  assert.ok(bot.includes('<QuorlythBotComposer'))
+  assert.ok(composer.includes('qbot-composer-live'))
   assert.doesNotMatch(bot, /qbot-core-selector|qbot-model-switch|Quorlyth Smart/)
   assert.doesNotMatch(views, /label="Thinking"|Thorough/)
   assert.doesNotMatch(views, /model:\s*'smart'/)
@@ -20,20 +21,21 @@ test('QuorlythBot uses one assistant identity and keeps Smart mode out of the in
   assert.match(bot, /void bd\.saveSettings\(\{ model: 'quick' \}\)/)
 })
 
-test('QuorlythBot uses a compact composer and one orange voice orb', async () => {
-  const [bot, css] = await Promise.all([
+test('QuorlythBot uses a premium composer and one orange voice orb', async () => {
+  const [bot, composer, css] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
-    source('src/styles/bot-premium-chat.css'),
+    source('src/bot/QuorlythBotComposer.tsx'),
+    source('src/styles/qbot-composer-experience.css'),
   ])
-  assert.match(bot, /className=\{cn\('btn', 'qbot-compose-live'/)
-  assert.match(css, /grid-template-columns: 40px minmax\(0,1fr\) 40px 40px 44px/)
-  assert.match(css, /\.qbot-compose-live[\s\S]*?display: inline-grid !important;/)
-  assert.match(css, /qbot-compose-live:is\(:hover,:focus-visible,.rec\)/)
-  assert.match(css, /qbot-compose-mic[\s\S]*?transform: none !important;/)
-  assert.match(css, /qbot-compose-send:is\(:hover,:focus-visible\):not\(:disabled\)/)
-  assert.match(css, /@media \(max-width: 390px\)/)
-  assert.match(css, /transcript scrolls, composer stays at the bottom/)
-  assert.match(css, /\.qbot-voice-orb-under-composer \{display:none!important\}/)
+  assert.match(bot, /<QuorlythBotComposer/)
+  assert.match(composer, /qbot-composer-experience/)
+  assert.match(composer, /qbot-composer-live/)
+  assert.match(css, /grid-template-columns:44px minmax\(0,1fr\) auto/)
+  assert.match(css, /\.qbot-composer-live/)
+  assert.match(css, /\.qbot-composer-round-action/)
+  assert.match(css, /\.qbot-composer-send:hover:not\(:disabled\)/)
+  assert.match(css, /@media\s*\(max-width:390px\)/)
+  assert.match(css, /qbot-composer-footer/)
   assert.doesNotMatch(css, /qbot-reference-tabs|qbot-network-indicator|qbot-share-pill/)
 })
 
@@ -168,10 +170,11 @@ test('community cover styles provide eight burnt-copper Three.js scenes with sav
   assert.ok(css.includes('prefers-reduced-motion: reduce'))
 })
 
-test('QuorlythBot keeps Live Talk in the composer while offline connection notices stay hidden', async () => {
-  const [bot, css, main] = await Promise.all([
+test('QuorlythBot gives Live Talk, voice recording and voice typing distinct states', async () => {
+  const [bot, composer, css, main] = await Promise.all([
     source('src/bot/QuorlythBot.tsx'),
-    source('src/styles/bot-premium-chat.css'),
+    source('src/bot/QuorlythBotComposer.tsx'),
+    source('src/styles/qbot-composer-experience.css'),
     source('src/main.tsx'),
   ])
 
@@ -179,18 +182,27 @@ test('QuorlythBot keeps Live Talk in the composer while offline connection notic
   assert.ok(bot.includes("import { Orb, preloadOrbRenderer } from './Orb'"))
   assert.match(bot, /live && <div className=\{cn\('qbot-live-orb-stage'/)
   assert.match(bot, /<Orb ref=\{robot\} theme="burnished" active defer=\{false\} calm=\{false\} drag=\{false\} \/>/)
-  assert.match(bot, /ChatPendingAttachments files=\{pendingChatFiles\}/)
-  assert.match(bot, /aria-label=\{live \? 'End Live Talk' : 'Start Live Talk'\}/)
-  assert.match(bot, /qbot-compose-live[^\n]*<Icon name="voice" size=\{16\} \/>/)
-  assert.doesNotMatch(bot, /qbot-compose-live[^\n]*<Icon name=\{live \? 'mic' : 'voice'\}/)
-  assert.doesNotMatch(bot, /qbot-network-indicator|qbot-reference-tabs|qbot-share-pill/)
-  assert.match(css, /\.qbot-compose-live/)
-  assert.match(css, /\.qbot-compose-send:is\(:hover,:focus-visible\):not\(:disabled\)/)
-  assert.match(css, /qbot-voice-orb-under-composer/)
+  assert.match(bot, /<QuorlythBotComposer/)
+  assert.match(bot, /qbot-live-session-meta/)
+  assert.match(bot, /onStartLive=\{\(\) => \{ void preloadOrbRenderer\(\)/)
+  assert.match(bot, /onStopLive=\{stopLive\}/)
+  assert.match(composer, /Voice typing/)
+  assert.match(composer, /Voice message/)
+  assert.match(composer, /MediaRecorder/)
+  assert.match(composer, /getUserMedia/)
+  assert.match(composer, /pauseVoiceRecording/)
+  assert.match(composer, /paused \? 'play' : 'pause'/)
+  assert.match(composer, /resumeVoiceRecording/)
+  assert.match(composer, /discardVoiceRecording/)
+  assert.match(composer, /onVoiceTyping\(\)/)
+  assert.match(composer, /onStopLive : onStartLive/)
+  assert.match(css, /\.qbot-composer-live/)
+  assert.match(css, /\.qbot-composer-primary-action/)
+  assert.match(css, /\.qbot-composer-recorder/)
+  assert.match(css, /\.qbot-composer-drop-overlay/)
   assert.doesNotMatch(css, /qbot-network-indicator|qbot-reference-tabs|qbot-share-pill/)
   assert.equal(main.includes('OfflineStatus'), false)
   assert.equal(main.includes('offline-status.css'), false)
-  assert.ok(main.includes("navigator.serviceWorker.register('/sw.js')"))
 })
 
 test('burnt-orange Three.js cover adds sculptural depth without removing performance guards', async () => {

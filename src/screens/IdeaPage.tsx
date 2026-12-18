@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Icon } from '../lib/Icon'
 import { Gate } from '../components/Gate'
 import { IdeaMediaGallery, Tags } from '../components/IdeaCard'
@@ -15,16 +15,17 @@ import { PromotionPreview } from '../components/PromotionPreview'
 import { ShareCard } from '../components/ShareCard'
 import { DiscussionThread } from '../components/DiscussionThread'
 import { LinkPreviewList } from '../components/LinkPreview'
-import { ChatMediaComposer, ChatAttachment, VoiceNoteDraft } from '../components/ChatMedia'
+import { ChatMediaComposer, ChatAttachment, ComposerDropZone, VoiceNoteDraft } from '../components/ChatMedia'
 
 export function IdeaPage() {
-  return <Gate><Inner /></Gate>
+  return <Gate allowPublic><Inner /></Gate>
 }
 
 function Inner() {
   const { id } = useParams()
   const a = useApp()
   const nav = useNavigate()
+  const [searchParams] = useSearchParams()
   const comments = useComments(id || null)
   const [text, setText, clearReplyDraft] = useDraftState(`q-draft:${a.me?.id}:reply:${id || 'new'}`, '')
   const [replyFiles, setReplyFiles] = useState<File[]>([])
@@ -67,7 +68,9 @@ function Inner() {
   const archivedCommunity = !!ideaCommunity?.arch
   const r = a.data.reviews[idea.id]
   const s = a.statusOf(idea.id)
-  const promotion = a.data.promotions.filter(item => item.ideaId === idea.id).sort((first, second) => second.at - first.at)[0]
+  const ideaPromotions = a.data.promotions.filter(item => item.ideaId === idea.id).sort((first, second) => second.at - first.at)
+  const requestedPromotionId = searchParams.get('promotion')
+  const promotion = (requestedPromotionId ? ideaPromotions.find(item => item.id === requestedPromotionId) : undefined) || ideaPromotions[0]
   const voted = a.iVoted(idea.id)
   const communityOwner = a.canManageCommunity(idea.cid)
   const myApplication = a.data.volunteers.filter(v => v.ideaId === idea.id && v.applicantId === a.me?.id).sort((x, y) => y.at - x.at)[0]
@@ -290,8 +293,12 @@ function Inner() {
           <div className="idea-discussion-comment"><DiscussionThread comments={comments} authorName={a.nm} renderAuthor={renderDiscussionAuthor} onReply={startReply} emptyText="No replies yet. Start the conversation." /></div>
           {replyTo && <div className="chip" style={{ marginTop: 14, display: 'inline-flex', gap: 8 }}>Replying to {a.nm(comments.find(comment => comment.id === replyTo)?.authorId || '')} <button type="button" className="lk" onClick={() => setReplyTo(null)}>Cancel</button></div>}
           <div className="discussion-reply-compose">
-            <label className="field"><span>Reply</span><textarea id="idea-discussion-reply" value={text} maxLength={1000} onChange={e => updateReplyText(e.target.value, e.currentTarget.selectionStart ?? e.target.value.length)} rows={3} placeholder="Write a reply… Type @ to mention someone in this community." /></label>
-            <ChatMediaComposer files={replyFiles} onFilesChange={setReplyFiles} voiceNote={replyVoiceNote} onVoiceNoteChange={setReplyVoiceNote} captions={replyFileCaptions} onCaptionsChange={setReplyFileCaptions} disabled={replying} />
+            <label className="field discussion-reply-field"><span>Reply</span>
+              <ComposerDropZone className="discussion-reply-input-row" files={replyFiles} onFilesChange={setReplyFiles} captions={replyFileCaptions} onCaptionsChange={setReplyFileCaptions} voiceNote={replyVoiceNote} disabled={replying} onError={message => a.toast(message)}>
+                <ChatMediaComposer files={replyFiles} onFilesChange={setReplyFiles} voiceNote={replyVoiceNote} onVoiceNoteChange={setReplyVoiceNote} captions={replyFileCaptions} onCaptionsChange={setReplyFileCaptions} disabled={replying} inline />
+                <textarea id="idea-discussion-reply" value={text} maxLength={1000} onChange={e => updateReplyText(e.target.value, e.currentTarget.selectionStart ?? e.target.value.length)} rows={3} placeholder="Write a reply… Type @ to mention someone in this community." />
+              </ComposerDropZone>
+            </label>
             <LinkPreviewList text={text} compact />
             {mentionOpen && <div className="discussion-mention-menu" role="listbox" aria-label="Community member mentions">
               {mentionLoading ? <p className="dim discussion-mention-status">Loading community members…</p>

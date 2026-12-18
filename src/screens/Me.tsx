@@ -15,6 +15,7 @@ import { useUserState } from '../lib/userState'
 import { useDraftState } from '../lib/useDraftState'
 import { communityOwnerLookup, isCommunityOwnerContribution } from '../lib/contributors'
 import { CommunityCreatorBadge, PlatformAdminBadge } from '../components/RoleBadges'
+import { when } from '../lib/util'
 
 export function Me() {
   const { id } = useParams()
@@ -28,6 +29,7 @@ function Mine() {
   const us = useUserState()
   const { cs } = useChartSettings()
   const saved = a.data.ideas.filter(i => us.st.saved?.[i.id])
+  const savedPromotions = a.data.promotions.filter(p => us.st.saved?.['promotion:' + p.id])
   const q = a.data.profiles[me.id] || { id: me.id }
   const profileBase = { name: q.name || '', head: q.head || '', bio: q.bio || '' }
   const [f, setF, clearProfileDraft] = useDraftState(`q-draft:${me.id}:profile`, profileBase)
@@ -105,7 +107,12 @@ function Mine() {
         {access.map(([ic, t, d, on]) => <div key={t} className="glass lift acc"><div className="top"><Icon name={ic} size={26} /><span className={on ? 'chip on' : 'chip'}>{on ? 'Available' : 'Owners only'}</span></div><h3>{t}</h3><p className="dim">{d}</p></div>)}
       </div>
       <div className="grid g2"><div className="glass pad"><h3 style={{ marginBottom: 8 }}>Saved ideas</h3>
-        {saved.length ? saved.map(i => <div key={i.id} className="row" onClick={() => nav('/idea/' + i.id)}><Icon name="save" /><div className="t"><h3 style={{ fontSize: 15 }}>{i.title}</h3><p className="dim">{a.nm(i.authorId)}</p></div></div>) : <p className="mut" style={{ padding: '14px 0' }}>Save an idea to find it here.</p>}</div>
+        {saved.length ? saved.map(i => <div key={i.id} className="row" onClick={() => nav('/idea/' + i.id)}><Icon name="save" /><div className="t"><h3 style={{ fontSize: 15 }}>{i.title}</h3><p className="dim">{a.nm(i.authorId)}</p></div></div>) : <p className="mut" style={{ padding: '14px 0' }}>Save an idea to find it here.</p>}
+        <div className="q-saved-posts">
+          <h4>Saved posts</h4>
+          {savedPromotions.length ? savedPromotions.map(post => <div key={post.id} className="row" onClick={() => nav('/post/' + encodeURIComponent(post.id))}><Icon name="save" /><div className="t"><h3 style={{ fontSize: 14 }}>{post.text.slice(0, 88)}{post.text.length > 88 ? '…' : ''}</h3><p className="dim">{a.nm(post.by)} · {when(post.at)}</p></div></div>) : <p className="mut" style={{ padding: '10px 0 2px' }}>Save a promoted post to keep it here.</p>}
+        </div>
+      </div>
       <div className="glass pad"><h3 style={{ marginBottom: 8 }}>My contributions</h3>
         {my.length ? my.map(i => <div key={i.id} className="row" onClick={() => nav('/idea/' + i.id)}><div className="score" style={{ width: 44, height: 44 }}><Icon name={a.statusOf(i.id) === 'promoted' ? 'publish' : a.statusOf(i.id) === 'selected' ? 'select' : 'status'} size={18} /></div><div className="t"><h3>{i.title}</h3><p className="dim">{STATUS_LABEL[a.statusOf(i.id)]}, {a.votesOf(i.id)} backing</p></div></div>) : <p className="mut" style={{ padding: '14px 0' }}>You have not shared an idea yet.</p>}</div></div>
 {created.length > 0 && (

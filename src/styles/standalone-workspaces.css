@@ -1385,3 +1385,21 @@ details.sw-task-reassign{display:block;padding:8px 0 0;color:rgba(241,241,244,.7
   color:#FFF9F2!important;-webkit-text-fill-color:#FFF9F2!important;background:#242220!important;border-color:rgba(255,255,255,.2)!important;
 }
 #root .sw-evidence-register .sw-artifact .ql-evidence-preview {color:#F5EFE8!important;background:#242321!important;border-color:rgba(255,255,255,.16)!important}
+
+
+/* Workspace team composer: inline attachment and microphone affordances. */
+.sw-comment-input-row{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:7px;padding:7px 10px 9px;border-bottom:1px solid rgba(62,46,34,.1)}
+.sw-comment-input-row .chat-media-composer.is-inline,.sw-comment-input-row .chat-media-actions{display:contents!important}
+.sw-comment-input-row .chat-media-menu-root{grid-column:1;grid-row:1}
+.sw-comment-input-row .chat-media-mic{grid-column:3;grid-row:1;width:36px;height:36px;flex-basis:36px;border-color:rgba(184,77,39,.26);background:#f7e8da;color:#a44b28}
+
+.sw-comment-input-row .chat-media-symbol.chat-media-add{width:36px;height:36px;flex-basis:36px;border-color:rgba(184,77,39,.22);border-radius:11px;background:#f7e8da;color:#704a35}
+.sw-comment-input-row .chat-media-symbol.chat-media-add:hover:not(:disabled){border-color:rgba(184,77,39,.48);background:#f2ddcb;color:#8c3f20}
+
+.sw-comment-input-row textarea{grid-column:2;grid-row:1;box-sizing:border-box;width:100%;min-width:0;min-height:62px!important;max-height:180px;padding:8px 5px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:#30251f!important;font:inherit;font-size:12px;line-height:1.6;box-shadow:none!important;resize:vertical}
+.sw-comment-input-row textarea:focus{border:0!important;outline:none!important;box-shadow:none!important}
+.sw-comment-input-row textarea::placeholder{color:#968779}
+.sw-comment-input-row .chat-media-pending,.sw-comment-input-row .chat-media-recording-panel,.sw-comment-input-row .chat-media-issue{grid-column:1/-1;grid-row:2}
+.sw-comment-editor:has(.sw-comment-input-row .chat-media-pending) .sw-comment-input-row,
+.sw-comment-editor:has(.sw-comment-input-row .chat-media-recording-panel) .sw-comment-input-row{grid-template-rows:auto auto}
+@media(max-width:560px){.sw-comment-input-row{grid-template-columns:34px minmax(0,1fr) 34px;gap:5px;padding:6px 8px}.sw-comment-input-row .chat-media-mic{width:34px;height:34px;flex-basis:34px}}

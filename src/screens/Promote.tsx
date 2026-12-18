@@ -13,7 +13,7 @@ import { askJson, streamChat } from '../ai/client'
 import { cleanTag, cn, when } from '../lib/util'
 import { useDraftState } from '../lib/useDraftState'
 import { openSocialShare } from '../lib/socialShare'
-import type { ChatAttachment, SocialPromotionPlatform } from '../lib/types'
+import type { ChatAttachment, Promotion, SocialPromotionPlatform } from '../lib/types'
 import type { SocialShareTarget } from '../lib/socialShare'
 import '../styles/social-sharing.css'
 import '../styles/promotion-studio.css'
@@ -39,9 +39,11 @@ function Inner() {
   const [tagIn, setTagIn] = useState('')
   const [emo, setEmo] = useState(false)
   const [pub, setPub] = useState<string | null>(null)
+  const [publishedPromotion, setPublishedPromotion] = useState<Promotion | null>(null)
   const [pubAttachments, setPubAttachments] = useState<ChatAttachment[]>([])
   const [postMediaFiles, setPostMediaFiles] = useState<File[]>([])
   const [postMediaPreviews, setPostMediaPreviews] = useState<Array<{ file: File; url: string }>>([])
+  const [mediaDragging, setMediaDragging] = useState(false)
   const postMediaInput = useRef<HTMLInputElement>(null)
   const [preparingPost, setPreparingPost] = useState(false)
   const [activeStep, setActiveStep] = useState<'content' | 'audience' | 'distribution' | 'review' | null>(null)
@@ -74,7 +76,7 @@ function Inner() {
     </section>
   ) : null
 
-  const sourceIdeaUrl = idea ? window.location.origin + '/idea/' + idea.id : window.location.origin + '/promote'
+  const sourceIdeaUrl = publishedPromotion?.id ? window.location.origin + '/post/' + encodeURIComponent(publishedPromotion.id) : idea ? window.location.origin + '/idea/' + idea.id : window.location.origin + '/promote'
   const shareTargets: { id: SocialShareTarget; label: string }[] = [
     { id: 'x', label: 'X' }, { id: 'facebook', label: 'Facebook' }, { id: 'linkedin', label: 'LinkedIn' },
     { id: 'threads', label: 'Threads' }, { id: 'bluesky', label: 'Bluesky' }, { id: 'reddit', label: 'Reddit' },
@@ -104,21 +106,18 @@ function Inner() {
   if (pub !== null) {
     return (
       <>
-        <Head kicker="Promote" title="Ready to share." />
-        <div className="glass pad" style={{ maxWidth: 760, margin: '0 auto' }}><div className="done">
-          <div className="score"><Icon name="approve" size={34} /></div><h2>Your post is ready.</h2>
-          <p className="mut" style={{ margin: '12px auto 0', maxWidth: 420 }}>Your credited post draft is saved in Quorlyth. You can publish directly to a connected account or use the share options below.</p>
-          <div className="post q-writeup" style={{ margin: '24px 0', textAlign: 'left', whiteSpace: 'pre-wrap' }}>{pub}</div>
-          {!!pubAttachments.length && <div style={{ margin: '0 0 20px' }}><p className="ql-eyebrow" style={{ marginBottom: 8 }}>ATTACHED MEDIA</p><ChatAttachmentList attachments={pubAttachments} /></div>}
-          <div className="acts" style={{ justifyContent: 'center' }}>
-            <button className="btn p" onClick={() => navigator.clipboard.writeText(pub).then(() => a.toast('Copied'))}>Copy post</button>
-            <button className="btn" onClick={() => { const u = URL.createObjectURL(new Blob([pub], { type: 'text/plain' })); const l = document.createElement('a'); l.href = u; l.download = 'quorlyth-post.txt'; l.click(); URL.revokeObjectURL(u) }}>Save as file</button>
-            <button className="btn" onClick={() => { setPub(null); setPubAttachments([]); setDraft(''); setSp({}) }}>Done</button>
-          </div></div>
-        <section className="q-social-share-block">
+        <Head kicker="Promote" title="Your post is live." />
+        {idea && publishedPromotion
+          ? <PromotionPreview idea={idea} promotion={publishedPromotion} />
+          : <div className="glass pad q-promote-publish-fallback" style={{ maxWidth: 760, margin: '0 auto' }}>
+              <p className="dim">Your post has been published to Quorlyth.</p>
+              <p className="q-writeup" style={{ whiteSpace: 'pre-wrap', marginTop: 12 }}>{pub}</p>
+              {!!pubAttachments.length && <ChatAttachmentList attachments={pubAttachments} />}
+            </div>}
+        <section className="q-social-share-block q-promote-external-share">
           <div className="q-social-share-heading">
-            <div><p className="ql-eyebrow">PUBLISH FROM YOUR CHANNEL</p><h3>Share this post</h3><p>Use a connected channel to publish this caption from Quorlyth, or open a network's own sharing surface.</p></div>
-            <button type="button" className="btn p q-social-native-share" onClick={shareNative}><Icon name="share" size={15} />Share</button>
+            <div><p className="ql-eyebrow">TAKE IT BEYOND QUORLYTH</p><h3>Share this exact post</h3><p>Every share link opens this post, including its original media and live discussion.</p></div>
+            <button type="button" className="btn p q-social-native-share" onClick={shareNative}><Icon name="share" size={15} />Share post</button>
           </div>
           <div className="q-social-share-grid">
             {shareTargets.map(target => <button key={target.id} type="button" className="q-social-share-target" onClick={() => openShareTarget(target.id)}><span className="q-social-share-mark"><SocialBrandIcon name={target.id} /></span><span>{target.label}</span><Icon name="arrow-up-right" size={13} /></button>)}
@@ -129,10 +128,13 @@ function Inner() {
             <button type="button" className="btn" onClick={() => copyAndOpenCreator('tiktok')}><SocialBrandIcon name="tiktok" />Copy for TikTok <Icon name="arrow-up-right" size={13} /></button>
             <button type="button" className="btn" onClick={() => copyAndOpenCreator('youtube')}><SocialBrandIcon name="youtube" />Copy for YouTube <Icon name="arrow-up-right" size={13} /></button>
           </div>
-          <p className="q-social-share-footnote">Share links and copy workflows remain available even when a provider account is not connected.</p>
+          <p className="q-social-share-footnote">External publishing stays provider-controlled. This Quorlyth post remains available at its share link.</p>
+          <div className="acts" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+            <button className="btn" onClick={() => { setPub(null); setPublishedPromotion(null); setPubAttachments([]); setDraft(''); setSp({}) }}>Done</button>
+          </div>
         </section>
         <SocialPublishingPanel text={pub} link={sourceIdeaUrl} preferredPlatform={pm.plat} attachments={pubAttachments} />
-        </div>{pubs}
+        {pubs}
       </>
     )
   }
@@ -174,6 +176,19 @@ function Inner() {
     setHt(next); setDraft(d => syncTags(d, next)); setTagIn('')
   }
   const removeTag = (t: string) => { const next = ht.filter(x => x !== t); setHt(next); setDraft(d => syncTags(d, next)) }
+  function addPostMedia(files: FileList | File[]) {
+    const selectedFiles = Array.from(files)
+    if (!selectedFiles.length) return
+    const accepted = selectedFiles.filter(file => file.type.startsWith('image/') || file.type.startsWith('video/'))
+    if (accepted.length !== selectedFiles.length) a.toast('Only image and video files can be attached to a post.')
+    const oversized = accepted.filter(file => file.size > 25 * 1024 * 1024)
+    if (oversized.length) a.toast('Each image or video must be 25 MB or smaller.')
+    const valid = accepted.filter(file => file.size > 0 && file.size <= 25 * 1024 * 1024)
+    setPostMediaFiles(current => {
+      if (current.length + valid.length > 8) a.toast('A post can contain up to 8 images or videos.')
+      return [...current, ...valid].slice(0, 8)
+    })
+  }
   const insertEmoji = (e: string) => {
     const el = ta.current; const s = el?.selectionStart ?? draft.length, en = el?.selectionEnd ?? s
     const v = draft.slice(0, s) + e + draft.slice(en); setDraft(v)
@@ -270,21 +285,41 @@ function Inner() {
           </div>
         </div>
         {opts.length > 0 && <div style={{ marginTop: 18 }}><p className="dim" style={{ marginBottom: 8 }}>Options</p>{opts.map((o, k) => <div key={k} className="row" style={{ alignItems: 'flex-start' }}><div className="t"><p className="dim">{o.label}</p><p className="q-writeup" style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{o.text}</p></div><button className="btn" style={{ padding: '8px 16px' }} onClick={() => { setDraft(o.text); setHt([]) }}>Use this</button></div>)}</div>}
-        <label className="field"><span style={{ display: 'flex', justifyContent: 'space-between' }}><span>Your post</span><span className="dim" style={{ color: draft.length > lim ? '#fff' : undefined, fontWeight: draft.length > lim ? 500 : undefined }}>{draft.length} / {lim}</span></span>
-          <textarea ref={ta} value={draft} onChange={e => setDraft(e.target.value)} style={{ minHeight: 170 }} placeholder="Write a post, or let QuorlythBot draft one" /></label>
+        <label className="field q-promo-post-field"><span style={{ display: 'flex', justifyContent: 'space-between' }}><span>Your post</span><span className="dim" style={{ color: draft.length > lim ? '#fff' : undefined, fontWeight: draft.length > lim ? 500 : undefined }}>{draft.length} / {lim}</span></span>
+          <div
+            className={cn('q-promo-post-input', mediaDragging && 'is-drop-active')}
+            onDragEnter={event => {
+              if (!Array.from(event.dataTransfer.types || []).includes('Files')) return
+              event.preventDefault()
+              setMediaDragging(true)
+            }}
+            onDragOver={event => {
+              if (!Array.from(event.dataTransfer.types || []).includes('Files')) return
+              event.preventDefault()
+              event.dataTransfer.dropEffect = 'copy'
+              setMediaDragging(true)
+            }}
+            onDragLeave={event => {
+              const next = event.relatedTarget
+              if (!(next instanceof Node) || !event.currentTarget.contains(next)) setMediaDragging(false)
+            }}
+            onDrop={event => {
+              if (!Array.from(event.dataTransfer.types || []).includes('Files')) return
+              event.preventDefault()
+              setMediaDragging(false)
+              if (!preparingPost) addPostMedia(event.dataTransfer.files)
+            }}
+          >
+            <textarea ref={ta} value={draft} onChange={e => setDraft(e.target.value)} style={{ minHeight: 170 }} placeholder="Write a post, or let QuorlythBot draft one" />
+            <button type="button" className="q-promo-post-attach" onClick={() => postMediaInput.current?.click()} disabled={preparingPost} aria-label="Attach images or videos" title="Attach images or videos"><Icon name="plus" size={17} /><Icon name="paperclip" size={14} /></button>
+          </div>
+        </label>
         <div className="q-promo-media-picker">
           <input ref={postMediaInput} type="file" accept="image/*,video/*" multiple hidden onChange={event => {
-            const selectedFiles = Array.from(event.currentTarget.files || [])
-            if (!selectedFiles.length) return
-            const accepted = selectedFiles.filter(file => file.type.startsWith('image/') || file.type.startsWith('video/'))
-            if (accepted.length !== selectedFiles.length) a.toast('Only image and video files can be attached to a post.')
-            const oversized = accepted.filter(file => file.size > 25 * 1024 * 1024)
-            if (oversized.length) a.toast('Each image or video must be 25 MB or smaller.')
-            setPostMediaFiles(current => [...current, ...accepted.filter(file => file.size > 0 && file.size <= 25 * 1024 * 1024)].slice(0, 8))
+            addPostMedia(event.currentTarget.files || [])
             event.currentTarget.value = ''
           }} />
-          <button type="button" className="chip" onClick={() => postMediaInput.current?.click()} disabled={preparingPost}><Icon name="image-plus" size={15} />Add images or videos</button>
-          <span className="dim">Up to 8 files · 25 MB each</span>
+          <span className="dim q-promo-media-hint">Images and videos · Up to 8 files · 25 MB each</span>
           {!!postMediaPreviews.length && <div className="q-promo-media-grid">
             {postMediaPreviews.map(({ file, url }, index) => <div className="q-promo-media-card" key={file.name + ':' + file.lastModified + ':' + index}>
               {file.type.startsWith('video/') ? <video src={url} controls preload="metadata" /> : <img src={url} alt={file.name} />}
@@ -339,8 +374,9 @@ function Inner() {
             const saved = await a.publish(idea.id, post, credits, pm.plat as SocialPromotionPlatform, uploaded)
             if (saved) {
               clearPostDraft('')
-              setPub(post)
-              setPubAttachments(uploaded)
+              setPublishedPromotion(saved)
+              setPub(saved.text)
+              setPubAttachments(saved.attachments || uploaded)
               setPostMediaFiles([])
             } else {
               await Promise.all(uploaded.map(file => a.backend?.deleteChatFile?.(file.path).catch(() => undefined)))
@@ -351,7 +387,7 @@ function Inner() {
           } finally {
             setPreparingPost(false)
           }
-        }}><Icon name="publish" />{preparingPost ? 'Saving…' : 'Save draft & continue'}</button><button type="button" className="btn" disabled={preparingPost} onClick={() => { clearPostDraft(''); setPostMediaFiles([]) }}>Discard draft</button></div>
+        }}><Icon name="publish" />{preparingPost ? 'Publishing…' : 'Publish to Quorlyth'}</button><button type="button" className="btn" disabled={preparingPost} onClick={() => { clearPostDraft(''); setPostMediaFiles([]) }}>Discard draft</button></div>
         </div>
         <aside className="q-promo-side">
           <section id="q-promo-review" className="q-promo-live-preview" aria-live="polite" aria-label="Quorlyth idea feed preview">
