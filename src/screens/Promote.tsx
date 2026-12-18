@@ -76,7 +76,7 @@ function Inner() {
     </section>
   ) : null
 
-  const sourceIdeaUrl = idea ? window.location.origin + '/idea/' + idea.id + (publishedPromotion?.id ? '?promotion=' + encodeURIComponent(publishedPromotion.id) : '') : window.location.origin + '/promote'
+  const sourceIdeaUrl = publishedPromotion?.id ? window.location.origin + '/post/' + encodeURIComponent(publishedPromotion.id) : idea ? window.location.origin + '/idea/' + idea.id : window.location.origin + '/promote'
   const shareTargets: { id: SocialShareTarget; label: string }[] = [
     { id: 'x', label: 'X' }, { id: 'facebook', label: 'Facebook' }, { id: 'linkedin', label: 'LinkedIn' },
     { id: 'threads', label: 'Threads' }, { id: 'bluesky', label: 'Bluesky' }, { id: 'reddit', label: 'Reddit' },
