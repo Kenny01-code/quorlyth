@@ -1032,18 +1032,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
           return false
         }
       },
-      togglePromotionLike: (promotionId) => {
-        if (!me) { toast('Sign in to like this post.'); return Promise.resolve(false) }
-        const current = data.promotionLikes.find(item => item.promotionId === promotionId && item.userId === me.id)?.liked || false
-        return w(async () => {
+      togglePromotionLike: async (promotionId) => {
+        if (!me) { toast('Sign in to like this post.'); return false }
+        try {
           if (!st) throw new Error('The post interaction service is not ready.')
-          if (!data.promotions.some(item => item.id === promotionId && item.published === true && item.status === 'published')) {
-            throw new Error('This post is not available for reactions.')
-          }
-          await st.set('promotionLikes/' + promotionId + '__' + me.id, {
-            promotionId, userId: me.id, liked: !current, updatedAt: Date.now(),
-          })
-        }, current ? 'Like removed' : 'You liked this post')
+          const post = data.promotions.find(item => item.id === promotionId) || await st.get('promotions/' + promotionId)
+          if (!post || post.status !== 'published' || post.published !== true) throw new Error('This post is not available for reactions.')
+          const docId = promotionId + '__' + me.id
+          const path = 'promotionLikes/' + docId
+          const existing = data.promotionLikes.find(item => item.promotionId === promotionId && item.userId === me.id) || await st.get(path)
+          const liked = existing?.liked !== true
+          const record = { promotionId, userId: me.id, liked, updatedAt: Date.now() }
+          await st.set(path, record)
+          setData(current => ({
+            ...current,
+            promotionLikes: [
+              ...current.promotionLikes.filter(item => !(item.promotionId === promotionId && item.userId === me.id)),
+              { id: docId, ...record },
+            ],
+          }))
+          toast(liked ? 'You liked this post' : 'Like removed')
+          return true
+        } catch (error: any) {
+          console.error('Quorlyth post reaction failed:', error)
+          toast(userFacingMutationError(error, 'update this reaction'))
+          return false
+        }
       },
       applyToCollaborate: (ideaId, message) => {
         if (!me) { toast('Sign in before applying to collaborate.'); return Promise.resolve(false) }
