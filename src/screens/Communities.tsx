@@ -16,6 +16,7 @@ import { askJson } from '../ai/client'
 import { IDEA_MEDIA_MAX_FILES, IDEA_MEDIA_MIME_TYPES, isIdeaVideo, validateIdeaMediaFiles } from '../lib/ideaMedia'
 import '../styles/community-cover-three.css'
 import '../styles/community-companions.css'
+import '../styles/quorlyth-space-experience.css'
 import { CommunityCoverStage } from '../components/CommunityCoverStage'
 
 const ICONS = ['community', 'idea', 'audience', 'promote', 'rank', 'member', 'insight', 'collab']
@@ -426,6 +427,10 @@ function Detail({ cid }: { cid: string }) {
   const pin = c.pinned ? data.ideas.find(i => i.id === c.pinned) : null
   const tags = Object.entries(list.reduce((o: Record<string, number>, i) => { (i.tags || []).forEach(t => (o[t] = (o[t] || 0) + 1)); return o }, {})).sort((x, y) => y[1] - x[1]).slice(0, 10).map(x => x[0])
   const tabs = ['Feed', 'About', 'Members', ...(own ? ['Join requests', 'AI organizer requests', 'Insights', 'Settings'] : [])]
+  const totalBackings = list.reduce((sum, idea) => sum + a.votesOf(idea.id), 0)
+  const activeWorkspaceCount = list.filter(idea => data.projects[idea.id]?.status === 'active').length
+  const visibleMemberCount = own || joined ? mem.length + (communityCreatorId ? 1 : 0) : null
+  const latestIdea = list[0] || null
 
   async function organizeIdeaWithAI() {
     if (!c) return a.toast('Community not found. Refresh and try again.')
@@ -540,9 +545,9 @@ function Detail({ cid }: { cid: string }) {
           </div>
         </div>
       )}
-      <div className="glass ccard">
+      <div className="glass ccard qc-space-shell">
         <Cover c={c} big />
-        <div className="cbody">
+        <div className="cbody qc-space-body">
           <div className="community-top-actions"><Chip onClick={() => nav('/communities')}>Back to communities</Chip><button className="btn" style={{ padding: '8px 15px' }} onClick={() => setShareOpen(v => !v)}><Icon name="share" size={15} />{shareOpen ? 'Hide share options' : 'Share community'}</button></div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '14px 0 8px' }}>
             <span className="chip">{c.vis === 'unlisted' ? 'Unlisted' : 'Listed'}</span><span className="chip">{RULE[rule]}</span>{c.arch && <span className="chip on">Archived</span>}
@@ -562,16 +567,27 @@ function Detail({ cid }: { cid: string }) {
               return void a.join(cid, true)
             }}><Icon name={joined ? 'approve' : myJoinRequest?.status === 'pending' ? 'status' : 'community'} size={16} />{joined ? 'Joined' : c.joinApproval ? myJoinRequest?.status === 'pending' ? 'Request pending' : myJoinRequest?.status === 'declined' ? 'Request again' : 'Request to join' : 'Join community'}</button>}
           </div>
+          <div className="qc-space-signal-strip" aria-label="Community activity summary">
+            <div className="qc-space-signal-stat"><span>IDEAS SHARED</span><strong>{data.ideas.filter(item => item.cid === cid).length.toLocaleString()}</strong><small>Ideas in this space</small></div>
+            <div className="qc-space-signal-stat"><span>COMMUNITY BACKINGS</span><strong>{totalBackings.toLocaleString()}</strong><small>Support for shared ideas</small></div>
+            <div className="qc-space-signal-stat"><span>ACTIVE WORKSPACES</span><strong>{activeWorkspaceCount.toLocaleString()}</strong><small>Ideas moving into build</small></div>
+            {visibleMemberCount !== null && <div className="qc-space-signal-stat"><span>PEOPLE</span><strong>{visibleMemberCount.toLocaleString()}</strong><small>Visible community members</small></div>}
+            <div className="qc-space-latest">
+              <span className="qc-space-latest__live"><i /> LATEST CONTRIBUTION</span>
+              {latestIdea ? <><strong>{latestIdea.title}</strong><small>{a.nm(latestIdea.authorId)} · {when(latestIdea.at)}</small></> : <><strong>The first idea starts here.</strong><small>Be the first to share with this community.</small></>}
+            </div>
+          </div>
         </div>
       </div>
-      <div className="ctabs">{tabs.map((t, i) => <Chip key={t} on={tab === i} onClick={() => setTab(i)}>{t}{t === 'Join requests' && data.joinRequests.filter(r => r.cid === cid && r.status === 'pending').length > 0 ? ' (' + data.joinRequests.filter(r => r.cid === cid && r.status === 'pending').length + ')' : t === 'AI organizer requests' && data.aiOrganizerRequests.filter(r => r.cid === cid && r.status === 'pending').length > 0 ? ' (' + data.aiOrganizerRequests.filter(r => r.cid === cid && r.status === 'pending').length + ')' : ''}</Chip>)}</div>
+      <div className="ctabs qc-space-tabs">{tabs.map((t, i) => <Chip key={t} on={tab === i} onClick={() => setTab(i)}>{t}{t === 'Join requests' && data.joinRequests.filter(r => r.cid === cid && r.status === 'pending').length > 0 ? ' (' + data.joinRequests.filter(r => r.cid === cid && r.status === 'pending').length + ')' : t === 'AI organizer requests' && data.aiOrganizerRequests.filter(r => r.cid === cid && r.status === 'pending').length > 0 ? ' (' + data.aiOrganizerRequests.filter(r => r.cid === cid && r.status === 'pending').length + ')' : ''}</Chip>)}</div>
       {shareOpen && <ShareCard title={"Share " + c.name} url={window.location.origin + "/communities/" + c.id} sub="Copy the community link or let people scan the QR code. Unlisted communities still require access." />}
 
       {tab === 0 && (
         <>
-          {data.settings?.ann && <div className="glass pad" style={{ marginBottom: 18, display: 'flex', gap: 14 }}><Icon name="spark" size={20} /><p className="q-writeup">{data.settings.ann}</p></div>}
+          {data.settings?.ann && <div className="glass pad qc-space-announcement" style={{ marginBottom: 18, display: 'flex', gap: 14 }}><Icon name="spark" size={20} /><p className="q-writeup">{data.settings.ann}</p></div>}
+          <div className="qc-space-feed-heading"><div><p className="dim">THE COMMUNITY FEED</p><h3>Ideas in motion.</h3><p>Explore what people are sharing, supporting and starting to build.</p></div><span className="qc-space-feed-count">{list.length.toLocaleString()} {list.length === 1 ? 'idea' : 'ideas'}</span></div>
           {canPost ? (
-            <div className="glass pad" style={{ marginBottom: 22 }}>
+            <div className="glass pad qc-space-compose-card" style={{ marginBottom: 22 }}>
               <h3>Share an idea</h3>
               <p className="dim" style={{ marginTop: 4 }}>Your unfinished idea is saved as a draft on this device.</p>
               <div className="acts" style={{ margin: '12px 0', flexWrap: 'wrap' }}>
@@ -642,18 +658,18 @@ function Detail({ cid }: { cid: string }) {
               </div>
             )
           )}
-          {pin && <><p className="dim" style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '0 0 8px' }}><Icon name="pin" size={14} />Pinned</p><div className="grid g3" style={{ marginBottom: 22 }}><IdeaCard idea={pin} /></div></>}
-          <div style={{ marginBottom: 18 }}>{['New', 'Top backed', 'AI ranked'].map((l, i) => <span key={l}><Chip on={sort === i} onClick={() => setSort(i)}>{l}</Chip>{' '}</span>)}</div>
-          {tags.length > 0 && <div style={{ margin: '-6px 0 18px' }}>{tags.map(t => <span key={t}><Chip on={tag === t} onClick={() => setTag(tag === t ? '' : t)}>{t}</Chip>{' '}</span>)}</div>}
+          {pin && <><p className="dim qc-space-pinned-label"><Icon name="pin" size={14} />Pinned by the space team</p><div className="grid g3 qc-space-pinned-grid" style={{ marginBottom: 22 }}><IdeaCard idea={pin} /></div></>}
+          <div className="qc-space-feed-controls"><span className="dim">SORT THE CONVERSATION</span><div>{['New', 'Top backed', 'AI ranked'].map((l, i) => <span key={l}><Chip on={sort === i} onClick={() => setSort(i)}>{l}</Chip>{' '}</span>)}</div></div>
+          {tags.length > 0 && <div className="qc-space-tags">{tags.map(t => <span key={t}><Chip on={tag === t} onClick={() => setTag(tag === t ? '' : t)}>{t}</Chip>{' '}</span>)}</div>}
           {list.length ? (
-            <div className="grid g3">{list.map(i => <IdeaCard key={i.id} idea={i} extra={own && <button className="chip" style={{ alignSelf: 'flex-start' }} onClick={() => a.saveCommunity(cid, { pinned: c.pinned === i.id ? '' : i.id })}><Icon name="pin" size={13} />{c.pinned === i.id ? 'Unpin' : 'Pin'}</button>} />)}</div>
+            <div className="grid g3 qc-space-idea-grid">{list.map(i => <IdeaCard key={i.id} idea={i} extra={own && <button className="chip" style={{ alignSelf: 'flex-start' }} onClick={() => a.saveCommunity(cid, { pinned: c.pinned === i.id ? '' : i.id })}><Icon name="pin" size={13} />{c.pinned === i.id ? 'Unpin' : 'Pin'}</button>} />)}</div>
           ) : <Empty icon="idea" title="No ideas yet" text="Be the first to share one." />}
         </>
       )}
 
       {tab === 1 && (
         <>
-          <div className="grid g2">
+          <div className="grid g2 qc-space-about-grid">
             <div className="glass pad"><h3>Welcome</h3><p className="mut q-writeup" style={{ marginTop: 10, whiteSpace: 'pre-wrap' }}>{c.welcome || 'Welcome. Share what you would love to see next.'}</p></div>
             <div className="glass pad"><h3>Guidelines</h3><p className="mut q-writeup" style={{ marginTop: 10, whiteSpace: 'pre-wrap' }}>{c.rules || 'Be kind, build on each other, and keep ideas specific.'}</p></div>
           </div>
