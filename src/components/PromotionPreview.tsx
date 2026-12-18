@@ -124,7 +124,6 @@ export function PromotionPreview({ idea, promotion, compact = false }: {
             <p>{comment.text}</p>
           </div>
           {!nested && <div className="q-social-post__comment-tools">
-            <button type="button" onClick={() => app.toast('Comment reactions are coming to this conversation.')}>React</button>
             {!compact && <button type="button" onClick={() => { setReplyingTo(comment.id); setCommentsOpen(true) }}>Reply{replies.length ? ' · ' + replies.length : ''}</button>}
             <button type="button" onClick={() => void copy(shareUrl + '#comment-' + comment.id, 'Comment link copied')}>Share</button>
           </div>}
