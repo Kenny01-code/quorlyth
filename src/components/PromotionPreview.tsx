@@ -103,7 +103,9 @@ export function PromotionPreview({ idea, promotion, compact = false }: {
     const text = (parentId ? replyText : commentText).trim()
     if (!text) return
     if (!app.me) return requestSignIn('comment on this post')
-    const posted = await app.addPromotionComment(promotion.id, text, parentId)
+    const posted = parentId
+      ? await app.addPromotionComment(promotion.id, text, parentId)
+      : await app.addPromotionComment(promotion.id, text)
     if (!posted) return
     if (parentId) {
       setReplyText('')
