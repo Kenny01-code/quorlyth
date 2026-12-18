@@ -134,4 +134,32 @@ with check (
   and private.can_view_promotion(data->>'promotionId')
 );
 
+
+-- Publicly shared post attachments stay in the private chat bucket. Permit a
+-- signed URL only when the exact object path is referenced by a published post
+-- the current viewer is allowed to read. This does not expose unrelated chat files.
+create policy published_promotion_media_read
+on storage.objects
+for select
+to anon, authenticated
+using (
+  bucket_id = 'quorlyth-chat-attachments'
+  and exists (
+    select 1
+    from public.docs post
+    where post.path ~ '^promotions/[^/]+
+      and private.can_view_promotion(split_part(post.path, '/', 2))
+      and exists (
+        select 1
+        from jsonb_array_elements(
+          case
+            when jsonb_typeof(post.data->'attachments') = 'array' then post.data->'attachments'
+            else '[]'::jsonb
+          end
+        ) as attachment
+        where attachment->>'path' = storage.objects.name
+      )
+  )
+);
+
 commit;
