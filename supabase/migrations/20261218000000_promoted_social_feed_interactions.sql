@@ -1,0 +1,102 @@
+-- Publish a promoted post into the community feed and allow post-scoped engagement.
+-- The source idea's community visibility remains the authority for who can read the post.
+begin;
+
+create or replace function private.can_view_promotion(p_promotion_id text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+set row_security = off
+as $fn$
+declare
+  post jsonb;
+  source_idea_id text;
+  source_community_id text;
+begin
+  if coalesce(p_promotion_id, '') = '' then return false; end if;
+
+  select d.data into post
+  from public.docs d
+  where d.path = 'promotions/' || p_promotion_id;
+
+  if post is null
+    or post->>'status' <> 'published'
+    or post->>'published' <> 'true'
+  then
+    return false;
+  end if;
+
+  source_idea_id := coalesce(post->>'ideaId', '');
+  if source_idea_id = '' then return false; end if;
+
+  source_community_id := private.idea_community_id(source_idea_id);
+  return coalesce(private.can_view_community(source_community_id), false)
+    or private.is_idea_author(source_idea_id);
+end;
+$fn$;
+
+grant execute on function private.can_view_promotion(text) to anon, authenticated;
+
+create policy docs_read_published_promotions
+on public.docs
+for select to anon, authenticated
+using (
+  path ~ '^promotions/[^/]+$'
+  and private.can_view_promotion(split_part(path, '/', 2))
+);
+
+create policy docs_insert_published_promotions
+on public.docs
+for insert to authenticated
+with check (
+  path ~ '^promotions/[^/]+$'
+  and data->>'by' = auth.uid()::text
+  and data->>'status' = 'published'
+  and data->>'published' = 'true'
+  and private.can_manage_community(private.idea_community_id(data->>'ideaId'))
+  and exists (
+    select 1 from public.docs review
+    where review.path = 'reviews/' || (data->>'ideaId')
+      and review.data->>'status' in ('selected', 'promoted')
+  )
+);
+
+-- Likes are separate from idea backing/votes; one deterministic record per member/post.
+create policy docs_read_promotion_likes
+on public.docs
+for select to anon, authenticated
+using (
+  path ~ '^promotionLikes/[^/]+$'
+  and private.can_view_promotion(data->>'promotionId')
+);
+
+create policy docs_insert_promotion_likes
+on public.docs
+for insert to authenticated
+with check (
+  path ~ '^promotionLikes/[^/]+$'
+  and path = 'promotionLikes/' || (data->>'promotionId') || '__' || auth.uid()::text
+  and data->>'userId' = auth.uid()::text
+  and jsonb_typeof(data->'liked') = 'boolean'
+  and private.can_view_promotion(data->>'promotionId')
+);
+
+create policy docs_update_promotion_likes
+on public.docs
+for update to authenticated
+using (
+  path ~ '^promotionLikes/[^/]+$'
+  and path = 'promotionLikes/' || (data->>'promotionId') || '__' || auth.uid()::text
+  and data->>'userId' = auth.uid()::text
+  and private.can_view_promotion(data->>'promotionId')
+)
+with check (
+  path = 'promotionLikes/' || (data->>'promotionId') || '__' || auth.uid()::text
+  and data->>'userId' = auth.uid()::text
+  and jsonb_typeof(data->'liked') = 'boolean'
+  and private.can_view_promotion(data->>'promotionId')
+);
+
+commit;
