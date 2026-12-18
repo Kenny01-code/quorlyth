@@ -37,6 +37,7 @@ begin
 end;
 $fn$;
 
+revoke all on function private.can_view_promotion(text) from public;
 grant execute on function private.can_view_promotion(text) to anon, authenticated;
 
 create policy docs_read_published_promotions
