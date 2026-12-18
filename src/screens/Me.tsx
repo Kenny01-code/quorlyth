@@ -110,7 +110,7 @@ function Mine() {
         {saved.length ? saved.map(i => <div key={i.id} className="row" onClick={() => nav('/idea/' + i.id)}><Icon name="save" /><div className="t"><h3 style={{ fontSize: 15 }}>{i.title}</h3><p className="dim">{a.nm(i.authorId)}</p></div></div>) : <p className="mut" style={{ padding: '14px 0' }}>Save an idea to find it here.</p>}
         <div className="q-saved-posts">
           <h4>Saved posts</h4>
-          {savedPromotions.length ? savedPromotions.map(post => <div key={post.id} className="row" onClick={() => nav('/idea/' + post.ideaId + '?promotion=' + encodeURIComponent(post.id))}><Icon name="save" /><div className="t"><h3 style={{ fontSize: 14 }}>{post.text.slice(0, 88)}{post.text.length > 88 ? '…' : ''}</h3><p className="dim">{a.nm(post.by)} · {when(post.at)}</p></div></div>) : <p className="mut" style={{ padding: '10px 0 2px' }}>Save a promoted post to keep it here.</p>}
+          {savedPromotions.length ? savedPromotions.map(post => <div key={post.id} className="row" onClick={() => nav('/post/' + encodeURIComponent(post.id))}><Icon name="save" /><div className="t"><h3 style={{ fontSize: 14 }}>{post.text.slice(0, 88)}{post.text.length > 88 ? '…' : ''}</h3><p className="dim">{a.nm(post.by)} · {when(post.at)}</p></div></div>) : <p className="mut" style={{ padding: '10px 0 2px' }}>Save a promoted post to keep it here.</p>}
         </div>
       </div>
       <div className="glass pad"><h3 style={{ marginBottom: 8 }}>My contributions</h3>
