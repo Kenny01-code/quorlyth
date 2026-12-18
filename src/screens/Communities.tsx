@@ -421,16 +421,17 @@ function Detail({ cid }: { cid: string }) {
   const canPost = !c.arch && (rule === 'owner' ? own || isCommunityModerator : rule === 'members' ? own || joined : true) && (own || spaceOk)
   const communityCreatorId = c.ownerId || c.createdBy || (a.owner ? a.me?.id || '' : '')
   const mem = memberIds.filter(u => u !== communityCreatorId)
-  let list = data.ideas.filter(i => i.cid === cid)
+  const communityIdeas = data.ideas.filter(i => i.cid === cid)
+  let list = communityIdeas
   if (tag) list = list.filter(i => i.tags?.includes(tag))
   list = [...list].sort(sort === 1 ? (x, y) => a.votesOf(y.id) - a.votesOf(x.id) : sort === 2 ? (x, y) => (data.reviews[y.id]?.score ?? -1) - (data.reviews[x.id]?.score ?? -1) : (x, y) => y.at - x.at)
   const pin = c.pinned ? data.ideas.find(i => i.id === c.pinned) : null
   const tags = Object.entries(list.reduce((o: Record<string, number>, i) => { (i.tags || []).forEach(t => (o[t] = (o[t] || 0) + 1)); return o }, {})).sort((x, y) => y[1] - x[1]).slice(0, 10).map(x => x[0])
   const tabs = ['Feed', 'About', 'Members', ...(own ? ['Join requests', 'AI organizer requests', 'Insights', 'Settings'] : [])]
-  const totalBackings = list.reduce((sum, idea) => sum + a.votesOf(idea.id), 0)
-  const activeWorkspaceCount = list.filter(idea => data.projects[idea.id]?.status === 'active').length
+  const totalBackings = communityIdeas.reduce((sum, idea) => sum + a.votesOf(idea.id), 0)
+  const activeWorkspaceCount = communityIdeas.filter(idea => data.projects[idea.id]?.status === 'active').length
   const visibleMemberCount = own || joined ? mem.length + (communityCreatorId ? 1 : 0) : null
-  const latestIdea = list[0] || null
+  const latestIdea = [...communityIdeas].sort((first, second) => second.at - first.at)[0] || null
 
   async function organizeIdeaWithAI() {
     if (!c) return a.toast('Community not found. Refresh and try again.')
@@ -568,7 +569,7 @@ function Detail({ cid }: { cid: string }) {
             }}><Icon name={joined ? 'approve' : myJoinRequest?.status === 'pending' ? 'status' : 'community'} size={16} />{joined ? 'Joined' : c.joinApproval ? myJoinRequest?.status === 'pending' ? 'Request pending' : myJoinRequest?.status === 'declined' ? 'Request again' : 'Request to join' : 'Join community'}</button>}
           </div>
           <div className="qc-space-signal-strip" aria-label="Community activity summary">
-            <div className="qc-space-signal-stat"><span>IDEAS SHARED</span><strong>{data.ideas.filter(item => item.cid === cid).length.toLocaleString()}</strong><small>Ideas in this space</small></div>
+            <div className="qc-space-signal-stat"><span>IDEAS SHARED</span><strong>{communityIdeas.length.toLocaleString()}</strong><small>Ideas in this space</small></div>
             <div className="qc-space-signal-stat"><span>COMMUNITY BACKINGS</span><strong>{totalBackings.toLocaleString()}</strong><small>Support for shared ideas</small></div>
             <div className="qc-space-signal-stat"><span>ACTIVE WORKSPACES</span><strong>{activeWorkspaceCount.toLocaleString()}</strong><small>Ideas moving into build</small></div>
             {visibleMemberCount !== null && <div className="qc-space-signal-stat"><span>PEOPLE</span><strong>{visibleMemberCount.toLocaleString()}</strong><small>Visible community members</small></div>}
