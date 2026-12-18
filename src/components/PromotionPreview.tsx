@@ -2,7 +2,7 @@ import { FormEvent, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../lib/Icon'
 import { Av } from './ui'
-import { useApp, useComments } from '../data/AppProvider'
+import { useApp, usePromotionComments } from '../data/AppProvider'
 import { useUserState } from '../lib/userState'
 import { Idea, Promotion } from '../lib/types'
 import { when } from '../lib/util'
@@ -21,7 +21,7 @@ export function PromotionPreview({ idea, promotion, compact = false }: {
   const app = useApp()
   const nav = useNavigate()
   const { st: userState, patch } = useUserState()
-  const comments = useComments(idea.id)
+  const comments = usePromotionComments(promotion.id)
   const [commentText, setCommentText] = useState('')
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -80,7 +80,7 @@ export function PromotionPreview({ idea, promotion, compact = false }: {
     const text = commentText.trim()
     if (!text) return
     if (!app.me) return requestSignIn('comment on this post')
-    if (await app.addComment(idea.id, text)) setCommentText('')
+    if (await app.addPromotionComment(promotion.id, text)) setCommentText('')
   }
 
   return (
