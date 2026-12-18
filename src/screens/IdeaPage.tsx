@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Icon } from '../lib/Icon'
 import { Gate } from '../components/Gate'
 import { IdeaMediaGallery, Tags } from '../components/IdeaCard'
@@ -18,13 +18,14 @@ import { LinkPreviewList } from '../components/LinkPreview'
 import { ChatMediaComposer, ChatAttachment, ComposerDropZone, VoiceNoteDraft } from '../components/ChatMedia'
 
 export function IdeaPage() {
-  return <Gate><Inner /></Gate>
+  return <Gate allowPublic><Inner /></Gate>
 }
 
 function Inner() {
   const { id } = useParams()
   const a = useApp()
   const nav = useNavigate()
+  const [searchParams] = useSearchParams()
   const comments = useComments(id || null)
   const [text, setText, clearReplyDraft] = useDraftState(`q-draft:${a.me?.id}:reply:${id || 'new'}`, '')
   const [replyFiles, setReplyFiles] = useState<File[]>([])
@@ -67,7 +68,9 @@ function Inner() {
   const archivedCommunity = !!ideaCommunity?.arch
   const r = a.data.reviews[idea.id]
   const s = a.statusOf(idea.id)
-  const promotion = a.data.promotions.filter(item => item.ideaId === idea.id).sort((first, second) => second.at - first.at)[0]
+  const ideaPromotions = a.data.promotions.filter(item => item.ideaId === idea.id).sort((first, second) => second.at - first.at)
+  const requestedPromotionId = searchParams.get('promotion')
+  const promotion = (requestedPromotionId ? ideaPromotions.find(item => item.id === requestedPromotionId) : undefined) || ideaPromotions[0]
   const voted = a.iVoted(idea.id)
   const communityOwner = a.canManageCommunity(idea.cid)
   const myApplication = a.data.volunteers.filter(v => v.ideaId === idea.id && v.applicantId === a.me?.id).sort((x, y) => y.at - x.at)[0]
