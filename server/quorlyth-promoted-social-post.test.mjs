@@ -79,3 +79,18 @@ test('the post uses rounded responsive surfaces, subtle motion and reduced-motio
   assert.match(preview, /q-social-post__media/)
   assert.match(preview, /q-social-post__comment-form/)
 })
+
+test('comments are scoped to the exact promoted post, not the source idea', async () => {
+  const provider = await read('src/data/AppProvider.tsx')
+  const preview = await read('src/components/PromotionPreview.tsx')
+  const migration = await read('supabase/migrations/20261218000000_promoted_social_feed_interactions.sql')
+
+  assert.match(provider, /addPromotionComment/)
+  assert.match(provider, /promotionComments\\/\\' \\+ promotionId \\+ \\'\\/\\' \\+ commentId/)
+  assert.match(provider, /usePromotionComments/)
+  assert.match(preview, /usePromotionComments\\(promotion\\.id\\)/)
+  assert.match(preview, /app\\.addPromotionComment\\(promotion\\.id, text\\)/)
+  assert.match(migration, /docs_read_promotion_comments/)
+  assert.match(migration, /docs_insert_promotion_comments/)
+  assert.match(migration, /promotionComments\\/\[\^/\]\+/)
+})
