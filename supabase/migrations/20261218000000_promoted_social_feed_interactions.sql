@@ -56,10 +56,17 @@ with check (
   and data->>'status' = 'published'
   and data->>'published' = 'true'
   and private.can_manage_community(private.idea_community_id(data->>'ideaId'))
-  and exists (
-    select 1 from public.docs review
-    where review.path = 'reviews/' || (data->>'ideaId')
-      and review.data->>'status' in ('selected', 'promoted')
+  and (
+    exists (
+      select 1 from public.docs review
+      where review.path = 'reviews/' || (data->>'ideaId')
+        and review.data->>'status' in ('selected', 'promoted')
+    )
+    or exists (
+      select 1 from public.docs outcome
+      where outcome.path = 'ideaOutcomes/' || (data->>'ideaId')
+        and outcome.data->>'status' in ('selected', 'promoted')
+    )
   )
 );
 
