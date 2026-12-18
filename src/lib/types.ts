@@ -44,7 +44,8 @@ export interface YouTubeSocialSignals {
 }
 export interface Review { id: string; o?: number; f?: number; r?: number; score?: number; reason?: string; youtubeRationale?: string; youtubeSignals?: YouTubeSocialSignals; status?: Status; at?: number }
 export type SocialPromotionPlatform = 'instagram' | 'x' | 'tiktok' | 'linkedin' | 'facebook' | 'threads' | 'bluesky' | 'reddit' | 'whatsapp' | 'telegram' | 'youtube'
-export interface Promotion { id: string; ideaId: string; text: string; credits: string[]; by: string; at: number; platform?: SocialPromotionPlatform; attachments?: ChatAttachment[] }
+export interface Promotion { id: string; ideaId: string; text: string; credits: string[]; by: string; at: number; platform?: SocialPromotionPlatform; attachments?: ChatAttachment[]; status?: 'draft' | 'published'; published?: boolean }
+export interface PromotionLike { id: string; promotionId: string; userId: string; liked: boolean; updatedAt: number }
 export interface Profile { id: string; name?: string; head?: string; bio?: string; photo?: string; authName?: string; authAvatarUrl?: string; at?: number }
 export interface Request { id: string; platforms?: string[]; aud?: string; note?: string; at: number }
 export interface CommunityJoinRequest { id: string; cid: string; userId: string; message?: string; status: 'pending' | 'approved' | 'declined'; at: number; reviewedAt?: number; reviewedBy?: string }
