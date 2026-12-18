@@ -8,7 +8,7 @@
   background:
     radial-gradient(ellipse 75% 35% at 100% 0%,rgba(198,95,57,.075),transparent 72%),
     linear-gradient(150deg,#fffdf9 0%,#fbf7f0 62%,#f8f0e7 100%);
-  border:1px solid rgba(102,69,47,.14);border-radius:30px;
+  border:1px solid rgba(102,69,47,.14);border-radius: 30px;
   box-shadow:0 20px 54px rgba(68,47,31,.09),inset 0 1px rgba(255,255,255,.96);
   animation:q-social-post-enter .48s cubic-bezier(.2,.8,.2,1) both;
 }
